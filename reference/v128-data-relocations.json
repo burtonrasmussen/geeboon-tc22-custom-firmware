@@ -1,0 +1,1568 @@
+{
+  "reference_sha256": "d32587afc1933f8d40611ce8b76ea0dbeda20cd246104a4bfae17553427e6b15",
+  "scope": "Named relocation audit of the 260 pointer words scrubbed by the earlier SRAM import. Function names derive from existing source mappings and wrapper call relationships; this checks table structure, not function-body equivalence.",
+  "relocations": [
+    {
+      "sram_address": "0x20000210",
+      "stock_value": "0x08037b6c",
+      "kind": "string",
+      "bytes_hex": "b6afccacb2b9cec2bfaab9d800"
+    },
+    {
+      "sram_address": "0x20000214",
+      "stock_value": "0x08037d2c",
+      "kind": "string",
+      "bytes_hex": "44544320456e61626c6500"
+    },
+    {
+      "sram_address": "0x20000220",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20000224",
+      "stock_value": "0x08037563",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_EnableInit"
+    },
+    {
+      "sram_address": "0x20000228",
+      "stock_value": "0x0803758d",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_EnableOk"
+    },
+    {
+      "sram_address": "0x20000234",
+      "stock_value": "0x08037d38",
+      "kind": "string",
+      "bytes_hex": "b4a5b7a2b9a6c2ca00"
+    },
+    {
+      "sram_address": "0x20000238",
+      "stock_value": "0x08037d44",
+      "kind": "string",
+      "bytes_hex": "44544320496e74657200"
+    },
+    {
+      "sram_address": "0x20000244",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20000248",
+      "stock_value": "0x080374c5",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_InterInit"
+    },
+    {
+      "sram_address": "0x2000024c",
+      "stock_value": "0x080374eb",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_InterOk"
+    },
+    {
+      "sram_address": "0x20000258",
+      "stock_value": "0x08037b7c",
+      "kind": "string",
+      "bytes_hex": "d7eed0a1b2b9b3a5cec2b6c800"
+    },
+    {
+      "sram_address": "0x2000025c",
+      "stock_value": "0x08037b8c",
+      "kind": "string",
+      "bytes_hex": "445443204d696e2054656d7000"
+    },
+    {
+      "sram_address": "0x20000268",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x2000026c",
+      "stock_value": "0x0803745d",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_MinTempInit"
+    },
+    {
+      "sram_address": "0x20000270",
+      "stock_value": "0x08037487",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_MinTempOk"
+    },
+    {
+      "sram_address": "0x2000027c",
+      "stock_value": "0x08037b9c",
+      "kind": "string",
+      "bytes_hex": "d7eeb4f3b2b9b3a5cec2b6c800"
+    },
+    {
+      "sram_address": "0x20000280",
+      "stock_value": "0x08037bac",
+      "kind": "string",
+      "bytes_hex": "445443204d61782054656d7000"
+    },
+    {
+      "sram_address": "0x2000028c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20000290",
+      "stock_value": "0x08037493",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_MaxTempInit"
+    },
+    {
+      "sram_address": "0x20000294",
+      "stock_value": "0x080374b9",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_MaxTempOk"
+    },
+    {
+      "sram_address": "0x200002a0",
+      "stock_value": "0x08037d50",
+      "kind": "string",
+      "bytes_hex": "b2b9b3a5cfb5cafd00"
+    },
+    {
+      "sram_address": "0x200002a4",
+      "stock_value": "0x08037d5c",
+      "kind": "string",
+      "bytes_hex": "44544320526174696f00"
+    },
+    {
+      "sram_address": "0x200002b0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200002b4",
+      "stock_value": "0x08037527",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_RatioInit"
+    },
+    {
+      "sram_address": "0x200002b8",
+      "stock_value": "0x0803754f",
+      "kind": "function",
+      "c_symbol": "Dlg_Dtc_RatioOk"
+    },
+    {
+      "sram_address": "0x200002d0",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001630",
+      "stock_value": "0x08034391",
+      "initialization": "deferred theme table",
+      "kind": "function",
+      "c_symbol": "UI_EnterTheme0"
+    },
+    {
+      "sram_address": "0x20001634",
+      "stock_value": "0x08029fe1",
+      "initialization": "deferred theme table",
+      "kind": "function",
+      "c_symbol": "UI_EnterTheme1"
+    },
+    {
+      "sram_address": "0x20001640",
+      "stock_value": "0x080378c3",
+      "kind": "function",
+      "c_symbol": "Menu_DrawRootIcon"
+    },
+    {
+      "sram_address": "0x20001648",
+      "stock_value": "0x08037d68",
+      "kind": "string",
+      "bytes_hex": "d6f7bbfac9e8d6c300"
+    },
+    {
+      "sram_address": "0x2000164c",
+      "stock_value": "0x08037fd0",
+      "kind": "string",
+      "bytes_hex": "53746174696f6e00"
+    },
+    {
+      "sram_address": "0x20001658",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001668",
+      "stock_value": "0x080378eb",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_ToolConnected"
+    },
+    {
+      "sram_address": "0x2000166c",
+      "stock_value": "0x08037d74",
+      "kind": "string",
+      "bytes_hex": "b9a4bedfc9e8d6c300"
+    },
+    {
+      "sram_address": "0x20001670",
+      "stock_value": "0x08037fd8",
+      "kind": "string",
+      "bytes_hex": "546f6f6c7300"
+    },
+    {
+      "sram_address": "0x2000167c",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001690",
+      "stock_value": "0x08037d80",
+      "kind": "string",
+      "bytes_hex": "c7d0bbbbd6f7cce200"
+    },
+    {
+      "sram_address": "0x20001694",
+      "stock_value": "0x08037bbc",
+      "kind": "string",
+      "bytes_hex": "4368616e6765205468656d6500"
+    },
+    {
+      "sram_address": "0x200016a0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200016a4",
+      "stock_value": "0x080378bf",
+      "kind": "function",
+      "c_symbol": "Dlg_ChangeThemeInit"
+    },
+    {
+      "sram_address": "0x200016b4",
+      "stock_value": "0x08037d8c",
+      "kind": "string",
+      "bytes_hex": "bbd6b8b4b3f6b3a700"
+    },
+    {
+      "sram_address": "0x200016b8",
+      "stock_value": "0x08037fe0",
+      "kind": "string",
+      "bytes_hex": "526573746f726500"
+    },
+    {
+      "sram_address": "0x200016c4",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200016c8",
+      "stock_value": "0x08037875",
+      "kind": "function",
+      "c_symbol": "Dlg_RestoreInit"
+    },
+    {
+      "sram_address": "0x200016cc",
+      "stock_value": "0x08037893",
+      "kind": "function",
+      "c_symbol": "Dlg_RestoreOk"
+    },
+    {
+      "sram_address": "0x200016d8",
+      "stock_value": "0x08037fe8",
+      "kind": "string",
+      "bytes_hex": "b9d8d3da00"
+    },
+    {
+      "sram_address": "0x200016dc",
+      "stock_value": "0x08037ff0",
+      "kind": "string",
+      "bytes_hex": "41626f757400"
+    },
+    {
+      "sram_address": "0x200016e8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200016ec",
+      "stock_value": "0x080373e7",
+      "kind": "function",
+      "c_symbol": "Dlg_AboutInit"
+    },
+    {
+      "sram_address": "0x200016f0",
+      "stock_value": "0x08037405",
+      "kind": "function",
+      "c_symbol": "Dlg_AboutOk"
+    },
+    {
+      "sram_address": "0x20001708",
+      "stock_value": "0x0802df39",
+      "kind": "function",
+      "c_symbol": "Menu_Long_ExitToHome"
+    },
+    {
+      "sram_address": "0x2000171c",
+      "stock_value": "0x08038010",
+      "kind": "string",
+      "bytes_hex": "d6d0cec400"
+    },
+    {
+      "sram_address": "0x20001720",
+      "stock_value": "0x08038018",
+      "kind": "string",
+      "bytes_hex": "456e676c69736800"
+    },
+    {
+      "sram_address": "0x20001728",
+      "stock_value": "0x08037bcc",
+      "kind": "string",
+      "bytes_hex": "c9e8b6a8d7eeb4f3cec2b6c800"
+    },
+    {
+      "sram_address": "0x2000172c",
+      "stock_value": "0x08037bdc",
+      "kind": "string",
+      "bytes_hex": "536574206d61782074656d7000"
+    },
+    {
+      "sram_address": "0x20001738",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x2000173c",
+      "stock_value": "0x080355f5",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitInit"
+    },
+    {
+      "sram_address": "0x20001740",
+      "stock_value": "0x0803563d",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitOk"
+    },
+    {
+      "sram_address": "0x2000174c",
+      "stock_value": "0x08037bec",
+      "kind": "string",
+      "bytes_hex": "c9e8b6a8d7eed0a1cec2b6c800"
+    },
+    {
+      "sram_address": "0x20001750",
+      "stock_value": "0x08037bfc",
+      "kind": "string",
+      "bytes_hex": "536574206d696e2074656d7000"
+    },
+    {
+      "sram_address": "0x2000175c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001760",
+      "stock_value": "0x080355f5",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitInit"
+    },
+    {
+      "sram_address": "0x20001764",
+      "stock_value": "0x0803563d",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitOk"
+    },
+    {
+      "sram_address": "0x20001770",
+      "stock_value": "0x08037c0c",
+      "kind": "string",
+      "bytes_hex": "cec2b6c8b5f7d5fbb2bdbdf800"
+    },
+    {
+      "sram_address": "0x20001774",
+      "stock_value": "0x08037c1c",
+      "kind": "string",
+      "bytes_hex": "5365742074656d70207374657000"
+    },
+    {
+      "sram_address": "0x20001780",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001784",
+      "stock_value": "0x080355f5",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitInit"
+    },
+    {
+      "sram_address": "0x20001788",
+      "stock_value": "0x0803563d",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLimitOk"
+    },
+    {
+      "sram_address": "0x20001794",
+      "stock_value": "0x08037d98",
+      "kind": "string",
+      "bytes_hex": "b5e7d1b9b1a3bba400"
+    },
+    {
+      "sram_address": "0x20001798",
+      "stock_value": "0x08037ae0",
+      "kind": "string",
+      "bytes_hex": "4d696e20696e70757420766f6c746167652000"
+    },
+    {
+      "sram_address": "0x200017a4",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200017a8",
+      "stock_value": "0x0803564d",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_MinVoltInit"
+    },
+    {
+      "sram_address": "0x200017ac",
+      "stock_value": "0x08035671",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_MinVoltOk"
+    },
+    {
+      "sram_address": "0x200017b8",
+      "stock_value": "0x08037da4",
+      "kind": "string",
+      "bytes_hex": "c4acc8cfd6f7cce200"
+    },
+    {
+      "sram_address": "0x200017bc",
+      "stock_value": "0x08037ff8",
+      "kind": "string",
+      "bytes_hex": "5468656d6500"
+    },
+    {
+      "sram_address": "0x200017c8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200017cc",
+      "stock_value": "0x0803571b",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ThemeInit"
+    },
+    {
+      "sram_address": "0x200017d0",
+      "stock_value": "0x08035741",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ThemeOk"
+    },
+    {
+      "sram_address": "0x200017dc",
+      "stock_value": "0x08037db0",
+      "kind": "string",
+      "bytes_hex": "cda3bbfabbbdd0d100"
+    },
+    {
+      "sram_address": "0x200017e0",
+      "stock_value": "0x08037c2c",
+      "kind": "string",
+      "bytes_hex": "536875742077616b6520757000"
+    },
+    {
+      "sram_address": "0x200017ec",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200017f0",
+      "stock_value": "0x08035783",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ShutWakeInit"
+    },
+    {
+      "sram_address": "0x200017f4",
+      "stock_value": "0x080357a9",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ShutWakeOk"
+    },
+    {
+      "sram_address": "0x20001800",
+      "stock_value": "0x08037dbc",
+      "kind": "string",
+      "bytes_hex": "b7e4c3f9c6f7d2f4c1bf00"
+    },
+    {
+      "sram_address": "0x20001804",
+      "stock_value": "0x08037c3c",
+      "kind": "string",
+      "bytes_hex": "42757a7a657220766f6c756d6500"
+    },
+    {
+      "sram_address": "0x20001810",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001814",
+      "stock_value": "0x0803582b",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_BuzzerInit"
+    },
+    {
+      "sram_address": "0x20001818",
+      "stock_value": "0x08035851",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_BuzzerOk"
+    },
+    {
+      "sram_address": "0x20001824",
+      "stock_value": "0x08037dc8",
+      "kind": "string",
+      "bytes_hex": "c6c1c4bbc1c1b6c800"
+    },
+    {
+      "sram_address": "0x20001828",
+      "stock_value": "0x08037c4c",
+      "kind": "string",
+      "bytes_hex": "4c4344206272696768746e65737300"
+    },
+    {
+      "sram_address": "0x20001834",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001838",
+      "stock_value": "0x08035875",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_BrightInit"
+    },
+    {
+      "sram_address": "0x2000183c",
+      "stock_value": "0x08035899",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_BrightOk"
+    },
+    {
+      "sram_address": "0x20001848",
+      "stock_value": "0x08037dd4",
+      "kind": "string",
+      "bytes_hex": "b7c0ccccb1a3bba400"
+    },
+    {
+      "sram_address": "0x2000184c",
+      "stock_value": "0x08037ac8",
+      "kind": "string",
+      "bytes_hex": "5363616c64696e67205070726f74656374696f6e00"
+    },
+    {
+      "sram_address": "0x20001858",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x2000185c",
+      "stock_value": "0x08035917",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ScaldInit"
+    },
+    {
+      "sram_address": "0x20001860",
+      "stock_value": "0x0803593b",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_ScaldOk"
+    },
+    {
+      "sram_address": "0x2000186c",
+      "stock_value": "0x08038000",
+      "kind": "string",
+      "bytes_hex": "d3efd1d400"
+    },
+    {
+      "sram_address": "0x20001870",
+      "stock_value": "0x08037de0",
+      "kind": "string",
+      "bytes_hex": "4c616e677561676500"
+    },
+    {
+      "sram_address": "0x2000187c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001880",
+      "stock_value": "0x080357c7",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_LanguageInit"
+    },
+    {
+      "sram_address": "0x20001884",
+      "stock_value": "0x080357e9",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_LanguageOk"
+    },
+    {
+      "sram_address": "0x20001890",
+      "stock_value": "0x08038008",
+      "kind": "string",
+      "bytes_hex": "cec2b6c8cbf800"
+    },
+    {
+      "sram_address": "0x20001894",
+      "stock_value": "0x08037dec",
+      "kind": "string",
+      "bytes_hex": "54656d70204c6f636b00"
+    },
+    {
+      "sram_address": "0x200018a0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200018a4",
+      "stock_value": "0x080358b9",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLockInit"
+    },
+    {
+      "sram_address": "0x200018a8",
+      "stock_value": "0x080358db",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_TempLockOk"
+    },
+    {
+      "sram_address": "0x200018b4",
+      "stock_value": "0x08037df8",
+      "kind": "string",
+      "bytes_hex": "c3dcc2ebbfaab9d800"
+    },
+    {
+      "sram_address": "0x200018b8",
+      "stock_value": "0x08037e04",
+      "kind": "string",
+      "bytes_hex": "50494e20456e61626c6500"
+    },
+    {
+      "sram_address": "0x200018c4",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200018c8",
+      "stock_value": "0x080358e3",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_PinEnableInit"
+    },
+    {
+      "sram_address": "0x200018cc",
+      "stock_value": "0x08035909",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_PinEnableOk"
+    },
+    {
+      "sram_address": "0x200018d8",
+      "stock_value": "0x08037e10",
+      "kind": "string",
+      "bytes_hex": "c3dcc2ebd0deb8c400"
+    },
+    {
+      "sram_address": "0x200018dc",
+      "stock_value": "0x08037e1c",
+      "kind": "string",
+      "bytes_hex": "50494e204368616e676500"
+    },
+    {
+      "sram_address": "0x200018e8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200018ec",
+      "stock_value": "0x08035971",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_PinChangeInit"
+    },
+    {
+      "sram_address": "0x200018f8",
+      "stock_value": "0x080377cd",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_FactoryFlag"
+    },
+    {
+      "sram_address": "0x200018fc",
+      "stock_value": "0x08037e28",
+      "kind": "string",
+      "bytes_hex": "b5f7cad4d0c5cfa200"
+    },
+    {
+      "sram_address": "0x20001900",
+      "stock_value": "0x08037e34",
+      "kind": "string",
+      "bytes_hex": "4465627567496e6600"
+    },
+    {
+      "sram_address": "0x2000190c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001910",
+      "stock_value": "0x080357f1",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_DebugInfInit"
+    },
+    {
+      "sram_address": "0x20001914",
+      "stock_value": "0x08035819",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_DebugInfOk"
+    },
+    {
+      "sram_address": "0x2000191c",
+      "stock_value": "0x080377cd",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_FactoryFlag"
+    },
+    {
+      "sram_address": "0x20001920",
+      "stock_value": "0x08037c5c",
+      "kind": "string",
+      "bytes_hex": "cec2b6c8cfd4cabec4a3cabd00"
+    },
+    {
+      "sram_address": "0x20001924",
+      "stock_value": "0x08037af4",
+      "kind": "string",
+      "bytes_hex": "446973706c61792054656d702e204d6f646500"
+    },
+    {
+      "sram_address": "0x20001930",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001934",
+      "stock_value": "0x080356bb",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_DispModeInit"
+    },
+    {
+      "sram_address": "0x20001938",
+      "stock_value": "0x080356df",
+      "kind": "function",
+      "c_symbol": "Dlg_Station_DispModeOk"
+    },
+    {
+      "sram_address": "0x20001950",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001978",
+      "stock_value": "0x08037e40",
+      "kind": "string",
+      "bytes_hex": "b1eab6a8313530a1e600"
+    },
+    {
+      "sram_address": "0x2000197c",
+      "stock_value": "0x08037e4c",
+      "kind": "string",
+      "bytes_hex": "43616c20313530a1e600"
+    },
+    {
+      "sram_address": "0x20001988",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x2000198c",
+      "stock_value": "0x080361bf",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Init"
+    },
+    {
+      "sram_address": "0x20001990",
+      "stock_value": "0x080361fd",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Ok"
+    },
+    {
+      "sram_address": "0x2000199c",
+      "stock_value": "0x08037e58",
+      "kind": "string",
+      "bytes_hex": "b1eab6a8323530a1e600"
+    },
+    {
+      "sram_address": "0x200019a0",
+      "stock_value": "0x08037e64",
+      "kind": "string",
+      "bytes_hex": "43616c20323530a1e600"
+    },
+    {
+      "sram_address": "0x200019ac",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200019b0",
+      "stock_value": "0x080361bf",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Init"
+    },
+    {
+      "sram_address": "0x200019b4",
+      "stock_value": "0x080361fd",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Ok"
+    },
+    {
+      "sram_address": "0x200019c0",
+      "stock_value": "0x08037e70",
+      "kind": "string",
+      "bytes_hex": "b1eab6a8333530a1e600"
+    },
+    {
+      "sram_address": "0x200019c4",
+      "stock_value": "0x08037e7c",
+      "kind": "string",
+      "bytes_hex": "43616c20333530a1e600"
+    },
+    {
+      "sram_address": "0x200019d0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200019d4",
+      "stock_value": "0x080361bf",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Init"
+    },
+    {
+      "sram_address": "0x200019d8",
+      "stock_value": "0x080361fd",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Ok"
+    },
+    {
+      "sram_address": "0x200019e4",
+      "stock_value": "0x08037e88",
+      "kind": "string",
+      "bytes_hex": "b1eab6a8343530a1e600"
+    },
+    {
+      "sram_address": "0x200019e8",
+      "stock_value": "0x08037e94",
+      "kind": "string",
+      "bytes_hex": "43616c20343530a1e600"
+    },
+    {
+      "sram_address": "0x200019f4",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x200019f8",
+      "stock_value": "0x080361bf",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Init"
+    },
+    {
+      "sram_address": "0x200019fc",
+      "stock_value": "0x080361fd",
+      "kind": "function",
+      "c_symbol": "Dlg_Cal_Ok"
+    },
+    {
+      "sram_address": "0x20001a14",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001a98",
+      "stock_value": "0x08038068",
+      "kind": "string",
+      "bytes_hex": "4b7000"
+    },
+    {
+      "sram_address": "0x20001a9c",
+      "stock_value": "0x08038068",
+      "kind": "string",
+      "bytes_hex": "4b7000"
+    },
+    {
+      "sram_address": "0x20001aa8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001aac",
+      "stock_value": "0x08035c03",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatInit"
+    },
+    {
+      "sram_address": "0x20001ab0",
+      "stock_value": "0x08035c43",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatOk"
+    },
+    {
+      "sram_address": "0x20001abc",
+      "stock_value": "0x0803806c",
+      "kind": "string",
+      "bytes_hex": "4b6900"
+    },
+    {
+      "sram_address": "0x20001ac0",
+      "stock_value": "0x0803806c",
+      "kind": "string",
+      "bytes_hex": "4b6900"
+    },
+    {
+      "sram_address": "0x20001acc",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001ad0",
+      "stock_value": "0x08035c03",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatInit"
+    },
+    {
+      "sram_address": "0x20001ad4",
+      "stock_value": "0x08035c43",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatOk"
+    },
+    {
+      "sram_address": "0x20001ae0",
+      "stock_value": "0x08038070",
+      "kind": "string",
+      "bytes_hex": "4b6400"
+    },
+    {
+      "sram_address": "0x20001ae4",
+      "stock_value": "0x08038070",
+      "kind": "string",
+      "bytes_hex": "4b6400"
+    },
+    {
+      "sram_address": "0x20001af0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001af4",
+      "stock_value": "0x08035c03",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatInit"
+    },
+    {
+      "sram_address": "0x20001af8",
+      "stock_value": "0x08035c43",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_FloatOk"
+    },
+    {
+      "sram_address": "0x20001b04",
+      "stock_value": "0x08037ea0",
+      "kind": "string",
+      "bytes_hex": "504944bfd8d6c6b4f800"
+    },
+    {
+      "sram_address": "0x20001b08",
+      "stock_value": "0x08037c6c",
+      "kind": "string",
+      "bytes_hex": "436f6e74726f6c5f5a6f6e6500"
+    },
+    {
+      "sram_address": "0x20001b14",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001b18",
+      "stock_value": "0x08035c69",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Init"
+    },
+    {
+      "sram_address": "0x20001b1c",
+      "stock_value": "0x08035c9f",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Ok"
+    },
+    {
+      "sram_address": "0x20001b24",
+      "stock_value": "0x080377cd",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_FactoryFlag"
+    },
+    {
+      "sram_address": "0x20001b28",
+      "stock_value": "0x08037eac",
+      "kind": "string",
+      "bytes_hex": "504944d7eeb4f3cae4b3f600"
+    },
+    {
+      "sram_address": "0x20001b2c",
+      "stock_value": "0x08038020",
+      "kind": "string",
+      "bytes_hex": "4d61785f4f757400"
+    },
+    {
+      "sram_address": "0x20001b38",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001b3c",
+      "stock_value": "0x08035c69",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Init"
+    },
+    {
+      "sram_address": "0x20001b40",
+      "stock_value": "0x08035c9f",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Ok"
+    },
+    {
+      "sram_address": "0x20001b48",
+      "stock_value": "0x080377cd",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_FactoryFlag"
+    },
+    {
+      "sram_address": "0x20001b4c",
+      "stock_value": "0x08038028",
+      "kind": "string",
+      "bytes_hex": "504944c6b5c2ca00"
+    },
+    {
+      "sram_address": "0x20001b50",
+      "stock_value": "0x08037eb8",
+      "kind": "string",
+      "bytes_hex": "5049445f4672657100"
+    },
+    {
+      "sram_address": "0x20001b5c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001b60",
+      "stock_value": "0x08035c69",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Init"
+    },
+    {
+      "sram_address": "0x20001b64",
+      "stock_value": "0x08035c9f",
+      "kind": "function",
+      "c_symbol": "Dlg_Pid_U16Ok"
+    },
+    {
+      "sram_address": "0x20001b7c",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001b90",
+      "stock_value": "0x08037ec4",
+      "kind": "string",
+      "bytes_hex": "bfecbdddcec2b6c83100"
+    },
+    {
+      "sram_address": "0x20001b94",
+      "stock_value": "0x08037b08",
+      "kind": "string",
+      "bytes_hex": "54656d70206c6576656c2076616c7565203100"
+    },
+    {
+      "sram_address": "0x20001ba0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001ba4",
+      "stock_value": "0x08035bb9",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValInit"
+    },
+    {
+      "sram_address": "0x20001ba8",
+      "stock_value": "0x08035bf1",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValOk"
+    },
+    {
+      "sram_address": "0x20001bb4",
+      "stock_value": "0x08037ed0",
+      "kind": "string",
+      "bytes_hex": "bfecbdddcec2b6c83200"
+    },
+    {
+      "sram_address": "0x20001bb8",
+      "stock_value": "0x08037b1c",
+      "kind": "string",
+      "bytes_hex": "54656d70206c6576656c2076616c7565203200"
+    },
+    {
+      "sram_address": "0x20001bc4",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001bc8",
+      "stock_value": "0x08035bb9",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValInit"
+    },
+    {
+      "sram_address": "0x20001bcc",
+      "stock_value": "0x08035bf1",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValOk"
+    },
+    {
+      "sram_address": "0x20001bd8",
+      "stock_value": "0x08037edc",
+      "kind": "string",
+      "bytes_hex": "bfecbdddcec2b6c83300"
+    },
+    {
+      "sram_address": "0x20001bdc",
+      "stock_value": "0x08037b30",
+      "kind": "string",
+      "bytes_hex": "54656d70206c6576656c2076616c7565203300"
+    },
+    {
+      "sram_address": "0x20001be8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001bec",
+      "stock_value": "0x08035bb9",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValInit"
+    },
+    {
+      "sram_address": "0x20001bf0",
+      "stock_value": "0x08035bf1",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_ValOk"
+    },
+    {
+      "sram_address": "0x20001bf8",
+      "stock_value": "0x08035d29",
+      "kind": "function",
+      "c_symbol": "Menu_Vis_NoFanFlag"
+    },
+    {
+      "sram_address": "0x20001bfc",
+      "stock_value": "0x08037c7c",
+      "kind": "string",
+      "bytes_hex": "bfecbdddcec2b6c8bfaab9d800"
+    },
+    {
+      "sram_address": "0x20001c00",
+      "stock_value": "0x08037b44",
+      "kind": "string",
+      "bytes_hex": "54656d70204c6576656c20456e61626c6500"
+    },
+    {
+      "sram_address": "0x20001c0c",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001c10",
+      "stock_value": "0x08035b7b",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_EnableInit"
+    },
+    {
+      "sram_address": "0x20001c14",
+      "stock_value": "0x08035ba5",
+      "kind": "function",
+      "c_symbol": "Dlg_TempLevel_EnableOk"
+    },
+    {
+      "sram_address": "0x20001c2c",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001c40",
+      "stock_value": "0x08037c8c",
+      "kind": "string",
+      "bytes_hex": "d0ddc3dfc9e8b6a8cec2b6c800"
+    },
+    {
+      "sram_address": "0x20001c44",
+      "stock_value": "0x08037c9c",
+      "kind": "string",
+      "bytes_hex": "53657420536c6565702054656d702e00"
+    },
+    {
+      "sram_address": "0x20001c50",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001c54",
+      "stock_value": "0x08035a01",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_SleepTempInit"
+    },
+    {
+      "sram_address": "0x20001c58",
+      "stock_value": "0x08035a29",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_SleepTempOk"
+    },
+    {
+      "sram_address": "0x20001c64",
+      "stock_value": "0x08037cac",
+      "kind": "string",
+      "bytes_hex": "d0ddc3dfb5c8b4fdcab1bce400"
+    },
+    {
+      "sram_address": "0x20001c68",
+      "stock_value": "0x08037b58",
+      "kind": "string",
+      "bytes_hex": "44656c617920536c6565702054696d6500"
+    },
+    {
+      "sram_address": "0x20001c74",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001c78",
+      "stock_value": "0x08035a9d",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_DelaySleepInit"
+    },
+    {
+      "sram_address": "0x20001c7c",
+      "stock_value": "0x08035ac3",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_DelaySleepOk"
+    },
+    {
+      "sram_address": "0x20001c88",
+      "stock_value": "0x08037cbc",
+      "kind": "string",
+      "bytes_hex": "cda3bbfab5c8b4fdcab1bce400"
+    },
+    {
+      "sram_address": "0x20001c8c",
+      "stock_value": "0x08037ccc",
+      "kind": "string",
+      "bytes_hex": "44656c617920536875742054696d6500"
+    },
+    {
+      "sram_address": "0x20001c98",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001c9c",
+      "stock_value": "0x08035acd",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_DelayShutInit"
+    },
+    {
+      "sram_address": "0x20001ca0",
+      "stock_value": "0x08035af1",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_DelayShutOk"
+    },
+    {
+      "sram_address": "0x20001cac",
+      "stock_value": "0x08037ee8",
+      "kind": "string",
+      "bytes_hex": "d0ddc3dfb7bdcabd00"
+    },
+    {
+      "sram_address": "0x20001cb0",
+      "stock_value": "0x08037ef4",
+      "kind": "string",
+      "bytes_hex": "536c656570204d6f646500"
+    },
+    {
+      "sram_address": "0x20001cbc",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001cc0",
+      "stock_value": "0x08035b3b",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_SleepModeInit"
+    },
+    {
+      "sram_address": "0x20001cc4",
+      "stock_value": "0x08035b63",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_SleepModeOk"
+    },
+    {
+      "sram_address": "0x20001cd0",
+      "stock_value": "0x08037f00",
+      "kind": "string",
+      "bytes_hex": "d7eeb4f3b9a6c2ca00"
+    },
+    {
+      "sram_address": "0x20001cd4",
+      "stock_value": "0x08037f0c",
+      "kind": "string",
+      "bytes_hex": "5065616b20706f77657200"
+    },
+    {
+      "sram_address": "0x20001ce0",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001ce4",
+      "stock_value": "0x08035cb1",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_PeakPowerInit"
+    },
+    {
+      "sram_address": "0x20001ce8",
+      "stock_value": "0x08035d09",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_PeakPowerOk"
+    },
+    {
+      "sram_address": "0x20001cf4",
+      "stock_value": "0x08037cdc",
+      "kind": "string",
+      "bytes_hex": "bfecbdddcec2b6c8c9e8d6c300"
+    },
+    {
+      "sram_address": "0x20001cf8",
+      "stock_value": "0x08037f18",
+      "kind": "string",
+      "bytes_hex": "54656d70204c6576656c00"
+    },
+    {
+      "sram_address": "0x20001d04",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001d18",
+      "stock_value": "0x08037f24",
+      "kind": "string",
+      "bytes_hex": "cec2b6c8c6abd2c600"
+    },
+    {
+      "sram_address": "0x20001d1c",
+      "stock_value": "0x08037cec",
+      "kind": "string",
+      "bytes_hex": "4f66667365742054656d702e00"
+    },
+    {
+      "sram_address": "0x20001d28",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001d2c",
+      "stock_value": "0x08035a33",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_OffsetTempInit"
+    },
+    {
+      "sram_address": "0x20001d30",
+      "stock_value": "0x08035a5f",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_OffsetTempOk"
+    },
+    {
+      "sram_address": "0x20001d3c",
+      "stock_value": "0x08037f30",
+      "kind": "string",
+      "bytes_hex": "cec2b6c8b1eab6a800"
+    },
+    {
+      "sram_address": "0x20001d40",
+      "stock_value": "0x08037f3c",
+      "kind": "string",
+      "bytes_hex": "43616c6962726174696f6e00"
+    },
+    {
+      "sram_address": "0x20001d4c",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001d60",
+      "stock_value": "0x08038030",
+      "kind": "string",
+      "bytes_hex": "504944c9e8d6c300"
+    },
+    {
+      "sram_address": "0x20001d64",
+      "stock_value": "0x08038074",
+      "kind": "string",
+      "bytes_hex": "50494400"
+    },
+    {
+      "sram_address": "0x20001d70",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001d84",
+      "stock_value": "0x08037cfc",
+      "kind": "string",
+      "bytes_hex": "b6afccaccec2b6c8b2b9b3a500"
+    },
+    {
+      "sram_address": "0x20001d88",
+      "stock_value": "0x08038078",
+      "kind": "string",
+      "bytes_hex": "44544300"
+    },
+    {
+      "sram_address": "0x20001d94",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterPage"
+    },
+    {
+      "sram_address": "0x20001da8",
+      "stock_value": "0x08037d0c",
+      "kind": "string",
+      "bytes_hex": "b9a6c2cad0ddc3dfe3d0d6b500"
+    },
+    {
+      "sram_address": "0x20001dac",
+      "stock_value": "0x08037f48",
+      "kind": "string",
+      "bytes_hex": "504453542056616c756500"
+    },
+    {
+      "sram_address": "0x20001db8",
+      "stock_value": "0x080376e1",
+      "kind": "function",
+      "c_symbol": "Menu_Click_EnterDialog"
+    },
+    {
+      "sram_address": "0x20001dbc",
+      "stock_value": "0x08035a69",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_PdstValInit"
+    },
+    {
+      "sram_address": "0x20001dc0",
+      "stock_value": "0x08035a91",
+      "kind": "function",
+      "c_symbol": "Dlg_Tools_PdstValOk"
+    },
+    {
+      "sram_address": "0x20001dd8",
+      "stock_value": "0x0802a9e7",
+      "kind": "function",
+      "c_symbol": "Menu_Long_EnterPage"
+    },
+    {
+      "sram_address": "0x20001df0",
+      "stock_value": "0x0803807c",
+      "kind": "string",
+      "bytes_hex": "54313200"
+    },
+    {
+      "sram_address": "0x20001df4",
+      "stock_value": "0x08038038",
+      "kind": "string",
+      "bytes_hex": "4332343500"
+    },
+    {
+      "sram_address": "0x20001df8",
+      "stock_value": "0x08038040",
+      "kind": "string",
+      "bytes_hex": "4332313000"
+    },
+    {
+      "sram_address": "0x20001dfc",
+      "stock_value": "0x08038048",
+      "kind": "string",
+      "bytes_hex": "4334373000"
+    },
+    {
+      "sram_address": "0x20001e00",
+      "stock_value": "0x08038050",
+      "kind": "string",
+      "bytes_hex": "4331313500"
+    },
+    {
+      "sram_address": "0x20001e04",
+      "stock_value": "0x08038080",
+      "kind": "string",
+      "bytes_hex": "4e4300"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Secrets & local environments
+.env
+.venv/
+.agents/
+
+# Build & test outputs
+build/
+*.o
+*.d
+*.elf
+*.map
+*.pyc
+*.pyo
+__pycache__/
+
+# Local downloaded toolchains & package caches
+tools/bin/
+tools/pip-cache/
+tools/toolchain/
+tools/uv-cache/
+tools/uv-python/

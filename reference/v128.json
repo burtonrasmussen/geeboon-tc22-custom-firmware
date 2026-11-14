@@ -1,0 +1,3553 @@
+{
+  "schema": 1,
+  "image": {
+    "path": "firmware/stock/TC24_TC22_1.28_20260509.bin",
+    "sha256": "d32587afc1933f8d40611ce8b76ea0dbeda20cd246104a4bfae17553427e6b15",
+    "size": 369152,
+    "base": "0x0800c000"
+  },
+  "vectors": {
+    "initial_sp": "0x20003f08",
+    "reset": "0x08037d1d",
+    "svc": "0x08032ba3",
+    "pendsv": "0x08032b5d",
+    "systick": "0x08037a05",
+    "hardfault": "0x080379db"
+  },
+  "routines": [
+    {
+      "name": "T1_DrawLeftPanel_08028b68",
+      "start": "0x08028B68",
+      "end": "0x08028E3C",
+      "c_symbol": "T1_DrawLeftPanel",
+      "source_file": "src/ui_graph.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "T1_DrawStats_08028f34",
+      "start": "0x08028F34",
+      "end": "0x0802937A",
+      "c_symbol": "T1_DrawStats",
+      "source_file": "src/ui_graph.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_Theme1Draw_08029434",
+      "start": "0x08029434",
+      "end": "0x08029DFC",
+      "c_symbol": "UI_Theme1Draw",
+      "source_file": "src/ui_graph.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_Theme1KeyHandler_08029e28",
+      "start": "0x08029E28",
+      "end": "0x08029FD6",
+      "c_symbol": "UI_Theme1KeyHandler",
+      "source_file": "src/ui_graph.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_EnterTheme1_08029fe0",
+      "start": "0x08029FE0",
+      "end": "0x08029FF6",
+      "c_symbol": "UI_EnterTheme1",
+      "source_file": "src/ui_graph.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawProgressBar_0802a084",
+      "start": "0x0802A084",
+      "end": "0x0802A0D0",
+      "c_symbol": "LCD_DrawProgressBar",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "tc22_sprintf_0802a0d8",
+      "start": "0x0802A0D8",
+      "end": "0x0802A112",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "tc22_sprintf",
+      "source_file": "src/rtos_libc.c"
+    },
+    {
+      "name": "LCD_ShowString_std_0802a118",
+      "start": "0x0802A118",
+      "end": "0x0802A232",
+      "c_symbol": "LCD_ShowString_std",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawGBKChar_Clipped_0802a234",
+      "start": "0x0802A234",
+      "end": "0x0802A4B0",
+      "c_symbol": "LCD_DrawGBKChar_Clipped",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawChar_Clipped_0802a4b0",
+      "start": "0x0802A4B0",
+      "end": "0x0802A7C2",
+      "c_symbol": "LCD_DrawChar_Clipped",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_ShowString_big_0802a7d4",
+      "start": "0x0802A7D4",
+      "end": "0x0802A8B0",
+      "c_symbol": "LCD_ShowString_big",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_WriteBus8_0802a8b0",
+      "start": "0x0802A8B0",
+      "end": "0x0802A8DA",
+      "c_symbol": "LCD_WriteBus8",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_WriteData8_0802a8da",
+      "start": "0x0802A8DA",
+      "end": "0x0802A8DC",
+      "c_symbol": "LCD_WriteData8",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_WriteData16_0802a8dc",
+      "start": "0x0802A8DC",
+      "end": "0x0802A8EE",
+      "c_symbol": "LCD_WriteData16",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_WriteCmd8_0802a8ee",
+      "start": "0x0802A8EE",
+      "end": "0x0802A902",
+      "c_symbol": "LCD_WriteCmd8",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_SetAddrWindow_0802a902",
+      "start": "0x0802A902",
+      "end": "0x0802A93C",
+      "c_symbol": "LCD_SetAddrWindow",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_Fill_0802a93c",
+      "start": "0x0802A93C",
+      "end": "0x0802A97E",
+      "c_symbol": "LCD_Fill",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_FastDrawPoint_0802a97e",
+      "start": "0x0802A97E",
+      "end": "0x0802A992",
+      "c_symbol": "LCD_FastDrawPoint",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ReturnToParent_0802a998",
+      "start": "0x0802A998",
+      "end": "0x0802A9B6",
+      "c_symbol": "Menu_ReturnToParent",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "GetLangStringMeta_0802a9b6",
+      "start": "0x0802A9B6",
+      "end": "0x0802A9D0",
+      "c_symbol": "GetLangStringMeta",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "GetLangString_0802a9d0",
+      "start": "0x0802A9D0",
+      "end": "0x0802A9E6",
+      "c_symbol": "GetLangString",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_EnterPage_0802a9e6",
+      "start": "0x0802A9E6",
+      "end": "0x0802AA08",
+      "c_symbol": "Menu_EnterPage",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_RestoreListCallbacks_0802aa08",
+      "start": "0x0802AA08",
+      "end": "0x0802AA20",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "Menu_FindPrevVisible_0802aa20",
+      "start": "0x0802AA20",
+      "end": "0x0802AA38",
+      "c_symbol": "Menu_FindPrevVisible",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_FindNextVisible_0802aa62",
+      "start": "0x0802AA62",
+      "end": "0x0802AA9C",
+      "c_symbol": "Menu_FindNextVisible",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ListDraw_0802aaa4",
+      "start": "0x0802AAA4",
+      "end": "0x0802AC0E",
+      "c_symbol": "Menu_ListDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ScrollUp_0802ac0e",
+      "start": "0x0802AC0E",
+      "end": "0x0802AC38",
+      "c_symbol": "Menu_ScrollUp",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ScrollDown_0802ac38",
+      "start": "0x0802AC38",
+      "end": "0x0802AC8E",
+      "c_symbol": "Menu_ScrollDown",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ListKeyHandler_0802ac90",
+      "start": "0x0802AC90",
+      "end": "0x0802ACF4",
+      "c_symbol": "Menu_ListKeyHandler",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Thermocouple_GetTargetTemp_0802ad28",
+      "start": "0x0802AD28",
+      "end": "0x0802AD48",
+      "c_symbol": "Thermocouple_GetTargetTemp",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_SetState_0802ad58",
+      "start": "0x0802AD58",
+      "end": "0x0802AD76",
+      "c_symbol": "Tool_SetState",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_GetState_0802ad76",
+      "start": "0x0802AD76",
+      "end": "0x0802AD80",
+      "c_symbol": "Tool_GetState",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Control_Init_0802ad80",
+      "start": "0x0802AD80",
+      "end": "0x0802AD84",
+      "c_symbol": "Control_Init",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Control_SyncPwmFreq_0802ad84",
+      "start": "0x0802AD84",
+      "end": "0x0802ADBE",
+      "c_symbol": "Control_SyncPwmFreq",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_control_step_0802adbe",
+      "start": "0x0802ADBE",
+      "end": "0x0802AE9A",
+      "c_symbol": "r128_control_step",
+      "source_file": "reconstruction/control128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_tip_sample_ready_0802ae9a",
+      "start": "0x0802AE9A",
+      "end": "0x0802B07C",
+      "c_symbol": "r128_tip_sample_ready",
+      "source_file": "reconstruction/tip_gate128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_control_step_0802b07c",
+      "start": "0x0802B07C",
+      "end": "0x0802B1A2",
+      "c_symbol": "r128_control_step",
+      "source_file": "reconstruction/control128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Graph_GetTempSample_0802b1a2",
+      "start": "0x0802B1A2",
+      "end": "0x0802B1C2",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Graph_GetTempSample",
+      "source_file": "src/pid.c"
+    },
+    {
+      "name": "Graph_GetDutySample_0802b1c2",
+      "start": "0x0802B1C2",
+      "end": "0x0802B1E2",
+      "c_symbol": "Graph_GetDutySample",
+      "source_file": "src/pid.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Graph_SampleAndFilter_0802b1e4",
+      "start": "0x0802B1E4",
+      "end": "0x0802B3D6",
+      "c_symbol": "Graph_SampleAndFilter",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Heater_ComputePwmDuty_0802b3e0",
+      "start": "0x0802B3E0",
+      "end": "0x0802B476",
+      "c_symbol": "Heater_ComputePwmDuty",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Heater_CalcPowerAndLimit_0802b476",
+      "start": "0x0802B476",
+      "end": "0x0802B48A",
+      "c_symbol": "Heater_CalcPowerAndLimit",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_SampleSwitch_0802b584",
+      "start": "0x0802B584",
+      "end": "0x0802B602",
+      "c_symbol": "ADC_SampleSwitch",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__aeabi_f2iz_0802b674",
+      "start": "0x0802B674",
+      "end": "0x0802B69E",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "scatter_zero",
+      "start": "0x0802b69e",
+      "end": "0x0802b6d8",
+      "c_symbol": "r128_scatter_zero",
+      "status": "tested C core; R9 static base passed explicitly; not integrated",
+      "source_file": "reconstruction/scatter128.c"
+    },
+    {
+      "name": "__aeabi_cfcmple_0802b6d8",
+      "start": "0x0802B6D8",
+      "end": "0x0802B6FC",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_cfrcmple_0802b6fc",
+      "start": "0x0802B6FC",
+      "end": "0x0802B720",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_f2d_0802b720",
+      "start": "0x0802B720",
+      "end": "0x0802B768",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_dsub_0802b768",
+      "start": "0x0802B768",
+      "end": "0x0802B8E2",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "tc22_sputc_0802b8e2",
+      "start": "0x0802B8E2",
+      "end": "0x0802B8EC",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_d2iz_0802b8ec",
+      "start": "0x0802B8EC",
+      "end": "0x0802B926",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "tc22_memcpy_impl_0802b928",
+      "start": "0x0802B928",
+      "end": "0x0802B986",
+      "c_symbol": "tc22_memcpy_impl",
+      "source_file": "src/rtos_libc.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "tc22_abs_0802b9ce",
+      "start": "0x0802B9CE",
+      "end": "0x0802B9D6",
+      "c_symbol": "tc22_abs",
+      "source_file": "src/rtos_libc.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TC_Interp_0802b9d8",
+      "start": "0x0802B9D8",
+      "end": "0x0802BA82",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TC_Interp",
+      "source_file": "src/thermocouple.c"
+    },
+    {
+      "name": "__aeabi_i2f_0802bae4",
+      "start": "0x0802BAE4",
+      "end": "0x0802BB08",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_fsub_0802bb08",
+      "start": "0x0802BB08",
+      "end": "0x0802BBEA",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "tc22_strcpy_impl_0802bbec",
+      "start": "0x0802BBEC",
+      "end": "0x0802BC78",
+      "c_symbol": "tc22_strcpy_impl",
+      "source_file": "src/rtos_libc.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RGB888_to_RGB565_0802bc78",
+      "start": "0x0802BC78",
+      "end": "0x0802BC92",
+      "c_symbol": "RGB888_to_RGB565",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawDot3x3_0802bc94",
+      "start": "0x0802BC94",
+      "end": "0x0802BCE2",
+      "c_symbol": "LCD_DrawDot3x3",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawVLine_0802bce4",
+      "start": "0x0802BCE4",
+      "end": "0x0802BD08",
+      "c_symbol": "LCD_DrawVLine",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawHLine_0802bd08",
+      "start": "0x0802BD08",
+      "end": "0x0802BD2C",
+      "c_symbol": "LCD_DrawHLine",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawRect_0802bd2e",
+      "start": "0x0802BD2E",
+      "end": "0x0802BDC0",
+      "c_symbol": "LCD_DrawRect",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawRoundRect_0802bdc4",
+      "start": "0x0802BDC4",
+      "end": "0x0802C06C",
+      "c_symbol": "UI_DrawRoundRect",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_FillRectWH_0802c06c",
+      "start": "0x0802C06C",
+      "end": "0x0802C092",
+      "c_symbol": "LCD_FillRectWH",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawPixelClipped_0802c094",
+      "start": "0x0802C094",
+      "end": "0x0802C0C4",
+      "c_symbol": "LCD_DrawPixelClipped",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawCornerOctant_0802c0c4",
+      "start": "0x0802C0C4",
+      "end": "0x0802C1CE",
+      "c_symbol": "UI_DrawCornerOctant",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawClippedCircle_0802c1d0",
+      "start": "0x0802C1D0",
+      "end": "0x0802C27C",
+      "c_symbol": "UI_DrawClippedCircle",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_Blend565_0802c27c",
+      "start": "0x0802C27C",
+      "end": "0x0802C29E",
+      "c_symbol": "LCD_Blend565",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawRGB565Bitmap_0802c2a0",
+      "start": "0x0802C2A0",
+      "end": "0x0802C2F2",
+      "c_symbol": "LCD_DrawRGB565Bitmap",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawMonoBitmap_0802c2f4",
+      "start": "0x0802C2F4",
+      "end": "0x0802C394",
+      "c_symbol": "LCD_DrawMonoBitmap",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawARGB1555Bitmap_0802c394",
+      "start": "0x0802C394",
+      "end": "0x0802C47A",
+      "c_symbol": "LCD_DrawARGB1555Bitmap",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawNumFromFont_0802c480",
+      "start": "0x0802C480",
+      "end": "0x0802C558",
+      "c_symbol": "LCD_DrawNumFromFont",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Bitmap_ReadDimensions_0802c558",
+      "start": "0x0802C558",
+      "end": "0x0802C570",
+      "c_symbol": "Bitmap_ReadDimensions",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawHeaderBitmap_0802c570",
+      "start": "0x0802C570",
+      "end": "0x0802C6CA",
+      "c_symbol": "LCD_DrawHeaderBitmap",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawBitmapBpp_0802c6cc",
+      "start": "0x0802C6CC",
+      "end": "0x0802C7F8",
+      "c_symbol": "LCD_DrawBitmapBpp",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Encoder_Init_0802c800",
+      "start": "0x0802C800",
+      "end": "0x0802C8D8",
+      "c_symbol": "Encoder_Init",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Input_DispatchEncoder_0802c8d8",
+      "start": "0x0802C8D8",
+      "end": "0x0802C914",
+      "c_symbol": "Input_DispatchEncoder",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_MaskEncode_0802c914",
+      "start": "0x0802C914",
+      "end": "0x0802C950",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "Input_PollKeys_0802c950",
+      "start": "0x0802C950",
+      "end": "0x0802CA38",
+      "c_symbol": "Input_PollKeys",
+      "source_file": "src/input.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Input_ReadKeyEvent_0802ca38",
+      "start": "0x0802CA38",
+      "end": "0x0802CA56",
+      "c_symbol": "Input_ReadKeyEvent",
+      "source_file": "src/input.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Input_ConsumePressFlag_0802ca56",
+      "start": "0x0802CA56",
+      "end": "0x0802CA74",
+      "c_symbol": "Input_ConsumePressFlag",
+      "source_file": "src/input.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_PinDrawDigits_0802ca98",
+      "start": "0x0802CA98",
+      "end": "0x0802CBB8",
+      "c_symbol": "UI_PinDrawDigits",
+      "source_file": "src/ui_main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_EnterPinDialog_0802ccfe",
+      "start": "0x0802CCFE",
+      "end": "0x0802CD1A",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterPinDialog",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_EnterPinChangeDialog_0802cd1a",
+      "start": "0x0802CD1A",
+      "end": "0x0802CD56",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterPinChangeDialog",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_EnterSettingsMenu_0802cdb8",
+      "start": "0x0802CDB8",
+      "end": "0x0802CDC2",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterSettingsMenu",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Menu_Draw_0802cdc2",
+      "start": "0x0802CDC2",
+      "end": "0x0802CDD0",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Menu_Draw",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Menu_KeyHandler_0802cdd8",
+      "start": "0x0802CDD8",
+      "end": "0x0802CDE4",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Menu_KeyHandler",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_CycleTheme_0802cde4",
+      "start": "0x0802CDE4",
+      "end": "0x0802CE0A",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_CycleTheme",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_SelectTheme_0802ce0a",
+      "start": "0x0802CE0A",
+      "end": "0x0802CE22",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_SelectTheme",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_EnterTheme0_Reset_0802ce22",
+      "start": "0x0802CE22",
+      "end": "0x0802CE32",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterTheme0_Reset",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_EnterTheme1_Reset_0802ce32",
+      "start": "0x0802CE32",
+      "end": "0x0802CE42",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterTheme1_Reset",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_InvokeScreenKeyCb_0802ce42",
+      "start": "0x0802CE42",
+      "end": "0x0802CE56",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_InvokeScreenKeyCb",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "_vfprintf_core_0802ce68",
+      "start": "0x0802CE68",
+      "end": "0x0802DBEE",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "tc22_strlen_0802de14",
+      "start": "0x0802DE14",
+      "end": "0x0802DE4A",
+      "c_symbol": "tc22_strlen",
+      "source_file": "src/rtos_libc.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_ReadPicPixel_0802de4c",
+      "start": "0x0802DE4C",
+      "end": "0x0802DE82",
+      "c_symbol": "LCD_ReadPicPixel",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "LCD_DrawRGB565Tile_0802de84",
+      "start": "0x0802DE84",
+      "end": "0x0802DF2C",
+      "c_symbol": "LCD_DrawRGB565Tile",
+      "source_file": "src/lcd.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ExitToHome_0802df38",
+      "start": "0x0802DF38",
+      "end": "0x0802DF3C",
+      "c_symbol": "Menu_ExitToHome",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_EnterRoot_0802df3c",
+      "start": "0x0802DF3C",
+      "end": "0x0802DF46",
+      "c_symbol": "Menu_EnterRoot",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_ProcessKeys_0802df46",
+      "start": "0x0802DF46",
+      "end": "0x0802DF5A",
+      "c_symbol": "Menu_ProcessKeys",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_MenuClearBg_0802df64",
+      "start": "0x0802DF64",
+      "end": "0x0802DF80",
+      "c_symbol": "UI_MenuClearBg",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_MenuDrawHeader_0802df80",
+      "start": "0x0802DF80",
+      "end": "0x0802DFAE",
+      "c_symbol": "UI_MenuDrawHeader",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_DrawScrollbar_0802dfae",
+      "start": "0x0802DFAE",
+      "end": "0x0802E026",
+      "c_symbol": "Menu_DrawScrollbar",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_DrawRow_0802e028",
+      "start": "0x0802E028",
+      "end": "0x0802E2A8",
+      "c_symbol": "Menu_DrawRow",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawDialogTitle_0802e2a8",
+      "start": "0x0802E2A8",
+      "end": "0x0802E2E4",
+      "c_symbol": "UI_DrawDialogTitle",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawDialogChoiceText_0802e2e4",
+      "start": "0x0802E2E4",
+      "end": "0x0802E330",
+      "c_symbol": "UI_DrawDialogChoiceText",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawDialogValue_0802e330",
+      "start": "0x0802E330",
+      "end": "0x0802E37C",
+      "c_symbol": "UI_DrawDialogValue",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Heater_EmergencyOff_0802e390",
+      "start": "0x0802E390",
+      "end": "0x0802E3A4",
+      "c_symbol": "Heater_EmergencyOff",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_heater_update_irq_0802e3a4",
+      "start": "0x0802E3A4",
+      "end": "0x0802E3DE",
+      "c_symbol": "r128_heater_update_irq",
+      "source_file": "reconstruction/heater_irq128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_heater_update_irq_0802e3de",
+      "start": "0x0802E3DE",
+      "end": "0x0802E476",
+      "c_symbol": "r128_heater_update_irq",
+      "source_file": "reconstruction/heater_irq128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_heater_compare_irq_0802e476",
+      "start": "0x0802E476",
+      "end": "0x0802E63E",
+      "c_symbol": "r128_heater_compare_irq",
+      "source_file": "reconstruction/heater_irq128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM1_SetDuty_0802e63e",
+      "start": "0x0802E63E",
+      "end": "0x0802E660",
+      "c_symbol": "TIM1_SetDuty",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Heater_SetPWM_0802e660",
+      "start": "0x0802E660",
+      "end": "0x0802E6FC",
+      "c_symbol": "Heater_SetPWM",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM0_SetFreq_0802e6fc",
+      "start": "0x0802E6FC",
+      "end": "0x0802E758",
+      "c_symbol": "TIM0_SetFreq",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__aeabi_ui2f_0802e78c",
+      "start": "0x0802E78C",
+      "end": "0x0802E7A8",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_fdiv_0802e7a8",
+      "start": "0x0802E7A8",
+      "end": "0x0802E87A",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_ResetTcFilter_0802e8a4",
+      "start": "0x0802E8A4",
+      "end": "0x0802E966",
+      "c_symbol": "ADC_ResetTcFilter",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PID_Compute_0802e966",
+      "start": "0x0802E966",
+      "end": "0x0802EF42",
+      "c_symbol": "PID_Compute",
+      "source_file": "src/pid.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PID_UpdateFromPreset_0802ef42",
+      "start": "0x0802EF42",
+      "end": "0x0802EF9C",
+      "c_symbol": "PID_UpdateFromPreset",
+      "source_file": "src/pid.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PID_SetDt_0802ef9c",
+      "start": "0x0802EF9C",
+      "end": "0x0802EFA2",
+      "c_symbol": "PID_SetDt",
+      "source_file": "src/pid.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "select_preset",
+      "start": "0x0802efe4",
+      "end": "0x0802f03c",
+      "c_symbol": "r128_select_preset",
+      "source_file": "reconstruction/preset128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "r128_select_preset_0802f03c",
+      "start": "0x0802F03C",
+      "end": "0x0802F05A",
+      "c_symbol": "r128_select_preset",
+      "source_file": "reconstruction/preset128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tip_PowerLimitRamp_0802f112",
+      "start": "0x0802F112",
+      "end": "0x0802F1D4",
+      "c_symbol": "Tip_PowerLimitRamp",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tip_ApplyCalibration_0802f1f0",
+      "start": "0x0802F1F0",
+      "end": "0x0802F1FE",
+      "c_symbol": "Tip_ApplyCalibration",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_StateMachine_0802f1fe",
+      "start": "0x0802F1FE",
+      "end": "0x0802F282",
+      "c_symbol": "Tool_StateMachine",
+      "source_file": "src/tool_state.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PB15_AuxInit_0802f518",
+      "start": "0x0802F518",
+      "end": "0x0802F566",
+      "c_symbol": "PB15_AuxInit",
+      "source_file": "src/tool_state.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PB15_AuxOn_0802f566",
+      "start": "0x0802F566",
+      "end": "0x0802F57E",
+      "c_symbol": "PB15_AuxOn",
+      "source_file": "src/tool_state.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Thermocouple_GetTargetTemp_0802f57e",
+      "start": "0x0802F57E",
+      "end": "0x0802F596",
+      "c_symbol": "Thermocouple_GetTargetTemp",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Thermocouple_GetTargetTemp_0802f5a0",
+      "start": "0x0802F5A0",
+      "end": "0x0802F5D2",
+      "c_symbol": "Thermocouple_GetTargetTemp",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tip_SampleIdPin_0802f5d2",
+      "start": "0x0802F5D2",
+      "end": "0x0802F5F4",
+      "c_symbol": "Tip_SampleIdPin",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tip_SampleResistance_0802f65e",
+      "start": "0x0802F65E",
+      "end": "0x0802F6C4",
+      "c_symbol": "Tip_SampleResistance",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tip_DetectModel_0802f6c4",
+      "start": "0x0802F6C4",
+      "end": "0x0802F6EA",
+      "c_symbol": "Tip_DetectModel",
+      "source_file": "src/thermocouple.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "GPIO_Init_0802f7b4",
+      "start": "0x0802F7B4",
+      "end": "0x0802F870",
+      "c_symbol": "GPIO_Init",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "GPIO_ReadInputDataBit_0802f870",
+      "start": "0x0802F870",
+      "end": "0x0802F87E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_ReadInputDataBit",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "GPIO_ReadOutputDataBit_0802f87e",
+      "start": "0x0802F87E",
+      "end": "0x0802F88C",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_ReadOutputDataBit",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "GPIO_SetBits_0802f88c",
+      "start": "0x0802F88C",
+      "end": "0x0802F890",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_SetBits",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "GPIO_ResetBits_0802f890",
+      "start": "0x0802F890",
+      "end": "0x0802F894",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_ResetBits",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "GPIO_WriteBit_0802f894",
+      "start": "0x0802F894",
+      "end": "0x0802F89E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_WriteBit",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "GPIO_PinRemapConfig_0802f89e",
+      "start": "0x0802F89E",
+      "end": "0x0802F8FA",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "GPIO_PinRemapConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "Tool_SensorGpioInit_0802f900",
+      "start": "0x0802F900",
+      "end": "0x0802F992",
+      "c_symbol": "Tool_SensorGpioInit",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_StandResetWindow_0802f992",
+      "start": "0x0802F992",
+      "end": "0x0802F99A",
+      "c_symbol": "Tool_StandResetWindow",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_ReadStandSensor_0802f99a",
+      "start": "0x0802F99A",
+      "end": "0x0802F9C6",
+      "c_symbol": "Tool_ReadStandSensor",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_IsInStand_0802f9cc",
+      "start": "0x0802F9CC",
+      "end": "0x0802F9D8",
+      "c_symbol": "Tool_IsInStand",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_ReadTiltSensor_0802f9d8",
+      "start": "0x0802F9D8",
+      "end": "0x0802FA1C",
+      "c_symbol": "Tool_ReadTiltSensor",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Tool_IsWakeTriggered_0802fa1c",
+      "start": "0x0802FA1C",
+      "end": "0x0802FA28",
+      "c_symbol": "Tool_IsWakeTriggered",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__aeabi_fcmpeq_0802fa38",
+      "start": "0x0802FA38",
+      "end": "0x0802FA54",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_fadd_0802fa54",
+      "start": "0x0802FA54",
+      "end": "0x0802FAD4",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_ui2d_0802fad4",
+      "start": "0x0802FAD4",
+      "end": "0x0802FAEE",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_dmul_0802faf0",
+      "start": "0x0802FAF0",
+      "end": "0x0802FD36",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_ddiv_0802fd38",
+      "start": "0x0802FD38",
+      "end": "0x0802FE7A",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_d2f_0802fedc",
+      "start": "0x0802FEDC",
+      "end": "0x0802FF44",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_fmul_0802ff44",
+      "start": "0x0802FF44",
+      "end": "0x0803001C",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_CalibrateAndInit_0803001c",
+      "start": "0x0803001C",
+      "end": "0x080300D0",
+      "c_symbol": "ADC_CalibrateAndInit",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_DmaInit_080300d0",
+      "start": "0x080300D0",
+      "end": "0x08030128",
+      "c_symbol": "ADC_DmaInit",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_GpioInit_08030128",
+      "start": "0x08030128",
+      "end": "0x08030152",
+      "c_symbol": "ADC_GpioInit",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_SampleAndFilterSensors_08030152",
+      "start": "0x08030152",
+      "end": "0x08030368",
+      "c_symbol": "ADC_SampleAndFilterSensors",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__aeabi_dadd_080303a0",
+      "start": "0x080303A0",
+      "end": "0x08030482",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "RCC_DeInit",
+      "start": "0x08030484",
+      "end": "0x080304bc",
+      "c_symbol": "r128_rcc_deinit",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_HSEConfig",
+      "start": "0x080304bc",
+      "end": "0x080304f0",
+      "c_symbol": "r128_rcc_hse_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_HSICmd",
+      "start": "0x080304f0",
+      "end": "0x080304f6",
+      "c_symbol": "r128_rcc_hsi_cmd",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_PLLConfig",
+      "start": "0x080304f6",
+      "end": "0x08030506",
+      "c_symbol": "r128_rcc_pll_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_PLLCmd",
+      "start": "0x08030506",
+      "end": "0x0803050c",
+      "c_symbol": "r128_rcc_pll_cmd",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_SYSCLKConfig",
+      "start": "0x0803050c",
+      "end": "0x0803051a",
+      "c_symbol": "r128_rcc_sysclk_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_GetSYSCLKSource",
+      "start": "0x0803051a",
+      "end": "0x08030524",
+      "c_symbol": "r128_rcc_sysclk_source",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_HCLKConfig",
+      "start": "0x08030524",
+      "end": "0x08030532",
+      "c_symbol": "r128_rcc_hclk_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_PCLK1Config",
+      "start": "0x08030532",
+      "end": "0x08030540",
+      "c_symbol": "r128_rcc_pclk1_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_PCLK2Config",
+      "start": "0x08030540",
+      "end": "0x08030550",
+      "c_symbol": "r128_rcc_pclk2_config",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_ADCCLKConfig_08030550",
+      "start": "0x08030550",
+      "end": "0x0803055E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_ADCCLKConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_LSEConfig_0803055e",
+      "start": "0x0803055E",
+      "end": "0x0803057A",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_LSEConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_GetClocksFreq",
+      "start": "0x0803057a",
+      "end": "0x080305f8",
+      "c_symbol": "r128_get_clocks",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_AHBPeriphClockCmd_080305f8",
+      "start": "0x080305F8",
+      "end": "0x0803060C",
+      "c_symbol": "RCC_AHBPeriphClockCmd",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "RCC_APB2PeriphClockCmd_0803060c",
+      "start": "0x0803060C",
+      "end": "0x08030620",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_APB2PeriphClockCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_APB1PeriphClockCmd_08030620",
+      "start": "0x08030620",
+      "end": "0x08030634",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_APB1PeriphClockCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_APB2PeriphResetCmd_08030634",
+      "start": "0x08030634",
+      "end": "0x08030648",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_APB2PeriphResetCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_APB1PeriphResetCmd_08030648",
+      "start": "0x08030648",
+      "end": "0x0803065C",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "RCC_APB1PeriphResetCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "RCC_GetFlagStatus",
+      "start": "0x0803065c",
+      "end": "0x0803067e",
+      "c_symbol": "r128_rcc_flag",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM6_IRQHandler_080306bc",
+      "start": "0x080306BC",
+      "end": "0x0803079E",
+      "c_symbol": "TIM6_IRQHandler",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM6_EncoderInit_0803079e",
+      "start": "0x0803079E",
+      "end": "0x08030836",
+      "c_symbol": "TIM6_EncoderInit",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "pxPortInitialiseStack",
+      "start": "0x0803084c",
+      "end": "0x0803086c",
+      "c_symbol": "r128_init_stack",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "prvTaskExitError",
+      "start": "0x0803086c",
+      "end": "0x0803087c",
+      "c_symbol": "r128_task_exit_error",
+      "status": "translated; non-returning path not dynamically tested",
+      "source_file": "reconstruction/rtos128.c"
+    },
+    {
+      "name": "xPortStartScheduler",
+      "start": "0x0803087c",
+      "end": "0x080308a6",
+      "c_symbol": "r128_port_start_scheduler",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vPortEnterCritical",
+      "start": "0x080308a6",
+      "end": "0x080308be",
+      "c_symbol": "r128_enter_critical",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vPortExitCritical",
+      "start": "0x080308be",
+      "end": "0x080308ce",
+      "c_symbol": "r128_exit_critical",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "xPortSysTickHandler",
+      "start": "0x080308ce",
+      "end": "0x080308f8",
+      "c_symbol": "r128_port_tick",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vPortSetupTimerInterrupt",
+      "start": "0x08030908",
+      "end": "0x0803091a",
+      "c_symbol": "r128_setup_tick",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Buzzer_GpioInit_08030924",
+      "start": "0x08030924",
+      "end": "0x08030950",
+      "c_symbol": "Buzzer_GpioInit",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Buzzer_TimInit_08030950",
+      "start": "0x08030950",
+      "end": "0x080309E0",
+      "c_symbol": "Buzzer_TimInit",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Buzzer_Init_080309e0",
+      "start": "0x080309E0",
+      "end": "0x080309F0",
+      "c_symbol": "Buzzer_Init",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Buzzer_Beep_080309f0",
+      "start": "0x080309F0",
+      "end": "0x08030A30",
+      "c_symbol": "Buzzer_Beep",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Buzzer_Tick_08030a30",
+      "start": "0x08030A30",
+      "end": "0x08030A58",
+      "c_symbol": "Buzzer_Tick",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "xTaskCreate",
+      "start": "0x08030a6c",
+      "end": "0x08030c14",
+      "c_symbol": "r128_create_task",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vTaskDelay",
+      "start": "0x08030c14",
+      "end": "0x08030c90",
+      "c_symbol": "r128_delay",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vTaskStartScheduler",
+      "start": "0x08030c90",
+      "end": "0x08030ce4",
+      "c_symbol": "r128_start_scheduler",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vTaskSuspendAll",
+      "start": "0x08030ce4",
+      "end": "0x08030cf4",
+      "c_symbol": "r128_suspend_all",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "xTaskResumeAll",
+      "start": "0x08030cf8",
+      "end": "0x08030dc6",
+      "c_symbol": "r128_resume_all",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "xTaskIncrementTick",
+      "start": "0x08030dc6",
+      "end": "0x08030eb4",
+      "c_symbol": "r128_increment_tick",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vTaskSwitchContext",
+      "start": "0x08030eb4",
+      "end": "0x08030efa",
+      "c_symbol": "r128_switch_context",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "prvIdleTask",
+      "start": "0x08030efc",
+      "end": "0x08030f5a",
+      "c_symbol": "r128_idle_task",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_StrChr_08030f70",
+      "start": "0x08030F70",
+      "end": "0x08030F86",
+      "c_symbol": "Comm_StrChr",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__rt_set_erange_08030f88",
+      "start": "0x08030F88",
+      "end": "0x08030FA4",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "memchr_08030fc8",
+      "start": "0x08030FC8",
+      "end": "0x08031020",
+      "c_symbol": "memchr",
+      "source_file": "src/rtos_libc.c",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "_dfrexp_08031020",
+      "start": "0x08031020",
+      "end": "0x0803102C",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "_dfrexp_core_0803102c",
+      "start": "0x0803102C",
+      "end": "0x08031090",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_cdcmple_08031090",
+      "start": "0x08031090",
+      "end": "0x080310B6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_cdrcmple_080310c0",
+      "start": "0x080310C0",
+      "end": "0x080310E6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ldexp_080310f0",
+      "start": "0x080310F0",
+      "end": "0x0803122A",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_i2d_0803122c",
+      "start": "0x0803122C",
+      "end": "0x0803124E",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_d2uiz_08031250",
+      "start": "0x08031250",
+      "end": "0x08031278",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__aeabi_uldivmod_08031278",
+      "start": "0x08031278",
+      "end": "0x080314A8",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "TIM_DeInit_080314a8",
+      "start": "0x080314A8",
+      "end": "0x08031658",
+      "c_symbol": "TIM_DeInit",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_TimeBaseInit_08031658",
+      "start": "0x08031658",
+      "end": "0x080316E6",
+      "c_symbol": "TIM_TimeBaseInit",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_OC1Init_080316e6",
+      "start": "0x080316E6",
+      "end": "0x08031766",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_OC1Init",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_OC3Init_08031766",
+      "start": "0x08031766",
+      "end": "0x080317D8",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_OC3Init",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_OC4Init_080317d8",
+      "start": "0x080317D8",
+      "end": "0x08031832",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_OC4Init",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_Cmd_08031832",
+      "start": "0x08031832",
+      "end": "0x0803184A",
+      "c_symbol": "TIM_Cmd",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_CtrlPWMOutputs_0803184a",
+      "start": "0x0803184A",
+      "end": "0x08031860",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_CtrlPWMOutputs",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_ITConfig_08031860",
+      "start": "0x08031860",
+      "end": "0x08031870",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_ITConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_ARRPreloadConfig_08031880",
+      "start": "0x08031880",
+      "end": "0x08031898",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_ARRPreloadConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "tim_oc3_preload_08031898",
+      "start": "0x08031898",
+      "end": "0x080318A6",
+      "c_symbol": "tim_oc3_preload",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_OC4PreloadConfig_080318a6",
+      "start": "0x080318A6",
+      "end": "0x080318B6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "TIM_SelectOutputTrigger_080318b6",
+      "start": "0x080318B6",
+      "end": "0x080318C8",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "TIM_SelectOutputTrigger",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "TIM_SetARR_080318c8",
+      "start": "0x080318C8",
+      "end": "0x080318CC",
+      "c_symbol": "TIM_SetARR",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_SetCCR3_080318cc",
+      "start": "0x080318CC",
+      "end": "0x080318D0",
+      "c_symbol": "TIM_SetCCR3",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_SetCCR4_080318d0",
+      "start": "0x080318D0",
+      "end": "0x080318D6",
+      "c_symbol": "TIM_SetCCR4",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "TIM_GetITStatus_080318d6",
+      "start": "0x080318D6",
+      "end": "0x080318EA",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "TIM_ClearITPendingBit_080318ea",
+      "start": "0x080318EA",
+      "end": "0x080318F0",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_ConvertCurrentMa_08031938",
+      "start": "0x08031938",
+      "end": "0x0803198A",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_ConvertCurrentMa",
+      "source_file": "src/adc_power.c"
+    },
+    {
+      "name": "ADC3_Init_0803198a",
+      "start": "0x0803198A",
+      "end": "0x08031A92",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC3_DmaInit_08031a92",
+      "start": "0x08031A92",
+      "end": "0x08031AF2",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "TIM_StartAll_08031af2",
+      "start": "0x08031AF2",
+      "end": "0x08031B1E",
+      "c_symbol": "TIM_StartAll",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_ProcessDmaWindow_08031b1e",
+      "start": "0x08031B1E",
+      "end": "0x08031D90",
+      "c_symbol": "ADC_ProcessDmaWindow",
+      "source_file": "src/adc_power.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_CalcAvgCurrent_08031d90",
+      "start": "0x08031D90",
+      "end": "0x08031E4C",
+      "c_symbol": "ADC_CalcAvgCurrent",
+      "source_file": "src/adc_power.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_CalcRmsPower_08031e4c",
+      "start": "0x08031E4C",
+      "end": "0x08031F0E",
+      "c_symbol": "ADC_CalcRmsPower",
+      "source_file": "src/adc_power.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "DMA_ADC_IRQHandler_08032040",
+      "start": "0x08032040",
+      "end": "0x0803206E",
+      "c_symbol": "DMA_ADC_IRQHandler",
+      "source_file": "src/adc_power.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "dbgmcu_config_080320e8",
+      "start": "0x080320E8",
+      "end": "0x080320FC",
+      "c_symbol": "dbgmcu_config",
+      "source_file": "src/heater_pwm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "NVIC_PriorityGroupConfig_08032104",
+      "start": "0x08032104",
+      "end": "0x0803210E",
+      "c_symbol": "NVIC_PriorityGroupConfig",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "NVIC_Init_0803210e",
+      "start": "0x0803210E",
+      "end": "0x08032168",
+      "c_symbol": "NVIC_Init",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "NVIC_SetVectorTable_08032168",
+      "start": "0x08032168",
+      "end": "0x08032174",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "NVIC_SetVectorTable",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "Board_InitFromBkp_08032190",
+      "start": "0x08032190",
+      "end": "0x08032274",
+      "c_symbol": "Board_InitFromBkp",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Settings_ResetDefaults_080322b8",
+      "start": "0x080322B8",
+      "end": "0x0803264E",
+      "c_symbol": "Settings_ResetDefaults",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_SaveIfDirty_08032650",
+      "start": "0x08032650",
+      "end": "0x08032690",
+      "c_symbol": "Flash_SaveIfDirty",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_MarkDirty_08032690",
+      "start": "0x08032690",
+      "end": "0x0803269A",
+      "c_symbol": "Flash_MarkDirty",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Sort_U16_080326d4",
+      "start": "0x080326D4",
+      "end": "0x08032740",
+      "c_symbol": "Sort_U16",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Sum_U16_08032740",
+      "start": "0x08032740",
+      "end": "0x0803274C",
+      "c_symbol": "Sum_U16",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_Init_08032784",
+      "start": "0x08032784",
+      "end": "0x080327C4",
+      "c_symbol": "ADC_Init",
+      "source_file": "src/hal_drivers.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC_Cmd_080327c4",
+      "start": "0x080327C4",
+      "end": "0x080327D6",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_Cmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_DMACmd_080327d6",
+      "start": "0x080327D6",
+      "end": "0x080327E8",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_DMACmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_ITConfig_080327e8",
+      "start": "0x080327E8",
+      "end": "0x080327FA",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_ResetCalibration_080327fa",
+      "start": "0x080327FA",
+      "end": "0x08032804",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_ResetCalibration",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_GetResetCalibrationStatus_08032804",
+      "start": "0x08032804",
+      "end": "0x0803280E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_GetResetCalibrationStatus",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_StartCalibration_0803280e",
+      "start": "0x0803280E",
+      "end": "0x08032818",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_StartCalibration",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_GetCalibrationStatus_08032818",
+      "start": "0x08032818",
+      "end": "0x08032822",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_GetCalibrationStatus",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_SoftwareStartConvCmd_08032822",
+      "start": "0x08032822",
+      "end": "0x08032834",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_SoftwareStartConvCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_RegularChannelConfig_08032834",
+      "start": "0x08032834",
+      "end": "0x080328B8",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_RegularChannelConfig",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_ExternalTrigConvCmd_080328b8",
+      "start": "0x080328B8",
+      "end": "0x080328CA",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_ExternalTrigConvCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_AnalogWatchdogCmd_080328ca",
+      "start": "0x080328CA",
+      "end": "0x080328D6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_AnalogWatchdogThresholdsConfig_080328d6",
+      "start": "0x080328D6",
+      "end": "0x080328DC",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_AnalogWatchdogSingleChannelConfig_080328dc",
+      "start": "0x080328DC",
+      "end": "0x080328E8",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_TempSensorVrefintCmd_080328e8",
+      "start": "0x080328E8",
+      "end": "0x08032900",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "ADC_TempSensorVrefintCmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "ADC_ClearFlag_08032910",
+      "start": "0x08032910",
+      "end": "0x08032916",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_GetITStatus_08032916",
+      "start": "0x08032916",
+      "end": "0x08032932",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "ADC_ClearITPendingBit_08032932",
+      "start": "0x08032932",
+      "end": "0x0803293A",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "DMA_DeInit_0803293c",
+      "start": "0x0803293C",
+      "end": "0x08032A2C",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "DMA_DeInit",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "DMA_Init_08032a2c",
+      "start": "0x08032A2C",
+      "end": "0x08032A76",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "DMA_Init",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "DMA_Cmd_08032a76",
+      "start": "0x08032A76",
+      "end": "0x08032A8E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "DMA_Cmd",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "DMA_SetCurrDataCounter_08032a8e",
+      "start": "0x08032A8E",
+      "end": "0x08032A92",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "DMA_SetCurrDataCounter",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "DMA_GetCurrDataCounter_08032a92",
+      "start": "0x08032A92",
+      "end": "0x08032A98",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "DMA_GetCurrDataCounter",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "NTC_RawToTemp_08032acc",
+      "start": "0x08032ACC",
+      "end": "0x08032B58",
+      "c_symbol": "NTC_RawToTemp",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "xPortPendSVHandler",
+      "start": "0x08032b5c",
+      "end": "0x08032ba2",
+      "c_symbol": "r128_pendsv",
+      "source_file": "reconstruction/rtos128_port.S",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vPortSVCHandler",
+      "start": "0x08032ba2",
+      "end": "0x08032bc2",
+      "c_symbol": "r128_svc",
+      "source_file": "reconstruction/rtos128_port.S",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "prvPortStartFirstTask",
+      "start": "0x08032bc2",
+      "end": "0x08032bda",
+      "c_symbol": "r128_start_first_task",
+      "source_file": "reconstruction/rtos128_port.S",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "pvPortMalloc",
+      "start": "0x08032be4",
+      "end": "0x08032ce8",
+      "c_symbol": "r128_malloc",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vPortFree",
+      "start": "0x08032ce8",
+      "end": "0x08032d2e",
+      "c_symbol": "r128_free",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "prvInsertBlockIntoFreeList",
+      "start": "0x08032d2e",
+      "end": "0x08032d92",
+      "c_symbol": "heap_insert",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vListInitialise",
+      "start": "0x08032d98",
+      "end": "0x08032db2",
+      "c_symbol": "r128_list_init",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vListInitialiseItem",
+      "start": "0x08032db2",
+      "end": "0x08032db8",
+      "c_symbol": "r128_item_init",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vListInsertEnd",
+      "start": "0x08032db8",
+      "end": "0x08032dd4",
+      "c_symbol": "r128_list_insert_end",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "vListInsert",
+      "start": "0x08032dd4",
+      "end": "0x08032e2c",
+      "c_symbol": "r128_list_insert",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "uxListRemove",
+      "start": "0x08032e2c",
+      "end": "0x08032e52",
+      "c_symbol": "r128_list_remove",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "PWR_BackupAccessCmd_08032e5c",
+      "start": "0x08032E5C",
+      "end": "0x08032E62",
+      "c_symbol": "PWR_BackupAccessCmd",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "BKP_WriteBackupRegister_08032e62",
+      "start": "0x08032E62",
+      "end": "0x08032E7E",
+      "c_symbol": "BKP_WriteBackupRegister",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "BKP_ReadBackupRegister_08032e7e",
+      "start": "0x08032E7E",
+      "end": "0x08032E96",
+      "c_symbol": "BKP_ReadBackupRegister",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "BKP_TamperPinCmd_08032ea0",
+      "start": "0x08032EA0",
+      "end": "0x08032EA6",
+      "c_symbol": "BKP_TamperPinCmd",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "FLASH_SetLatency",
+      "start": "0x08032eac",
+      "end": "0x08032ebc",
+      "c_symbol": "r128_flash_latency",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "FLASH_PrefetchBufferCmd",
+      "start": "0x08032ebc",
+      "end": "0x08032ed0",
+      "c_symbol": "r128_flash_prefetch",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_Unlock_08032ed0",
+      "start": "0x08032ED0",
+      "end": "0x08032EE2",
+      "c_symbol": "Flash_Unlock",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_Lock_08032ee2",
+      "start": "0x08032EE2",
+      "end": "0x08032EF0",
+      "c_symbol": "Flash_Lock",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_ErasePage_08032ef0",
+      "start": "0x08032EF0",
+      "end": "0x08032F2A",
+      "c_symbol": "Flash_ErasePage",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_ProgramHalfWord_08032f2a",
+      "start": "0x08032F2A",
+      "end": "0x08032FA2",
+      "c_symbol": "Flash_ProgramHalfWord",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_ProgramHalfWord_08032fa2",
+      "start": "0x08032FA2",
+      "end": "0x08032FDA",
+      "c_symbol": "Flash_ProgramHalfWord",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_OptionByteProgram_08032fda",
+      "start": "0x08032FDA",
+      "end": "0x08033072",
+      "c_symbol": "Flash_OptionByteProgram",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_OptionByteRead_08033072",
+      "start": "0x08033072",
+      "end": "0x080330EC",
+      "c_symbol": "Flash_OptionByteRead",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Flash_WaitForLastOperation_080330ec",
+      "start": "0x080330EC",
+      "end": "0x08033148",
+      "c_symbol": "Flash_WaitForLastOperation",
+      "source_file": "src/flash_cfg.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "_sys_exit_08033170",
+      "start": "0x08033170",
+      "end": "0x08033180",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "T0_DrawToolBadge_08033184",
+      "start": "0x08033184",
+      "end": "0x080332A6",
+      "c_symbol": "T0_DrawToolBadge",
+      "source_file": "src/ui_main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "T0_DrawPowerAndHeatIcon_080332d8",
+      "start": "0x080332D8",
+      "end": "0x0803334E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "T0_DrawPowerAndHeatIcon",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "T0_DrawPresets_08033358",
+      "start": "0x08033358",
+      "end": "0x08033498",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "T0_DrawPresets",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "T0_DrawError_0803349c",
+      "start": "0x0803349C",
+      "end": "0x080338B6",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "T0_DrawError",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "T0_DrawPowerBar_080339dc",
+      "start": "0x080339DC",
+      "end": "0x08033A78",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "T0_DrawPowerBar",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "T0_DrawContent_08033a90",
+      "start": "0x08033A90",
+      "end": "0x08034006",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "T0_DrawContent",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_Theme0Draw_08034020",
+      "start": "0x08034020",
+      "end": "0x080341CE",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_Theme0Draw",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_Theme0KeyHandler_080341e0",
+      "start": "0x080341E0",
+      "end": "0x0803438A",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_Theme0KeyHandler",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_EnterTheme0_08034390",
+      "start": "0x08034390",
+      "end": "0x080343A4",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_EnterTheme0",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Backlight_GpioInit_08034644",
+      "start": "0x08034644",
+      "end": "0x08034670",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Backlight_GpioInit",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Backlight_TimInit_08034670",
+      "start": "0x08034670",
+      "end": "0x08034710",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Backlight_TimInit",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Backlight_Init_08034710",
+      "start": "0x08034710",
+      "end": "0x08034720",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Backlight_Init",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Backlight_SetLevel_08034720",
+      "start": "0x08034720",
+      "end": "0x08034744",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Backlight_SetLevel",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Dlg_Station_TempLimitInit_080355f4",
+      "start": "0x080355F4",
+      "end": "0x0803563C",
+      "c_symbol": "Dlg_Station_TempLimitInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_TempLimitOk_0803563c",
+      "start": "0x0803563C",
+      "end": "0x0803564C",
+      "c_symbol": "Dlg_Station_TempLimitOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_MinVoltInit_0803564c",
+      "start": "0x0803564C",
+      "end": "0x08035670",
+      "c_symbol": "Dlg_Station_MinVoltInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_MinVoltOk_08035670",
+      "start": "0x08035670",
+      "end": "0x08035678",
+      "c_symbol": "Dlg_Station_MinVoltOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_DispModeDraw_08035678",
+      "start": "0x08035678",
+      "end": "0x080356BA",
+      "c_symbol": "Dlg_Station_DispModeDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_DispModeInit_080356ba",
+      "start": "0x080356BA",
+      "end": "0x080356DE",
+      "c_symbol": "Dlg_Station_DispModeInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_DispModeOk_080356de",
+      "start": "0x080356DE",
+      "end": "0x080356E6",
+      "c_symbol": "Dlg_Station_DispModeOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ThemeDraw_080356e8",
+      "start": "0x080356E8",
+      "end": "0x0803571A",
+      "c_symbol": "Dlg_Station_ThemeDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ThemeInit_0803571a",
+      "start": "0x0803571A",
+      "end": "0x08035740",
+      "c_symbol": "Dlg_Station_ThemeInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ThemeOk_08035740",
+      "start": "0x08035740",
+      "end": "0x0803574E",
+      "c_symbol": "Dlg_Station_ThemeOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ShutWakeDraw_08035750",
+      "start": "0x08035750",
+      "end": "0x08035782",
+      "c_symbol": "Dlg_Station_ShutWakeDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ShutWakeInit_08035782",
+      "start": "0x08035782",
+      "end": "0x080357A8",
+      "c_symbol": "Dlg_Station_ShutWakeInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ShutWakeOk_080357a8",
+      "start": "0x080357A8",
+      "end": "0x080357B6",
+      "c_symbol": "Dlg_Station_ShutWakeOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_LanguageDraw_080357b6",
+      "start": "0x080357B6",
+      "end": "0x080357C6",
+      "c_symbol": "Dlg_Station_LanguageDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_LanguageInit_080357c6",
+      "start": "0x080357C6",
+      "end": "0x080357E8",
+      "c_symbol": "Dlg_Station_LanguageInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_LanguageOk_080357e8",
+      "start": "0x080357E8",
+      "end": "0x080357F0",
+      "c_symbol": "Dlg_Station_LanguageOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_DebugInfInit_080357f0",
+      "start": "0x080357F0",
+      "end": "0x08035818",
+      "c_symbol": "Dlg_Station_DebugInfInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_DebugInfOk_08035818",
+      "start": "0x08035818",
+      "end": "0x0803582A",
+      "c_symbol": "Dlg_Station_DebugInfOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_BuzzerInit_0803582a",
+      "start": "0x0803582A",
+      "end": "0x08035850",
+      "c_symbol": "Dlg_Station_BuzzerInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_BuzzerOk_08035850",
+      "start": "0x08035850",
+      "end": "0x0803585E",
+      "c_symbol": "Dlg_Station_BuzzerOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_BrightDraw_0803585e",
+      "start": "0x0803585E",
+      "end": "0x08035874",
+      "c_symbol": "Dlg_Station_BrightDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_BrightInit_08035874",
+      "start": "0x08035874",
+      "end": "0x08035898",
+      "c_symbol": "Dlg_Station_BrightInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_BrightOk_08035898",
+      "start": "0x08035898",
+      "end": "0x080358B8",
+      "c_symbol": "Dlg_Station_BrightOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_TempLockInit_080358b8",
+      "start": "0x080358B8",
+      "end": "0x080358DA",
+      "c_symbol": "Dlg_Station_TempLockInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_TempLockOk_080358da",
+      "start": "0x080358DA",
+      "end": "0x080358E2",
+      "c_symbol": "Dlg_Station_TempLockOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_PinEnableInit_080358e2",
+      "start": "0x080358E2",
+      "end": "0x08035908",
+      "c_symbol": "Dlg_Station_PinEnableInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_PinEnableOk_08035908",
+      "start": "0x08035908",
+      "end": "0x08035916",
+      "c_symbol": "Dlg_Station_PinEnableOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ScaldInit_08035916",
+      "start": "0x08035916",
+      "end": "0x0803593A",
+      "c_symbol": "Dlg_Station_ScaldInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_ScaldOk_0803593a",
+      "start": "0x0803593A",
+      "end": "0x0803594C",
+      "c_symbol": "Dlg_Station_ScaldOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Station_TempLimitInit_08035972",
+      "start": "0x08035972",
+      "end": "0x080359A8",
+      "c_symbol": "Dlg_Station_TempLimitInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_SleepTempInit_08035a00",
+      "start": "0x08035A00",
+      "end": "0x08035A28",
+      "c_symbol": "Dlg_Tools_SleepTempInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_SleepTempOk_08035a28",
+      "start": "0x08035A28",
+      "end": "0x08035A32",
+      "c_symbol": "Dlg_Tools_SleepTempOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_OffsetTempInit_08035a32",
+      "start": "0x08035A32",
+      "end": "0x08035A5E",
+      "c_symbol": "Dlg_Tools_OffsetTempInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_OffsetTempOk_08035a5e",
+      "start": "0x08035A5E",
+      "end": "0x08035A68",
+      "c_symbol": "Dlg_Tools_OffsetTempOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_PdstValInit_08035a68",
+      "start": "0x08035A68",
+      "end": "0x08035A90",
+      "c_symbol": "Dlg_Tools_PdstValInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_PdstValOk_08035a90",
+      "start": "0x08035A90",
+      "end": "0x08035A9C",
+      "c_symbol": "Dlg_Tools_PdstValOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_DelaySleepInit_08035a9c",
+      "start": "0x08035A9C",
+      "end": "0x08035AC2",
+      "c_symbol": "Dlg_Tools_DelaySleepInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_DelaySleepOk_08035ac2",
+      "start": "0x08035AC2",
+      "end": "0x08035ACC",
+      "c_symbol": "Dlg_Tools_DelaySleepOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_DelayShutInit_08035acc",
+      "start": "0x08035ACC",
+      "end": "0x08035AF0",
+      "c_symbol": "Dlg_Tools_DelayShutInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_DelayShutOk_08035af0",
+      "start": "0x08035AF0",
+      "end": "0x08035AFA",
+      "c_symbol": "Dlg_Tools_DelayShutOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_SleepModeDraw_08035afc",
+      "start": "0x08035AFC",
+      "end": "0x08035B3A",
+      "c_symbol": "Dlg_Tools_SleepModeDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_SleepModeInit_08035b3a",
+      "start": "0x08035B3A",
+      "end": "0x08035B62",
+      "c_symbol": "Dlg_Tools_SleepModeInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_SleepModeOk_08035b62",
+      "start": "0x08035B62",
+      "end": "0x08035B7A",
+      "c_symbol": "Dlg_Tools_SleepModeOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_TempLevel_EnableInit_08035b7a",
+      "start": "0x08035B7A",
+      "end": "0x08035BA4",
+      "c_symbol": "Dlg_TempLevel_EnableInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_TempLevel_EnableOk_08035ba4",
+      "start": "0x08035BA4",
+      "end": "0x08035BB8",
+      "c_symbol": "Dlg_TempLevel_EnableOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_TempLevel_ValInit_08035bb8",
+      "start": "0x08035BB8",
+      "end": "0x08035BF0",
+      "c_symbol": "Dlg_TempLevel_ValInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_TempLevel_ValOk_08035bf0",
+      "start": "0x08035BF0",
+      "end": "0x08035C02",
+      "c_symbol": "Dlg_TempLevel_ValOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Pid_FloatInit_08035c02",
+      "start": "0x08035C02",
+      "end": "0x08035C42",
+      "c_symbol": "Dlg_Pid_FloatInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Pid_FloatOk_08035c42",
+      "start": "0x08035C42",
+      "end": "0x08035C68",
+      "c_symbol": "Dlg_Pid_FloatOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Pid_U16Init_08035c68",
+      "start": "0x08035C68",
+      "end": "0x08035C9E",
+      "c_symbol": "Dlg_Pid_U16Init",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Pid_U16Ok_08035c9e",
+      "start": "0x08035C9E",
+      "end": "0x08035CB0",
+      "c_symbol": "Dlg_Pid_U16Ok",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_PeakPowerInit_08035cb0",
+      "start": "0x08035CB0",
+      "end": "0x08035D08",
+      "c_symbol": "Dlg_Tools_PeakPowerInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Tools_PeakPowerOk_08035d08",
+      "start": "0x08035D08",
+      "end": "0x08035D28",
+      "c_symbol": "Dlg_Tools_PeakPowerOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_Vis_NoFanFlag_08035d28",
+      "start": "0x08035D28",
+      "end": "0x08035D34",
+      "c_symbol": "Menu_Vis_NoFanFlag",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "__aeabi_f2uiz_08035d9c",
+      "start": "0x08035D9C",
+      "end": "0x08035DBE",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "Dlg_Cal_Draw_0803604c",
+      "start": "0x0803604C",
+      "end": "0x080361B6",
+      "c_symbol": "Dlg_Cal_Draw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Cal_Cancel_080361b6",
+      "start": "0x080361B6",
+      "end": "0x080361BE",
+      "c_symbol": "Dlg_Cal_Cancel",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Cal_Init_080361be",
+      "start": "0x080361BE",
+      "end": "0x080361FC",
+      "c_symbol": "Dlg_Cal_Init",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Cal_Ok_080361fc",
+      "start": "0x080361FC",
+      "end": "0x08036214",
+      "c_symbol": "Dlg_Cal_Ok",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Task_ControlLoop_080362c8",
+      "start": "0x080362C8",
+      "end": "0x080362EC",
+      "c_symbol": "Task_ControlLoop",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Task_UI_080362ec",
+      "start": "0x080362EC",
+      "end": "0x08036302",
+      "c_symbol": "Task_UI",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Fan_ControlStep_08036302",
+      "start": "0x08036302",
+      "end": "0x08036386",
+      "c_symbol": "Fan_ControlStep",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Task_InputAndFan_08036390",
+      "start": "0x08036390",
+      "end": "0x080363C0",
+      "c_symbol": "Task_InputAndFan",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Task_Comm_080363c0",
+      "start": "0x080363C0",
+      "end": "0x080363D8",
+      "c_symbol": "Task_Comm",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "main_080363d8",
+      "start": "0x080363D8",
+      "end": "0x080364A2",
+      "c_symbol": "main",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_TickInc_080364a2",
+      "start": "0x080364A2",
+      "end": "0x080364AC",
+      "c_symbol": "UI_TickInc",
+      "source_file": "src/main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC2_Init_0803650c",
+      "start": "0x0803650C",
+      "end": "0x080365CC",
+      "c_symbol": "ADC2_Init",
+      "source_file": "src/adc_cal.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "ADC2_GpioInit_080365cc",
+      "start": "0x080365CC",
+      "end": "0x080365F6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "Splash_DrawBootLogo_08036600",
+      "start": "0x08036600",
+      "end": "0x08036680",
+      "c_symbol": "Splash_DrawBootLogo",
+      "source_file": "src/ui_main.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_PreInit_08036680",
+      "start": "0x08036680",
+      "end": "0x080366D8",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_PreInit",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_Dispatch_080366d8",
+      "start": "0x080366D8",
+      "end": "0x080366FC",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_Dispatch",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "UI_KeyDispatch_080366fc",
+      "start": "0x080366FC",
+      "end": "0x0803671E",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "UI_KeyDispatch",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Buzzer_TimerInit_08036770",
+      "start": "0x08036770",
+      "end": "0x0803679C",
+      "c_symbol": "Buzzer_TimerInit",
+      "source_file": "src/buzzer.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Hardware_PostInit_0803679c",
+      "start": "0x0803679C",
+      "end": "0x0803684A",
+      "c_symbol": "Hardware_PostInit",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Hardware_PostInit_0803684a",
+      "start": "0x0803684A",
+      "end": "0x0803685A",
+      "c_symbol": "Hardware_PostInit",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Fan_SetPWM_0803685a",
+      "start": "0x0803685A",
+      "end": "0x08036880",
+      "c_symbol": "Fan_SetPWM",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_Init_08036894",
+      "start": "0x08036894",
+      "end": "0x08036930",
+      "c_symbol": "UART_Init",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_Init_08036930",
+      "start": "0x08036930",
+      "end": "0x080369B0",
+      "c_symbol": "UART_Init",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_Init_080369b0",
+      "start": "0x080369B0",
+      "end": "0x080369C0",
+      "c_symbol": "UART_Init",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_SendDma_080369c0",
+      "start": "0x080369C0",
+      "end": "0x080369F0",
+      "c_symbol": "UART_SendDma",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_CheckRxIdle_080369f0",
+      "start": "0x080369F0",
+      "end": "0x08036A20",
+      "c_symbol": "UART_CheckRxIdle",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UART_PollComm_08036a2e",
+      "start": "0x08036A2E",
+      "end": "0x08036A7E",
+      "c_symbol": "UART_PollComm",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Clock_PLL_Setup",
+      "start": "0x08036aa0",
+      "end": "0x08036b08",
+      "c_symbol": "r128_clock_pll_setup",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Clock_Init",
+      "start": "0x08036b08",
+      "end": "0x08036b62",
+      "c_symbol": "r128_clock_init",
+      "source_file": "reconstruction/clock128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "BKP_WriteBootFlag_08036b70",
+      "start": "0x08036B70",
+      "end": "0x08036B8E",
+      "c_symbol": "BKP_WriteBootFlag",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "BKP_ClockEnable_08036b8e",
+      "start": "0x08036B8E",
+      "end": "0x08036B98",
+      "c_symbol": "BKP_ClockEnable",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Splash_DrawLangOptions_08036ba0",
+      "start": "0x08036BA0",
+      "end": "0x08036BFE",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Splash_DrawLangOptions",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Splash_LangDraw_08036bfe",
+      "start": "0x08036BFE",
+      "end": "0x08036C1C",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Splash_LangDraw",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Splash_LangKeyHandler_08036c1c",
+      "start": "0x08036C1C",
+      "end": "0x08036C62",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Splash_LangKeyHandler",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "Splash_LangInit_08036c62",
+      "start": "0x08036C62",
+      "end": "0x08036C76",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "Splash_LangInit",
+      "source_file": "src/ui_main.c"
+    },
+    {
+      "name": "USART_DeInit_08036ca0",
+      "start": "0x08036CA0",
+      "end": "0x08036D30",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "USART_DeInit",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "USART_Init_08036d30",
+      "start": "0x08036D30",
+      "end": "0x08036DD6",
+      "status": "reconstructed_and_verified",
+      "c_symbol": "USART_Init",
+      "source_file": "src/hal_drivers.c"
+    },
+    {
+      "name": "Comm_HandleFrame_08036df0",
+      "start": "0x08036DF0",
+      "end": "0x08036DFC",
+      "c_symbol": "Comm_HandleFrame",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_HandleFrame_08036e08",
+      "start": "0x08036E08",
+      "end": "0x08036E18",
+      "c_symbol": "Comm_HandleFrame",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_HandleFrame_08036e18",
+      "start": "0x08036E18",
+      "end": "0x08036E1E",
+      "c_symbol": "Comm_HandleFrame",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_HandleFrame_08036e20",
+      "start": "0x08036E20",
+      "end": "0x08036F4E",
+      "c_symbol": "Comm_HandleFrame",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_AppendTx_08036fa0",
+      "start": "0x08036FA0",
+      "end": "0x0803700E",
+      "c_symbol": "Comm_AppendTx",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_AppendTxBytes_0803701c",
+      "start": "0x0803701C",
+      "end": "0x080370B6",
+      "c_symbol": "Comm_AppendTxBytes",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_DispatchCmd_080370bc",
+      "start": "0x080370BC",
+      "end": "0x08037196",
+      "c_symbol": "Comm_DispatchCmd",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_MatchPrefix_080371e4",
+      "start": "0x080371E4",
+      "end": "0x08037208",
+      "c_symbol": "Comm_MatchPrefix",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Comm_FindStr_0803720c",
+      "start": "0x0803720C",
+      "end": "0x08037238",
+      "c_symbol": "Comm_FindStr",
+      "source_file": "src/comm.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_AboutDraw_08037238",
+      "start": "0x08037238",
+      "end": "0x080373E6",
+      "c_symbol": "Dlg_AboutDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_AboutInit_080373e6",
+      "start": "0x080373E6",
+      "end": "0x08037404",
+      "c_symbol": "Dlg_AboutInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_AboutOk_08037404",
+      "start": "0x08037404",
+      "end": "0x08037406",
+      "c_symbol": "Dlg_AboutOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_MinTempInit_0803745c",
+      "start": "0x0803745C",
+      "end": "0x08037486",
+      "c_symbol": "Dlg_Dtc_MinTempInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_MinTempOk_08037486",
+      "start": "0x08037486",
+      "end": "0x08037492",
+      "c_symbol": "Dlg_Dtc_MinTempOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_MaxTempInit_08037492",
+      "start": "0x08037492",
+      "end": "0x080374B8",
+      "c_symbol": "Dlg_Dtc_MaxTempInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_MaxTempOk_080374b8",
+      "start": "0x080374B8",
+      "end": "0x080374C4",
+      "c_symbol": "Dlg_Dtc_MaxTempOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_InterInit_080374c4",
+      "start": "0x080374C4",
+      "end": "0x080374EA",
+      "c_symbol": "Dlg_Dtc_InterInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_InterOk_080374ea",
+      "start": "0x080374EA",
+      "end": "0x080374F6",
+      "c_symbol": "Dlg_Dtc_InterOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_RatioDraw_080374f8",
+      "start": "0x080374F8",
+      "end": "0x08037526",
+      "c_symbol": "Dlg_Dtc_RatioDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_RatioInit_08037526",
+      "start": "0x08037526",
+      "end": "0x0803754E",
+      "c_symbol": "Dlg_Dtc_RatioInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_RatioOk_0803754e",
+      "start": "0x0803754E",
+      "end": "0x08037562",
+      "c_symbol": "Dlg_Dtc_RatioOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_EnableInit_08037562",
+      "start": "0x08037562",
+      "end": "0x0803758C",
+      "c_symbol": "Dlg_Dtc_EnableInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_Dtc_EnableOk_0803758c",
+      "start": "0x0803758C",
+      "end": "0x080375A0",
+      "c_symbol": "Dlg_Dtc_EnableOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_EnterDialogScreen_080376e0",
+      "start": "0x080376E0",
+      "end": "0x0803770C",
+      "c_symbol": "UI_EnterDialogScreen",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DialogDraw_0803770c",
+      "start": "0x0803770C",
+      "end": "0x08037724",
+      "c_symbol": "UI_DialogDraw",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DialogKeyHandler_08037758",
+      "start": "0x08037758",
+      "end": "0x08037798",
+      "c_symbol": "UI_DialogKeyHandler",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_Vis_FactoryFlag_080377cc",
+      "start": "0x080377CC",
+      "end": "0x080377D2",
+      "c_symbol": "Menu_Vis_FactoryFlag",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawOnOff_080377d4",
+      "start": "0x080377D4",
+      "end": "0x08037806",
+      "c_symbol": "UI_DrawOnOff",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "UI_DrawYesNo_08037808",
+      "start": "0x08037808",
+      "end": "0x08037836",
+      "c_symbol": "UI_DrawYesNo",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_RestoreInit_08037874",
+      "start": "0x08037874",
+      "end": "0x08037892",
+      "c_symbol": "Dlg_RestoreInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_RestoreOk_08037892",
+      "start": "0x08037892",
+      "end": "0x08037898",
+      "c_symbol": "Dlg_RestoreOk",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Dlg_ChangeThemeInit_080378be",
+      "start": "0x080378BE",
+      "end": "0x080378C2",
+      "c_symbol": "Dlg_ChangeThemeInit",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_DrawRootIcon_080378c2",
+      "start": "0x080378C2",
+      "end": "0x080378EA",
+      "c_symbol": "Menu_DrawRootIcon",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Menu_Vis_ToolConnected_080378ea",
+      "start": "0x080378EA",
+      "end": "0x080378F6",
+      "c_symbol": "Menu_Vis_ToolConnected",
+      "source_file": "src/ui_menu.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "scatter_decompress",
+      "start": "0x08037910",
+      "end": "0x08037988",
+      "c_symbol": "r128_scatter_decompress",
+      "status": "tested C core; R9 static base passed explicitly; not integrated",
+      "source_file": "reconstruction/scatter128.c"
+    },
+    {
+      "name": "SystemInit",
+      "start": "0x08037988",
+      "end": "0x080379c8",
+      "c_symbol": "r128_system_init",
+      "source_file": "reconstruction/startup128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Noop_IRQHandler_080379d8",
+      "start": "0x080379D8",
+      "end": "0x080379DA",
+      "c_symbol": "Noop_IRQHandler",
+      "source_file": "src/startup.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "HardFault_Handler",
+      "start": "0x080379da",
+      "end": "0x080379f4",
+      "c_symbol": "r128_hardfault",
+      "source_file": "reconstruction/startup128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Noop_IRQHandler_08037a02",
+      "start": "0x08037A02",
+      "end": "0x08037A04",
+      "c_symbol": "Noop_IRQHandler",
+      "source_file": "src/startup.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "SysTick_Handler",
+      "start": "0x08037a04",
+      "end": "0x08037a16",
+      "c_symbol": "r128_systick_vector",
+      "source_file": "reconstruction/rtos128.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "Noop_IRQHandler_08037a16",
+      "start": "0x08037A16",
+      "end": "0x08037A18",
+      "c_symbol": "Noop_IRQHandler",
+      "source_file": "src/startup.c",
+      "status": "reconstructed_and_verified"
+    },
+    {
+      "name": "scatter_dispatch",
+      "start": "0x08037a4c",
+      "end": "0x08037a6c",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__rt_entry_lib_08037a94",
+      "start": "0x08037A94",
+      "end": "0x08037AB2",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "__platform_pre_stackheap_init_08037ab2",
+      "start": "0x08037AB2",
+      "end": "0x08037AB6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "exit_08037ab6",
+      "start": "0x08037AB6",
+      "end": "0x08037AC6",
+      "status": "disassembled_stock_helper"
+    },
+    {
+      "name": "Reset_Handler",
+      "start": "0x08037d1c",
+      "end": "0x08037d24",
+      "c_symbol": "r128_reset_entry",
+      "source_file": "reconstruction/reset128_entry.S",
+      "status": "reconstructed_and_verified"
+    }
+  ],
+  "literal_words": [
+    {
+      "address": "0x08030900",
+      "value": "0x20001718",
+      "meaning": "critical nesting storage"
+    },
+    {
+      "address": "0x0803091c",
+      "value": "0xe000e010",
+      "meaning": "SysTick CTRL address"
+    },
+    {
+      "address": "0x08030920",
+      "value": "0x0001d4bf",
+      "meaning": "SysTick LOAD = 119999"
+    },
+    {
+      "address": "0x08030f5c",
+      "value": "0x2000387c",
+      "meaning": "kernel globals base"
+    },
+    {
+      "address": "0x08032bdc",
+      "value": "0x200038a4",
+      "meaning": "current TCB storage"
+    },
+    {
+      "address": "0x08032d94",
+      "value": "0x20001e24",
+      "meaning": "heap globals base"
+    },
+    {
+      "address": "0x08036b64",
+      "value": "0x08340000",
+      "meaning": "PLL multiplier field supplied to clock helper"
+    },
+    {
+      "address": "0x0803068c",
+      "value": "0x42420000",
+      "meaning": "RCC HSI enable bit-band alias"
+    },
+    {
+      "address": "0x08030694",
+      "value": "0x42420060",
+      "meaning": "RCC PLL enable bit-band alias"
+    },
+    {
+      "address": "0x080306a4",
+      "value": "0x20001960",
+      "meaning": "AHB/APB/ADC prescaler tables in initialized SRAM"
+    },
+    {
+      "address": "0x080379f4",
+      "value": "0xe000ed0c",
+      "meaning": "HardFault reset AIRCR"
+    },
+    {
+      "address": "0x080379f8",
+      "value": "0x05fa0004",
+      "meaning": "AIRCR key and SYSRESETREQ"
+    }
+  ],
+  "limits": [
+    "Routine names are recovered semantic labels, not original debug symbols.",
+    "Ranges use exclusive ends and omit adjacent literal pools; not a complete code inventory.",
+    "Original compiler release, flags, linker scatter file and exact FreeRTOS release are not established.",
+    "The reconstructed application is not byte-identical and is not approved for hardware flashing."
+  ],
+  "scatter": {
+    "table_start": "0x08037a74",
+    "table_end_exclusive": "0x08037a94",
+    "compressed_start": "0x08038198",
+    "compressed_bytes": 1635,
+    "initialized_start": "0x20000000",
+    "initialized_bytes": 7714,
+    "initialized_sha256": "78c075a32d7105690262b1a9eb1dbaaaaab27943e0e1c6e267db7c3fdeadca48",
+    "untouched_gap_start": "0x20001e22",
+    "untouched_gap_bytes": 2,
+    "zero_start": "0x20001e24",
+    "zero_bytes": 7396,
+    "zero_end_exclusive": "0x20003b08"
+  }
+}

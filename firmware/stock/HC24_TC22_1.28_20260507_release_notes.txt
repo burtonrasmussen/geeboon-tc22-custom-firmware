@@ -1,0 +1,21 @@
+HC24_TC22_1.28_20260509
+升级功能：
+增加防烫伤功能
+
+开启方式：
+进入菜单 ->主机设置->防烫保护->开启
+
+功能说明：
+开启后开机工具不在烙铁架弹防烫保护，放入烙铁架后解除保护开始工作。
+插入烙铁头后，需要放入烙铁架后解除保护开始工作。
+
+Upgraded Feature:
+
+Added anti-scalding protection function
+
+Activation Method:
+Go to Menu -> station -> Scalding Protection -> Enable
+
+Function Description: After activation, the anti-scalding protection will not pop up on the soldering iron stand when the power-on tool is turned on. The protection will disengage and the device will begin working after the soldering iron stand is placed in.
+
+After inserting the soldering iron tip, the protection must be disengaged and the device placed in the soldering iron stand before the device begins working.

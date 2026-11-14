@@ -1,0 +1,3 @@
+# 2.1.4 fails tests/emulator_guard.py and corrupts repeated kernel execution.
+unicorn==2.1.3
+capstone==5.0.7
