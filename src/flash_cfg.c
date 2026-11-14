@@ -177,7 +177,9 @@ void Settings_ResetDefaults(void)
      * classifying each byte against the disassembly. 250 bytes are fixed
      * constants, 68 bytes are left untouched by stock, and 6 bytes are
      * partial-bit read-modify-writes.  The old 304-byte table copy clobbered
-     * the 68 preserved bytes and four calibration bitfields. */
+     * the 68 preserved bytes and four calibration bitfields.
+     * v1.31 adds one intentional default (0x10 theme/scald) and the 0x13
+     * migration marker; both are outside stock's written set. */
     s8[0x000U] = 0x30U;
     s8[0x001U] = 0x01U;
     s8[0x002U] = 0x00U;
@@ -194,9 +196,15 @@ void Settings_ResetDefaults(void)
     s8[0x00DU] = 0x00U;
     s8[0x00EU] = 0x02U;
     s8[0x00FU] = 0x75U;
-    s8[0x010U] = 0x30U;
+    /* v1.31 deliberate default delta (stock v1.28 = 0x30): theme=1 (Graph),
+     * shut_wake=1, pin=0, scalding protection=1 (enabled). */
+    s8[0x010U] = 0xB1U;
     s8[0x011U] = 0x00U;
     s8[0x012U] = 0x00U;
+    /* v1.31 settings-migration marker. Byte 0x13 is never read or written by
+     * stock v1.28 or by the AT serial commands; a flash block carrying anything
+     * else is a pre-v1.31 image and is migrated once by Board_InitFromBkp(). */
+    s8[0x013U] = 0x31U;
     s8[0x014U] = 0x5EU;
     s8[0x015U] = 0x01U;
     s8[0x016U] = 0xA0U;

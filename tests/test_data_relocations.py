@@ -15,9 +15,22 @@ from unicorn.arm_const import UC_ARM_REG_PC
 from test_differential import init_uc_with_stock, compile_c_for_uc, call_thumb, C_CODE_BASE, SENTINEL_LR
 from test_full_system_diff import load_nm_symbols
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from scatter_reference import stock_data
+from v131_deltas import V131_INIT_BYTE_DELTAS, V131_STRING_DELTAS
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _read_c_string(vm, address, limit=512):
+    """Read a NUL-terminated C string from the VM (bounded)."""
+    data = bytearray()
+    for _ in range(limit):
+        byte = bytes(vm.mem_read(address + len(data), 1))
+        data.extend(byte)
+        if byte == b"\x00":
+            return bytes(data)
+    raise AssertionError(f"unterminated C string at {address:#x}")
 
 
 def assert_initialized_data(test, vm, symbols):
@@ -27,6 +40,7 @@ def assert_initialized_data(test, vm, symbols):
     test.assertEqual(reference["reference_sha256"], meta["sha256"])
     test.assertEqual(len(reference["relocations"]), 260)
     normalized = bytearray(vm.mem_read(0x20000000, len(original)))
+    seen_deltas = set()
     for record in reference["relocations"]:
         address = int(record["sram_address"], 0)
         old = int(record["stock_value"], 0)
@@ -37,10 +51,29 @@ def assert_initialized_data(test, vm, symbols):
             test.assertEqual(actual, symbols[record["c_symbol"]] | 1, record)
         else:
             expected = bytes.fromhex(record["bytes_hex"])
-            test.assertEqual(bytes(vm.mem_read(actual, len(expected))), expected, record)
+            replacement = V131_STRING_DELTAS.get(expected)
+            if replacement is None:
+                test.assertEqual(bytes(vm.mem_read(actual, len(expected))), expected, record)
+            else:
+                # Intentional v1.31 label: compare the full NUL-terminated string
+                # (lengths differ, so a fixed-length read would run into neighbours).
+                test.assertEqual(_read_c_string(vm, actual), replacement, record)
+                seen_deltas.add(expected)
         struct.pack_into("<I", normalized, offset, old)
+    # Intentional inline unit-label bytes (no pointer indirection to normalize).
+    seen_bytes = set()
+    for address, (stock_byte, new_byte) in V131_INIT_BYTE_DELTAS.items():
+        offset = address - 0x20000000
+        test.assertEqual(normalized[offset], new_byte,
+                         f"v1.31 unit byte mismatch at {address:#x}")
+        normalized[offset] = stock_byte
+        seen_bytes.add(address)
+    test.assertEqual(seen_bytes, set(V131_INIT_BYTE_DELTAS),
+                     "tests/v131_deltas.py is stale: inline byte deltas do not match")
     test.assertEqual(bytes(normalized), original,
                      "Non-pointer initialized data differs from stock")
+    test.assertEqual(seen_deltas, set(V131_STRING_DELTAS),
+                     "tests/v131_deltas.py is stale: relocated-string deltas do not match")
     return bytes(normalized)
 
 

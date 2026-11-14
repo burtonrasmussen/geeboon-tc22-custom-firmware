@@ -71,189 +71,126 @@ typedef struct {
     uint8_t flags;
 } UI_KeyEvent_t;
 
-/**
- * @brief Draw Theme 1 upper-left panel: power bar, % power, error/state, SET/TMP & 54px temp.
- * Matches stock 0x08028B68.
- */
-static void T1_DrawLeftPanel(void)
+/* -------------------------------------------------------------------------- */
+/* v1.31 Theme 1 decluttered header (Temp C + Power W)                        */
+/* -------------------------------------------------------------------------- */
+
+/* Right-header content selector. Normal = Temp + Power; Scald = protection
+ * prompt card; Fault = 0x10 | g_error_flags error card. The card is drawn only
+ * when this value changes so frame redraws never flicker. */
+#define T1_MODE_NORMAL      0U
+#define T1_MODE_SCALD       1U
+#define T1_MODE_FAULT_BASE  0x10U
+
+/* .bss on purpose: the application FLASH image is exactly full (stock data
+ * load address follows the 153,600-byte background asset), so an initialized
+ * .data byte would overflow the linker region. UI_EnterTheme1() seeds it. */
+static uint8_t s_t1_prev_mode;
+
+/** @brief Clear the right-header quadrant above the waveform (x = 150..319, y = 0..95). */
+static void T1_ClearRightHeader(void)
 {
-    char buf[32];
-    uint32_t pwr = g_power_permille;
+    LCD_Fill(150U, 0U, 319U, 95U, 0x0000U);
+}
 
-    LCD_DrawProgressBar(114, 0, 30, 56, 0xF800U, 0x8430U, (uint16_t)pwr);
+/** @brief Right-header card shown while Scalding Protection holds heating (state 3). */
+static void T1_DrawScaldCard(void)
+{
+    T1_ClearRightHeader();
+    UI_DrawRoundRect(152U, 4U, 164U, 88U, 6U, 0U, 0xFD20U);
+    UI_DrawRoundRect(152U, 4U, 164U, 28U, 6U, 1U, 0xFD20U);
+    LCD_ShowString_std(GetLangString("\xB7\xC0\xCC\xCC\xB1\xA3\xBB\xA4", "SCALD LOCK"),
+                       152U, 6U, 164U, 24U, 24U, 0x0000U, 0xFD20U, 0U, 0U);
+    LCD_ShowString_std(GetLangString("\xC7\xEB\xBD\xAB\xC0\xD3\xCC\xFA\xB7\xC5\xC8\xEB\xD0\xDD\xC3\xDF\xD7\xF9",
+                                     "Dock iron on stand"),
+                       152U, 38U, 164U, 18U, 16U, 0xFD20U, 0x0000U, 0U, 0U);
+    LCD_ShowString_std(GetLangString("\xB9\xA4\xBE\xDF\xBD\xE2\xB3\xFD\xBA\xF3\xBF\xAA\xCA\xBC\xBC\xD3\xC8\xC8",
+                                     "to start heating"),
+                       152U, 62U, 164U, 18U, 16U, 0xFFFFU, 0x0000U, 0U, 0U);
+}
 
-    tc22_sprintf(buf, "%3d%%", (int)((int32_t)pwr / 10));
-    LCD_ShowString_big(buf, 108, 56, 240, 24, 16, 0xFFFFU, 0x0000U, 0);
+/** @brief Right-header card shown for any active fault (red border). */
+static void T1_DrawFaultCard(uint8_t err)
+{
+    const char *msg;
 
-    uint8_t err = g_error_flags;
-    if (err != g_t1_prev_err) {
-        g_t1_prev_err = err;
-        LCD_Fill(0, 72, 150, 96, 0x0000U);
-    }
-
-    if (err != 0U) {
-        const char *err_str = "";
-        if (err & 0x02U) {
-            err_str = GetLangString("\xb5\xe7\xd1\xb9\xb1\xa3\xbb\xa4", "VOLTAGE ERR");
-        } else if (err & 0x04U) {
-            err_str = GetLangString("\xb9\xfd\xc1\xf7\xb1\xa3\xbb\xa4", "OVER CURRENT");
-        } else if (err & 0x08U) {
-            err_str = GetLangString("\xb9\xa4\xbe\xdf\xbf\xaa\xc2\xb7", "Open Circuit");
-        } else if (err & 0x01U) {
-            if (g_tool_type != 6U) {
-                err_str = GetLangString("\xce\xde\xb9\xa4\xbe\xdf  ", "NO TOOL ");
-            } else {
-                err_str = GetLangString("\xb9\xa4\xbe\xdf\xb4\xed\xce\xf3", "TOOL ERR");
-            }
-        } else if (err & 0x10U) {
-            err_str = GetLangString("\xb9\xa4\xbe\xdf\xb1\xa3\xbb\xa4", "TOOL PRC.");
-        }
-        LCD_ShowString_big(err_str, 0, 72, 240, 24, 24, 0xF800U, 0x0000U, 0);
+    if ((err & 0x02U) != 0U) {
+        msg = GetLangString("\xB5\xE7\xD1\xB9\xB1\xA3\xBB\xA4", "VOLTAGE ERR");
+    } else if ((err & 0x04U) != 0U) {
+        msg = GetLangString("\xB9\xFD\xC1\xF7\xB1\xA3\xBB\xA4", "OVER CURRENT");
+    } else if ((err & 0x08U) != 0U) {
+        msg = GetLangString("\xB9\xA4\xBE\xDF\xBF\xAA\xC2\xB7", "Open Circuit");
+    } else if ((err & 0x01U) != 0U) {
+        msg = (g_tool_type != 6U)
+            ? GetLangString("\xCE\xDE\xB9\xA4\xBE\xDF  ", "NO TOOL ")
+            : GetLangString("\xB9\xA4\xBE\xDF\xB4\xED\xCE\xF3", "TOOL ERR");
     } else {
-        static const char *const k_state_cn[4] = {
-            "\xbc\xd3\xc8\xc8", /* 加热 */
-            "\xd0\xdd\xc3\xdf", /* 休眠 */
-            "\xcd\xa3\xbb\xfa", /* 停机 */
-            "\xb1\xa3\xbb\xa4", /* 保护 */
-        };
-        static const char *const k_state_en[4] = {
-            "Work", "SLP ", "SHUT", "SCPT",
-        };
-        static const uint16_t k_state_col[4] = {
-            0xFFFFU, 0xFFE0U, 0x07E0U, 0x07E0U,
-        };
-
-        uint8_t state = Tool_GetState();
-        uint16_t scol = k_state_col[state & 3U];
-        const char *sstr = GetLangString(k_state_cn[state & 3U], k_state_en[state & 3U]);
-        LCD_ShowString_big(sstr, 101, 72, 240, 24, 24, scol, 0x0000U, 0);
-
-        uint16_t dtc = g_dtc_offset;
-        if (dtc != 0U) {
-            uint16_t set_t = *(volatile uint16_t *)g_active_tool_ptr;
-            tc22_sprintf(buf, "%3d\xa1\xe6", set_t);
-            LCD_ShowString_big(buf, 0, 72, 240, 24, 24, 0xF800U, 0x0000U, 0);
-
-            tc22_sprintf(buf, "+%2d\xa1\xe6", dtc);
-            LCD_ShowString_big(buf, 60, 80, 240, 16, 16, 0xF800U, 0x0000U, 0);
-
-            LCD_Fill(60, 72, 100, 80, 0x0000U);
-        } else {
-            LCD_Fill(18, 72, 19, 84, 0x0000U);
-            LCD_ShowString_big("SET", 0, 72, 240, 12, 12, scol, 0x0000U, 0);
-            LCD_ShowString_big("TMP", 0, 84, 240, 12, 12, scol, 0x0000U, 0);
-
-            if (state == 2U || state == 3U) {
-                tc22_memcpy(buf, "---", 4U);
-            } else {
-                uint16_t wt = (uint16_t)(int32_t)g_work_temp_f;
-                tc22_sprintf(buf, "%3d\xa1\xe6 ", wt);
-            }
-            LCD_ShowString_std(buf, 19, 72, 81, 24, 24, 0xFFFFU, 0x0000U, 0, 1);
-        }
+        msg = GetLangString("\xB9\xA4\xBE\xDF\xB1\xA3\xBB\xA4", "TOOL PRC.");
     }
 
-    float live = g_live_temp_f;
-    if ((err & 0x01U) || (Tool_GetState() == 2U && live < 60.0f)) {
-        tc22_memcpy(buf, "///", 4U);
-    } else if (live >= 999.0f) {
-        tc22_sprintf(buf, "999");
-    } else {
-        uint16_t lt = (uint16_t)(int32_t)((double)live + 0.5);
-        tc22_sprintf(buf, "%3d", lt);
-    }
-    LCD_ShowString_big(buf, 0, 9, 240, 54, 54, 0xFFFFU, 0x0000U, 0);
+    T1_ClearRightHeader();
+    UI_DrawRoundRect(152U, 4U, 164U, 88U, 6U, 0U, 0xF800U);
+    LCD_ShowString_std(msg, 152U, 4U, 164U, 88U, 24U, 0xF800U, 0x0000U, 0U, 0U);
 }
 
 /**
- * @brief Draw Theme 1 upper-right telemetry grid (3 columns x 4 rows).
- * Matches stock 0x08028F34.
+ * @brief v1.31 Theme 1 header: 80 px live temperature + 80 px live power, with
+ * a temporary right-header card for Scalding Protection (state 3) and faults.
+ * Replaces stock T1_DrawLeftPanel (0x08028B68) and T1_DrawStats (0x08028F34).
  */
-static void T1_DrawStats(void)
+static void T1_DrawHeaderV131(void)
 {
     char buf[32];
+    uint8_t err = g_error_flags;
+    uint8_t state = Tool_GetState();
+    uint8_t mode;
 
-    static const char *const k_tool_names[7] = {
-        "T12", "C245", "C210", "C470", "C115", " NC ", "ERR ",
-    };
-
-    uint16_t vin = g_vin_mv;
-    tc22_sprintf(buf, "%2d.%dV", (int)(vin / 1000U), (int)((vin % 1000U) / 100U));
-    LCD_ShowString_big(buf, 168, 4, 240, 16, 16, 0xFFFFU, 0x0000U, 0);
-
-    uint16_t vout = g_vout_mv;
-    if (vout != 0U) {
-        tc22_sprintf(buf, "%2d.%dV", (int)(vout / 1000U), (int)((vout % 1000U) / 100U));
+    if (err != 0U) {
+        mode = (uint8_t)(T1_MODE_FAULT_BASE | err);
+    } else if (state == 3U) {
+        mode = T1_MODE_SCALD;
     } else {
-        tc22_memcpy(buf, "-----", 6U);
+        mode = T1_MODE_NORMAL;
     }
-    LCD_ShowString_big(buf, 168, 28, 240, 18, 16, 0xFFFFU, 0x630CU, 0);
 
-    uint16_t cur = g_cur_ma;
-    tc22_sprintf(buf, "%2d.%dA", (int)(cur / 1000U), (int)((cur % 1000U) / 100U));
-    LCD_ShowString_big(buf, 168, 52, 240, 16, 16, 0xFFFFU, 0x0000U, 0);
-
-    uint16_t avg = g_avg_cur_ma;
-    tc22_sprintf(buf, "%2d.%dA", (int)(avg / 1000U), (int)((avg % 1000U) / 100U));
-    LCD_ShowString_big(buf, 168, 76, 240, 16, 16, 0xFFFFU, 0x630CU, 0);
-
-    uint8_t ttype = g_tool_type;
-    LCD_ShowString_big(k_tool_names[ttype < 7U ? ttype : 5U],
-                       228, 4, 80, 16, 16, 0xFFFFU, 0x0000U, 0);
-
-    uint16_t res = g_res_mohm;
-    if (res == 0U) {
-        tc22_memcpy(buf, "-----", 6U);
-    } else if (res < 10000U) {
-        tc22_sprintf(buf, "%d.%02dR", (int)(res / 1000U), (int)((res % 1000U) / 10U));
+    /* Left block: always show the live tip temperature, including while
+     * Scalding Protection or a fault is holding the heater off. */
+    float live = g_live_temp_f;
+    if ((err & 0x01U) || (state == 2U && live < 60.0f)) {
+        tc22_memcpy(buf, "---", 4U);
+        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
+        tc22_memcpy(buf, "///", 4U);
+        LCD_ShowString_big(buf, 26U, 21U, 240U, 54U, 54U, 0xFFFFU, 0x0000U, 0);
     } else {
-        tc22_sprintf(buf, "%d.%dR", (int)(res / 1000U), (int)((res % 1000U) / 100U));
-    }
-    LCD_ShowString_big(buf, 228, 28, 240, 16, 16, 0xFFFFU, 0x630CU, 0);
-
-    tc22_sprintf(buf, "%3dW", (int)g_power_w);
-    LCD_ShowString_big(buf, 228, 50, 240, 16, 16, 0xFFFFU, 0x0000U, 0);
-
-    uint16_t leak_fg = 0xFFFFU;
-    if (g_boot_flags[1] < 0x131U) {
-        tc22_memcpy(buf, "----", 5U);
-    } else {
-        int16_t leak = g_leak_raw;
-        if (leak < -499) {
-            leak_fg = 0x07FFU;
-        } else if (leak >= 500) {
-            leak_fg = 0xFFE0U;
+        if (live >= 999.0f) {
+            tc22_sprintf(buf, "999");
+        } else {
+            uint16_t lt = (uint16_t)(int32_t)((double)live + 0.5);
+            tc22_sprintf(buf, "%3d", lt);
         }
-        uint16_t aleak = (uint16_t)tc22_abs(leak);
-        int32_t ma_i = (int32_t)aleak / 1000;
-        int32_t ma_f = ((int32_t)(aleak % 1000U) / 100) % 10;
-        tc22_sprintf(buf, "%d.%01dmA", (int)ma_i, (int)ma_f);
+        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
     }
-    LCD_ShowString_big(buf, 228, 76, 240, 16, 16, leak_fg, 0x630CU, 0);
+    LCD_ShowString_big("C", 128U, 52U, 32U, 32U, 32U, 0xFFFFU, 0x0000U, 0);
 
-    tc22_sprintf(buf, "%2d\xa1\xe6", (int16_t)(g_ambient_ddeg / 10));
-    LCD_ShowString_big(buf, 288, 4, 240, 16, 16, 0xFFFFU, 0x0000U, 0);
-
-    tc22_sprintf(buf, "%2d\xa1\xe6", (int16_t)(g_mos_ddeg / 10));
-    LCD_ShowString_big(buf, 288, 28, 240, 16, 16, 0xFFFFU, 0x630CU, 0);
-
-    uint16_t raw_sel = g_tc_ch_sel ? g_tc_adc_ch0 : g_tc_adc_ch1;
-    const uint16_t *cal_pts = (const uint16_t *)(g_active_tool_ptr + 0x20U);
-    float tc_f = TC_Interp(raw_sel, cal_pts) + (float)(int16_t)(g_ambient_ddeg / 10);
-    uint16_t tc_int = (uint16_t)(int32_t)tc_f;
-    if (g_tc_adc_ch1 >= 0x0FFBU || tc_int >= 1000U) {
-        tc22_memcpy(buf, "-----", 6U);
+    /* Right block: live power in normal operation, otherwise an entry-drawn card. */
+    if (mode == T1_MODE_NORMAL) {
+        if (s_t1_prev_mode != T1_MODE_NORMAL) {
+            T1_ClearRightHeader();
+        }
+        tc22_sprintf(buf, "%3d", (int)g_power_w);
+        LCD_ShowString_big(buf, 172U, 8U, 240U, 80U, 80U, 0x07E0U, 0x0000U, 0);
+        LCD_ShowString_big("W", 294U, 52U, 32U, 32U, 32U, 0x07E0U, 0x0000U, 0);
+    } else if (mode == T1_MODE_SCALD) {
+        if (s_t1_prev_mode != mode) {
+            T1_DrawScaldCard();
+        }
     } else {
-        tc22_sprintf(buf, "%3d ", tc_int);
+        if (s_t1_prev_mode != mode) {
+            T1_DrawFaultCard(err);
+        }
     }
-    LCD_ShowString_big(buf, 288, 52, 240, 16, 16, 0xFFFFU, 0x0000U, 0);
 
-    if (g_error_flags & 0x01U) {
-        tc22_memcpy(buf, "----", 5U);
-    } else {
-        tc22_strcpy_impl(buf, g_tc_ch_sel ? " RB " : " RG ");
-    }
-    LCD_ShowString_big(buf, 288, 76, 240, 16, 16, 0xFFFFU, 0x630CU, 0);
+    s_t1_prev_mode = mode;
 }
 
 /**
@@ -270,8 +207,8 @@ void UI_Theme1Draw(void)
             LCD_Fill(0, 0, 320, 240, 0x0000U);
             g_t1_banner_drawn = 1U;
             const char *hdr = g_settings_base[0x11]
-                ? GetLangString("\xce\xc2\xb6\xc8\xcb\xf8\xb6\xa8", "Lock Temp.")
-                : GetLangString("\xc9\xe8\xd6\xc3\xb9\xa4\xd7\xf7\xce\xc2\xb6\xc8", "Set work temp");
+                ? GetLangString("\xce\xc2\xb6\xc8\xcb\xf8\xb6\xa8", "Temp Locked!")
+                : GetLangString("\xc9\xe8\xd6\xc3\xb9\xa4\xd7\xf7\xce\xc2\xb6\xc8", "Set Work Temp");
             LCD_ShowString_std(hdr, 0, 60, 320, 24, 24, 0xFFFFU, 0x0000U, 0, 0);
             LCD_ShowString_big("\xa1\xe6", 214, 98, 48, 24, 24, 0xFFFFU, 0x0000U, 0);
         }
@@ -300,9 +237,8 @@ void UI_Theme1Draw(void)
     if (g_t1_first_draw != 0U) {
         g_t1_prev_set = 0U;
         g_t1_banner_drawn = 0U;
+        s_t1_prev_mode = 0xFFU;
         LCD_Fill(0, 0, 320, 240, 0x0000U);
-        LCD_FillRectWH(150, 24, 170, 24, 0x630CU);
-        LCD_FillRectWH(150, 72, 170, 24, 0x630CU);
 
         for (int32_t i = 0; i <= 5; i++) {
             uint16_t y = (uint16_t)(((5 - i) * 15 * 8) / 5 + 97);
@@ -327,45 +263,13 @@ void UI_Theme1Draw(void)
 
         LCD_DrawVLine(19, 97, 132, 0xC618U);
 
-        LCD_ShowString_big("Vin", 150,  0, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("OFF", 150, 12, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("Vin", 150, 24, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("ON ", 150, 36, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("PUL", 150, 48, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big(" I ", 150, 60, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("AVE", 150, 72, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big(" I ", 150, 84, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-
-        LCD_ShowString_big("Tip", 210,  0, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("MOD", 210, 12, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("Tip", 210, 24, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("RES", 210, 36, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("EFF", 210, 48, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("POW", 210, 60, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("LEK", 210, 72, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big(" I ", 210, 84, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-
-        LCD_ShowString_big("AMB", 270,  0, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("TMP", 270, 12, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("MOS", 270, 24, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("TMP", 270, 36, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big(" N ", 270, 48, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("TMP", 270, 60, 240, 12, 12, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("TMP", 270, 72, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        LCD_ShowString_big("MOD", 270, 84, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-
-        if ((g_settings_base[0x12DU] & 1U) != 0U) {
-            LCD_ShowString_big("TMP", 270, 72, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-            LCD_ShowString_big("MOD", 270, 84, 240, 12, 12, 0x07E0U, 0x630CU, 0);
-        }
-
         g_t1_first_draw = 0U;
     }
 
-    T1_DrawLeftPanel();
-    T1_DrawStats();
+    T1_DrawHeaderV131();
 
-    /* Draw 280 columns right-to-left using big-endian RGB565 column buffer */
+    /* Draw 280 columns with the newest sample on the right; each frame the
+     * strip-chart scrolls right-to-left (v1.29/v1.30 behavior). */
     uint16_t prev_pwr_y = 0U;
     uint16_t prev_tmp_y = 0U;
     for (int32_t col = 0; col < 280; col++) {
@@ -433,7 +337,7 @@ void UI_Theme1Draw(void)
         prev_pwr_y = pwr_y;
         prev_tmp_y = tmp_y;
 
-        LCD_DrawRGB565Bitmap((uint16_t)(299 - col), 97, 1, 133, (const uint8_t *)g_t1_col_buf);
+        LCD_DrawRGB565Bitmap((uint16_t)(20 + col), 97, 1, 133, (const uint8_t *)g_t1_col_buf);
     }
 }
 
@@ -569,4 +473,5 @@ void UI_EnterTheme1(void)
     g_ui_key_cb  = (uint32_t)UI_Theme1KeyHandler;
     g_ui_draw_cb = (uint32_t)UI_Theme1Draw;
     g_t1_first_draw = 1U;
+    s_t1_prev_mode = 0xFFU;
 }

@@ -49,6 +49,7 @@ extern void     ADC_CalibrateAndInit(void);                             /* 0x080
 extern void     TIM_StartAll(void);                                     /* 0x08031924 */
 extern void     TIM0_Init(void);                                        /* 0x0802AD80 -> 0x0802E476 */
 extern void     Flash_SaveIfDirty(void);                                /* 0x08032650 */
+extern void     Flash_MarkDirty(void);                                  /* 0x08032690 */
 extern void     Tool_StateMachine(void);                                /* 0x0802F1FE */
 extern void     UI_Dispatch(uint32_t tick);                             /* 0x080366D8 */
 extern void     UI_PreInit(void);                                       /* 0x08036680 */
@@ -222,6 +223,17 @@ void Board_InitFromBkp(void)
         *(volatile uint8_t *)(base + 0x141U) = 0U;
         for (uint32_t i = 0U; i < 0x130U; i++) {
             base[i] = cal[i];
+        }
+
+        /* v1.31 non-destructive settings migration. Flash blocks written by
+         * stock v1.28 (or the v1.29/v1.30 binary patches) predate the new
+         * Theme + Scalding defaults. Preserve every calibration, PID, DTC,
+         * PIN and setpoint byte and adopt the two new defaults exactly once,
+         * keyed on the migration marker at +0x13 (a byte stock never writes). */
+        if (base[0x13U] != 0x31U) {
+            base[0x10U] = (uint8_t)((base[0x10U] & 0xF0U) | 0x81U);
+            base[0x13U] = 0x31U;
+            Flash_MarkDirty();
         }
     } else {
         Settings_ResetDefaults();

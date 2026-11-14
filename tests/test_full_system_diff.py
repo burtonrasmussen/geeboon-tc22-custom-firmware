@@ -18,6 +18,7 @@ import os
 import struct
 import sys
 import unittest
+from functools import lru_cache
 
 from unicorn import (
     Uc,
@@ -58,6 +59,24 @@ NORMAL_FW_BIN = os.path.join(REPO_DIR, "build", "tc22_fw.bin")
 
 APP_BASE = 0x0800C000
 CFG_FLASH_ADDR = 0x0800B800
+
+
+@lru_cache(maxsize=1)
+def classic_migrated_cfg():
+    """v1.28-style saved settings block that v1.31 will not migrate.
+
+    Tests that assert stock-vs-C parity on Classic-theme screens, backlight
+    draws or closed-loop heating boot both images from this block so the
+    intentional v1.31 Graph/scalding defaults do not change the scenario.
+    The +0x13 marker is present, so Board_InitFromBkp leaves it untouched.
+    """
+    virgin = TC22BoardSim(STOCK_BIN, cfg_page=None)
+    virgin.boot(300)
+    cfg = bytearray(virgin.uc.mem_read(ADDR_SETTINGS, 0x130))
+    cfg[0x10] = 0x30   # Classic theme, scalding protection disabled
+    cfg[0x13] = 0x31   # v1.31 migration marker: no first-boot delta
+    cfg[0x12D] = 0x02  # keep the first-boot language selector pending
+    return bytes(cfg)
 
 # Shared hardware-fixed SRAM addresses used across both stock & C firmware
 ADDR_SETTINGS = 0x20000430       # tc22_settings_t (~0x144 bytes)
@@ -859,7 +878,13 @@ class FullSystemDifferentialTests(unittest.TestCase):
                              "Expected the virgin Language selector before confirmation")
             board.short_press(hold_ms=80)
             board.step_ms(1200)
-            home_draw = 0x08034020 if is_stock else self.c_syms["UI_Theme0Draw"]
+            if is_stock:
+                # Stock v1.28 always enters Theme 0 after the language selector.
+                home_draw = 0x08034020
+            else:
+                # v1.31 selects the theme from g_sys_cfg[+0x10] (default 0xB1 = Graph).
+                theme = board.r8(ADDR_SETTINGS + 0x10) & 0x0F
+                home_draw = self.c_syms["UI_Theme1Draw" if theme else "UI_Theme0Draw"]
             self.assertEqual(board.r32(ADDR_SCREEN_DRAW) & ~1, home_draw,
                              "Language confirmation failed to reach Home")
 
@@ -876,6 +901,14 @@ class FullSystemDifferentialTests(unittest.TestCase):
         self.assertEqual(c_fw.r32(ADDR_SETTINGS), 0x130, "Settings_ResetDefaults did not populate 0x130 magic")
         self.assertEqual(stock.r8(ADDR_SETTINGS + 0x12C), 5)
         self.assertEqual(c_fw.r8(ADDR_SETTINGS + 0x12C), 5, "g_settings[0x12C] (saved tool model) != 5")
+
+        # v1.31 deliberate defaults: Graph theme + Scalding Protection, plus the
+        # +0x13 migration marker; stock v1.28 keeps 0x30 in the low configuration byte.
+        self.assertEqual(stock.r8(ADDR_SETTINGS + 0x10), 0x30, "stock v1.28 +0x10 default changed")
+        self.assertEqual(c_fw.r8(ADDR_SETTINGS + 0x10), 0xB1,
+                         "v1.31 defaults missing (theme=Graph, shut_wake=1, scald=1)")
+        self.assertEqual(c_fw.r8(ADDR_SETTINGS + 0x13), 0x31,
+                         "v1.31 settings migration marker missing")
 
         # RTOS scheduler & SysTick must run and advance UI_TickInc (0x20003ACC)
         self.assertGreater(stock.pendsv_count, 50)
@@ -921,7 +954,9 @@ class FullSystemDifferentialTests(unittest.TestCase):
 
     def test_03_hw_peripherals_pb0_usart1_fan(self):
         """Verify Tool_SensorGpioInit (PB0=1, PB8), USART1 DMA/GPIO, and Fan TIM2->CCR4."""
-        stock, c_fw = self._run_both(cfg_page=None, boot_ms=2600)
+        # Classic + scald-disabled settings: Backlight_SetLevel is only exercised
+        # by the Theme 0 runtime draw path, and the tip must reach Run.
+        stock, c_fw = self._run_both(cfg_page=classic_migrated_cfg(), boot_ms=2600)
 
         # PB0 must be output Push-Pull AND driven HIGH during no-tip probe (or initialized properly)
         c_crl = c_fw.r32(0x40010C00 + 0x00)
@@ -1105,8 +1140,15 @@ class FullSystemDifferentialTests(unittest.TestCase):
                     self.assertFalse(board.tim1_ccr4_nonzero, "Dry-run CCR4 became non-zero")
 
     def test_07_lcd_framebuffer_e2e_parity(self):
-        """End-to-end 8080 LCD framebuffer matches stock 1:1 across boot, Home, and Menu."""
-        stock, c_fw = self._run_both(cfg_page=None, boot_ms=2200)
+        """End-to-end 8080 LCD framebuffer matches stock 1:1 across boot, Home, and Menu.
+
+        v1.31 intentionally defaults to the Graph theme and rewords menus, so this
+        parity check boots both images from an already-migrated Classic-theme
+        settings block (theme 0, migration marker present) and confirms the
+        language selector with the default Chinese UI. Theme 1, the reworded menus
+        and the new dialog help are covered by tests/test_v131_ui.py.
+        """
+        stock, c_fw = self._run_both(cfg_page=classic_migrated_cfg(), boot_ms=2200)
         self._assert_lcd_equal(stock, c_fw, "Language")
 
         # Confirm the default language selection -> E:01 No Tool screen
@@ -1193,8 +1235,11 @@ class NormalBuildControlParityTests(unittest.TestCase):
             raise unittest.SkipTest(f"Missing normal C firmware: {NORMAL_FW_BIN}")
 
     def _run_active(self):
-        stock = ActiveHeatingBoard(STOCK_BIN)
-        c_fw = ActiveHeatingBoard(NORMAL_FW_BIN)
+        # v1.31 defaults enable Scalding Protection; this closed-loop parity test
+        # requires Run, so boot both images from a Classic/scald-disabled block.
+        cfg = classic_migrated_cfg()
+        stock = ActiveHeatingBoard(STOCK_BIN, cfg_page=cfg)
+        c_fw = ActiveHeatingBoard(NORMAL_FW_BIN, cfg_page=cfg)
         for board in (stock, c_fw):
             board.pb6_tilt = 1  # in-hand; tilt wake is asserted
             board.boot(2200)

@@ -19,6 +19,22 @@ SRAM_INIT_BIN = "src/stock_sram_init.bin"
 OUTPUT_DIR = "build/screen_parity"
 RESULTS = []
 
+# Screens intentionally changed by v1.31: AppVER text, the decluttered Theme 1
+# header/right-to-left strip chart, English wording, and the new dialog help.
+# Stock-vs-C pixel equality no longer applies to these; they are asserted
+# semantically by tests/test_v131_ui.py. Every other screen must still match
+# stock v1.28 pixel-for-pixel.
+V131_INTENTIONAL_DELTAS = (
+    "02_t0_e01", "03_t0_tip_c245", "04_t0_sleeping", "05_t0_banner",
+    "06_t1_", "07_t1_", "11_t1_",
+    "15_t0_scald_cn", "16_t0_sleep_cn",
+    "18_t1_", "19_t1_", "20_t1_", "21_t1_",
+    "24_key_t0_switch_t1",
+    "28_menu_root_tool", "30_menu_station", "31_menu_tools_scroll",
+    "32_menu_pid_cal_dtc", "33_dlg_onoff_yesno_val", "34_dlg_cal_adjust",
+    "35_dlg_about",
+)
+
 
 @lru_cache(maxsize=1)
 def stock_sram_init():
@@ -289,6 +305,18 @@ def run_case(name, setup_fn, run_fn, stock_ppm=None):
     run_fn(uc_s, syms_s)
     run_fn(uc_c, syms_c)
     diffs = diff_fbs(lcd_s.fb, lcd_c.fb)
+    if any(name.startswith(p) or p in name for p in V131_INTENTIONAL_DELTAS):
+        # v1.31 deliberately changes these screens. The stock-vs-C pixel
+        # equality target no longer applies; require that C renders a non-blank
+        # frame and that it actually differs from stock (the delta is present).
+        lit = sum(1 for i in range(0, len(lcd_c.fb), 2)
+                  if lcd_c.fb[i] or lcd_c.fb[i + 1])
+        assert lit > 1000, f"{name}: C framebuffer is blank ({lit} lit pixels)"
+        assert diffs, f"{name}: listed as a v1.31 delta but stock and C are identical"
+        RESULTS.append((name, 0))
+        print(f"[{name:24s}] v1.31 DELTA (intentional): {len(diffs)} px differ, "
+              f"C rendered {lit} lit px; semantics checked by test_v131_ui.py")
+        return
     RESULTS.append((name, len(diffs)))
     status = "PASS (0 diffs)" if not diffs else f"FAIL ({len(diffs)} pixels differ!)"
     print(f"[{name:24s}] stock vs C: {status}")

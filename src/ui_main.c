@@ -540,7 +540,7 @@ void UI_EnterTheme0_Reset(void)
 void UI_EnterTheme1_Reset(void)
 {
     g_ui_mode = 0U;
-    g_t0.cur_theme_idx = 0U;
+    g_t0.cur_theme_idx = 1U;
     g_t0.theme_fn[1]();
 }
 
@@ -721,7 +721,7 @@ void Splash_DrawBootLogo(void)
                  (int)(boot_ver / 100U),
                  (int)(boot_ver % 100U),
                  1,
-                 28);
+                 31);
     LCD_ShowString_big(buf, 0U, 0U, 240U, 12U, 12U, 0x7D7CU, 0U, 0U);
     vTaskDelay(1000U);
 }
@@ -760,7 +760,7 @@ void Splash_LangKeyHandler(void)
         Splash_DrawLangOptions();
     } else if ((ev.flags & 0x01U) != 0U && ev.pressed == 0U) {
         Flash_MarkDirty();
-        UI_EnterTheme0();
+        UI_SelectTheme();
     }
 }
 
@@ -891,7 +891,7 @@ static void T0_DrawError(void)
                      (int)(mv / 1000U), (int)((mv % 1000U) / 100U));
         LCD_ShowString_big(buf, 10U, 120U, 240U, 24U, 24U, g_t0.palette[0], 0U, 3U);
         LCD_ShowString_big(GetLangString("\xb9\xa4\xbe\xdf\xb2\xbb\xc4\xdc\xd4\xda\xb5\xb1\xc7\xb0\xb5\xe7\xd1\xb9\xb9\xa4\xd7\xf7",
-                                         "Tool cannot work on the voltage"),
+                                         "Input voltage out of range"),
                            10U, 150U, 282U, 48U, 24U, g_t0.palette[3], 0U, 3U);
     } else if ((err & 0x04U) != 0U) {
         LCD_DrawNumFromFont(k_err_icons_80x64, 200U, 80U, 80U, 64U, 2U, 1U, g_t0.palette[0], 0U, 3U);
@@ -921,7 +921,7 @@ static void T0_DrawError(void)
             } else if (lang == 1U) {
                 LCD_ShowString_big("No Tool", 10U, 80U, 240U, 32U, 24U, g_t0.palette[0], 0U, 3U);
             }
-            LCD_ShowString_big(GetLangString("\xc7\xeb\xb0\xb2\xd7\xb0\xb9\xa4\xbe\xdf", "Please fix the tool"),
+            LCD_ShowString_big(GetLangString("\xc7\xeb\xb0\xb2\xd7\xb0\xb9\xa4\xbe\xdf", "Insert soldering tip"),
                                10U, 150U, 300U, 48U, 24U, g_t0.palette[3], 0U, 3U);
         }
     } else if ((err & 0x10U) != 0U) {
@@ -972,11 +972,11 @@ static void T0_DrawContent(void)
             g_t0.cur_fg_color = g_t0.palette[1];
             LCD_ShowString_big(GetLangString("\xd0\xdd\xc3\xdf\xd6\xd0", "Sleeping"),
                                50U, 60U, 240U, 32U, 32U, g_t0.cur_fg_color, 0U, 3U);
-            tc22_sprintf(buf, GetLangString("\xd0\xdd\xc3\xdf\xc9\xe8\xd6\xc3\xce\xc2\xb6\xc8:%d\xa1\xe6", "Sleep SetTemp:%d\xa1\xe6"),
+            tc22_sprintf(buf, GetLangString("\xd0\xdd\xc3\xdf\xc9\xe8\xd6\xc3\xce\xc2\xb6\xc8:%d\xa1\xe6", "Sleep Temp: %d\xa1\xe6"),
                          (int)g_cur_tool->sleep_temp);
             LCD_ShowString_big(buf, 50U, 140U, 240U, 48U, 24U, g_t0.palette[3], 0U, 3U);
             if ((uint32_t)g_cur_tool->shut_time_min * 60U != 0U) {
-                LCD_ShowString_big(GetLangString("\xcd\xa3\xbb\xfa\xb5\xc8\xb4\xfd\xca\xb1\xbc\xe4:", "Delay to Shut:"),
+                LCD_ShowString_big(GetLangString("\xcd\xa3\xbb\xfa\xb5\xc8\xb4\xfd\xca\xb1\xbc\xe4:", "Shutdown in:"),
                                    50U, 170U, 240U, 48U, 24U, g_t0.palette[3], 0U, 3U);
             }
             LCD_DrawNumFromFont(k_err_icons_80x64, 190U, 60U, 80U, 64U, 0U, 1U, g_t0.cur_fg_color, 0U, 3U);
@@ -1007,9 +1007,9 @@ static void T0_DrawContent(void)
                 LCD_ShowString_big("\xb9\xa4\xbe\xdf\xb7\xc5\xd4\xda\xd0\xdd\xc3\xdf\xd7\xf9\xba\xf3\xbd\xe2\xb3\xfd\xb1\xa3\xbb\xa4",
                                    50U, 170U, 192U, 46U, 24U, g_t0.palette[3], 0U, 3U);
             } else {
-                LCD_ShowString_big("ScaldingProtect",
-                                   50U, 60U, 128U, 64U, 32U, g_t0.cur_fg_color, 0U, 3U);
-                LCD_ShowString_big("Put tool on stand to release.",
+                LCD_ShowString_big("Scald\nProtection",
+                                   50U, 60U, 140U, 64U, 24U, g_t0.cur_fg_color, 0U, 3U);
+                LCD_ShowString_big("Dock iron on stand to heat.",
                                    50U, 170U, 216U, 54U, 24U, g_t0.palette[3], 0U, 3U);
             }
         } else {
@@ -1048,15 +1048,15 @@ static void T0_DrawContent(void)
         }
         if (Tool_IsInStand() != 0U && (g_cur_tool->flags >> 4) == 1U) {
             uint16_t rem = (uint16_t)(g_cur_tool->sleep_time_s - (uint16_t)g_sleep_elapsed_s);
-            tc22_sprintf(buf, GetLangString("  \xb5\xc8\xb4\xfd\xd0\xdd\xc3\xdf:%02d:%02d    ", "  To Sleep:%02d:%02d    "),
+            tc22_sprintf(buf, GetLangString("  \xb5\xc8\xb4\xfd\xd0\xdd\xc3\xdf:%02d:%02d    ", "Idle Sleep: %02d:%02d"),
                          (int)(rem / 60U), (int)(rem % 60U));
             line_fg = g_t0.palette[3];
         } else if (g_dtc_offset != 0U) {
-            tc22_sprintf(buf, GetLangString("\xb2\xb9\xb3\xa5\xc4\xa3\xca\xbd:%3d\xa1\xe6+%2d\xa1\xe6", "DTC On:%3d\xa1\xe6+%2d\xa1\xe6"),
+            tc22_sprintf(buf, GetLangString("\xb2\xb9\xb3\xa5\xc4\xa3\xca\xbd:%3d\xa1\xe6+%2d\xa1\xe6", "Boost:%3d\xa1\xe6+%2d\xa1\xe6"),
                          (int)g_cur_tool->set_temp, (int)g_dtc_offset);
             line_fg = g_t0.palette[4];
         } else {
-            tc22_sprintf(buf, GetLangString("\xbc\xd3\xc8\xc8\xd6\xd0,\xc9\xe8\xd6\xc3: %3d\xa1\xe6 ", "Working,Set:%3d\xa1\xe6"),
+            tc22_sprintf(buf, GetLangString("\xbc\xd3\xc8\xc8\xd6\xd0,\xc9\xe8\xd6\xc3: %3d\xa1\xe6 ", "Heating Set:%3d\xa1\xe6"),
                          (int)g_cur_tool->set_temp);
             line_fg = g_t0.palette[3];
         }
@@ -1111,8 +1111,8 @@ void UI_Theme0Draw(void)
                 LCD_DrawRGB565Tile(50U, 60U, 240U, 180U);
                 g_t0.banner_drawn = 1U;
                 title = (g_sys_cfg[0x11U] != 0U)
-                    ? GetLangString("\xce\xc2\xb6\xc8\xcb\xf8\xb6\xa8", "Lock Temp.")
-                    : GetLangString("\xc9\xe8\xd6\xc3\xb9\xa4\xd7\xf7\xce\xc2\xb6\xc8", "Set work temp.");
+                    ? GetLangString("\xce\xc2\xb6\xc8\xcb\xf8\xb6\xa8", "Temp Locked!")
+                    : GetLangString("\xc9\xe8\xd6\xc3\xb9\xa4\xd7\xf7\xce\xc2\xb6\xc8", "Set Work Temp");
                 LCD_ShowString_std(title, 0U, 60U, 320U, 24U, 24U, g_t0.palette[0], 0U, 3U, 0U);
                 LCD_ShowString_big("\xa1\xe6", 214U, 98U, 48U, 24U, 24U, g_t0.palette[0], 0U, 3U);
             }

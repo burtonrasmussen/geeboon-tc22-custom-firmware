@@ -1158,12 +1158,19 @@ def test_settings_reset_defaults():
     for index, data in enumerate(patterns):
         stock = run(0x080322B8, data)
         c_fw = run(syms["Settings_ResetDefaults"], data)
-        assert stock == c_fw, (
-            f"Settings_ResetDefaults MISMATCH pattern {index}: "
-            f"{[(hex(0x20000430 + i), stock[i], c_fw[i]) for i in range(0x144) if stock[i] != c_fw[i]][:8]}"
+        # v1.31 intentional deltas: +0x10 theme Graph + scalding enabled, and
+        # +0x13 migration marker. Everything else must stay byte-identical.
+        unexpected = [(hex(0x20000430 + i), stock[i], c_fw[i])
+                      for i in range(0x144) if i not in (0x10, 0x13) and stock[i] != c_fw[i]]
+        assert not unexpected, (
+            f"Settings_ResetDefaults MISMATCH pattern {index}: {unexpected[:8]}"
         )
+        assert stock[0x10] == 0x30, f"stock v1.28 +0x10 changed: {stock[0x10]:#x}"
+        assert c_fw[0x10] == 0xB1, f"v1.31 +0x10 default != 0xB1: {c_fw[0x10]:#x}"
+        assert stock[0x13] == data[0x13], "stock v1.28 must preserve +0x13"
+        assert c_fw[0x13] == 0x31, f"v1.31 +0x13 migration marker != 0x31: {c_fw[0x13]:#x}"
     print(f"  PASS: Settings_ResetDefaults matches stock on {len(patterns)} dirty-RAM patterns "
-          f"(250 constants, 68 preserved, 6 bitfield RMWs)!")
+          f"(250 constants, 68 preserved, 6 bitfield RMWs) plus the 2 documented v1.31 deltas!")
 
 def test_stand_tilt_sensors():
     print("Testing Tool_ReadStandSensor / Tool_ReadTiltSensor / IsInStand / IsWakeTriggered...")
@@ -1583,7 +1590,11 @@ unsigned char Input_ConsumePressFlag(unsigned char c) { (void)c; return 0; }
             uc.mem_write(0x20000430, pat)
             call_thumb(uc, fn)
             res.append(bytes(uc.mem_read(0x20000430, 324)))
-        assert res[0] == res[1], f"Settings_ResetDefaults MISMATCH on pattern {idx}"
+        unexpected = [(hex(i), res[0][i], res[1][i])
+                      for i in range(324) if i not in (0x10, 0x13) and res[0][i] != res[1][i]]
+        assert not unexpected, f"Settings_ResetDefaults MISMATCH on pattern {idx}: {unexpected[:8]}"
+        assert res[0][0x10] == 0x30 and res[1][0x10] == 0xB1, "v1.31 +0x10 delta missing"
+        assert res[1][0x13] == 0x31, "v1.31 +0x13 migration marker missing"
 
     # 2. Flash_WaitForLastOperation (0x080330EC)
     for sr in (0x00, 0x01, 0x04, 0x10, 0x14, 0x20, 0x34):
@@ -1790,13 +1801,22 @@ void OS_ExitCritical(void) {}
                 uc.mem_write(tx_buf, bytes(256))
                 uc.mem_write(tx_ctx, struct.pack("<IHH", tx_buf, 0, 128))
                 call_thumb(uc, fn, r0=rx_addr, r1=len(frame), r2=tx_ctx, r3=echo)
-                _, tx_len, tx_cap = struct.unpack("<IHH", uc.mem_read(tx_ctx, 8))
+                _, tx_len, tx_cap_out = struct.unpack("<IHH", uc.mem_read(tx_ctx, 8))
                 res.append((
-                    tx_len, tx_cap,
+                    tx_len, tx_cap_out,
                     bytes(uc.mem_read(tx_buf, 128)),
                     bytes(uc.mem_read(0x20000430, 0x144)),
                 ))
-            assert res[0] == res[1], f"Comm_HandleFrame MISMATCH frame={frame!r} echo={echo}"
+            # "sys+deinit" runs Settings_ResetDefaults, so the two documented
+            # v1.31 defaults (+0x10 theme/scald, +0x13 migration marker) differ
+            # from stock v1.28 while every other response byte must match.
+            assert res[0][:3] == res[1][:3], f"Comm_HandleFrame MISMATCH frame={frame!r} echo={echo}"
+            s0, s1 = res[0][3], res[1][3]
+            unexpected = [(hex(i), s0[i], s1[i]) for i in range(0x144)
+                          if i not in (0x10, 0x13) and s0[i] != s1[i]]
+            assert not unexpected, (
+                f"Comm_HandleFrame settings MISMATCH frame={frame!r} echo={echo}: {unexpected[:8]}"
+            )
 
     # Comm_HandleFrame early-return / low-capacity edge cases (bypass trailing tx->len==0 check)
     for frame in (b"SYS?ALL;", b"SYS+PSAVE;", b"SYS_PSAVE;", b"badcmd;"):

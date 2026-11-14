@@ -10,6 +10,13 @@ and was confirmed on physical TC22 hardware with T245 tips. See
 recovery, remaining ARMCC vs. GCC codegen caveats, and untested cartridge/serial
 scope.
 
+**v1.31 Custom Firmware (branch `feat/v131`, emulator-verified, not yet flashed):**
+Adds Graph theme + Scalding Protection defaults, a non-destructive settings
+migration for existing v1.28/v1.30 flashes, the decluttered Theme 1 header,
+right-to-left strip chart, scalding/fault cards, and a menu/dialog wording and
+help-text overhaul. See [the v1.31 implementation record](docs/V131_CHANGES.md).
+USB serial logging is explicitly out of scope for v1.31.
+
 ---
 
 ## Project Structure
@@ -22,10 +29,12 @@ scope.
   - `GBN_MAKER.exe`: Official Geeboon `.bin` → `.gbn` theme wrapper (background image + 5 RGB565 colors + CRC32).
 - `docs/` —
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
+  - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 custom-firmware deltas, defaults/migration rules, v1.31 test coverage and hardware bench checklist.
+  - [VERIFICATION_WORKFLOW.md](docs/VERIFICATION_WORKFLOW.md): fast-loop vs full-matrix commands, build/logs test logging, serialized suites, and the pre-change delta audit.
   - [flashing_on_linux.md](docs/flashing_on_linux.md): How `GEEBOON-MSD` (`0484:5722`) behaves on Linux, why `cp` / `dd oflag=sync` fail, and the verified `mcopy` procedure.
   - [memory_map_and_addresses.md](docs/memory_map_and_addresses.md): MCU architecture, flash layout, verified function addresses, RAM globals, and patch offsets.
   - [HANDOFF_1FOR1_PARITY.md](docs/HANDOFF_1FOR1_PARITY.md): Live agent handoff guide, build/test matrix, and step-by-step instructions to finish 1-for-1 `v1.28` C parity.
-- `tests/` — Function differential tests (`test_differential.py`), isolated sensor/UI emulation (`test_e2e_unicorn.py`), dual-VM system tests (`test_full_system_diff.py`), pixel comparisons (`verify_screens_parity.py`), and binary/vector audits (`verify_build.py`). Run all checks with `make verify` (use `.venv` with `reconstruction/requirements.txt`; 2.1.4 fails the emulator guard).
+- `tests/` — Function differential tests (`test_differential.py`), isolated sensor/UI emulation (`test_e2e_unicorn.py`), dual-VM system tests (`test_full_system_diff.py`), v1.31 acceptance checks (`test_v131_ui.py`), pixel comparisons (`verify_screens_parity.py`), and binary/vector audits (`verify_build.py`). Run all checks with `make verify` (use `.venv` with `reconstruction/requirements.txt`; 2.1.4 fails the emulator guard).
 - `reference/v128.json`, `tools/stock_reference.py` — Pinned stock SHA-256, initial audited runtime/clock ranges, and reproducible disassembly/inventory generation.
 - `reconstruction/` — Instruction-derived stock runtime/port, startup, clock, preset and scatter recovery, now linked into the application; restoring named source data remains pending. `make verify-reconstruction` runs its independent byte-level SRAM differential tests.
 - `src/` — In-progress C reconstruction of the `v1.28` firmware. The previous mapping covers `316/316` `bl` targets in `0x08028B68–0x08038FFF`; mapping and successful builds do not establish complete behavioral parity:
