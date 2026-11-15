@@ -2,7 +2,7 @@
     \file    usbd_enum.c
     \brief   USB enumeration function
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -33,34 +33,29 @@ OF SUCH DAMAGE.
 */
 
 #include "usbd_enum.h"
-#include "usb_ch9_std.h"
+#include "usbd_transc.h"
 
-#ifdef WINUSB_EXEMPT_DRIVER
+/* USB enumeration handle functions */
+static usb_reqsta _usb_std_getstatus        (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_clearfeature     (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_setfeature       (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_setaddress       (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_getdescriptor    (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_setdescriptor    (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_getconfiguration (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_setconfiguration (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_reserved         (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_getinterface     (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_setinterface     (usb_dev *udev, usb_req *req);
+static usb_reqsta _usb_std_synchframe       (usb_dev *udev, usb_req *req);
+static uint8_t* _usb_dev_desc_get           (usb_dev *udev, uint8_t index, uint16_t *len);
+static uint8_t* _usb_config_desc_get        (usb_dev *udev, uint8_t index, uint16_t *len);
+static uint8_t* _usb_str_desc_get           (usb_dev *udev, uint8_t index, uint16_t *len);
+static uint8_t* _usb_bos_desc_get           (usb_dev *udev, uint8_t index, uint16_t *len);
+static void int_to_unicode                  (uint32_t value, uint8_t *pbuf, uint8_t len);
 
-extern usbd_status usbd_OEM_req(usb_dev *udev, usb_req *req);
-
-#endif /* WINUSB_EXEMPT_DRIVER */
-
-/* local function prototypes ('static') */
-static usb_reqsta _usb_std_reserved         (usb_core_driver *udev, usb_req *req);
-static uint8_t* _usb_dev_desc_get           (usb_core_driver *udev, uint8_t index, uint16_t *len);
-static uint8_t* _usb_config_desc_get        (usb_core_driver *udev, uint8_t index, uint16_t *len);
-static uint8_t* _usb_bos_desc_get           (usb_core_driver *udev, uint8_t index, uint16_t *len);
-static uint8_t* _usb_str_desc_get           (usb_core_driver *udev, uint8_t index, uint16_t *len);
-static usb_reqsta _usb_std_getstatus        (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_clearfeature     (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_setfeature       (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_setaddress       (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_getdescriptor    (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_setdescriptor    (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_getconfiguration (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_setconfiguration (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_getinterface     (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_setinterface     (usb_core_driver *udev, usb_req *req);
-static usb_reqsta _usb_std_synchframe       (usb_core_driver *udev, usb_req *req);
-
-static usb_reqsta (*_std_dev_req[])(usb_core_driver *udev, usb_req *req) =
-{
+/* standard device request handler */
+static usb_reqsta (* const _std_dev_req[]) (usb_dev *udev, usb_req *req) = {
     [USB_GET_STATUS]        = _usb_std_getstatus,
     [USB_CLEAR_FEATURE]     = _usb_std_clearfeature,
     [USB_RESERVED2]         = _usb_std_reserved,
@@ -77,10 +72,10 @@ static usb_reqsta (*_std_dev_req[])(usb_core_driver *udev, usb_req *req) =
 };
 
 /* get standard descriptor handler */
-static uint8_t* (*std_desc_get[])(usb_core_driver *udev, uint8_t index, uint16_t *len) = {
-    [(uint8_t)USB_DESCTYPE_DEV - 1U]    = _usb_dev_desc_get,
-    [(uint8_t)USB_DESCTYPE_CONFIG - 1U] = _usb_config_desc_get,
-    [(uint8_t)USB_DESCTYPE_STR - 1U]    = _usb_str_desc_get
+static uint8_t* (* const std_desc_get[])(usb_dev *udev, uint8_t index, uint16_t *len) = {
+    [USB_DESCTYPE_DEV - 1U]    = _usb_dev_desc_get,
+    [USB_DESCTYPE_CONFIG - 1U] = _usb_config_desc_get,
+    [USB_DESCTYPE_STR - 1U]    = _usb_str_desc_get
 };
 
 /*!
@@ -88,11 +83,18 @@ static uint8_t* (*std_desc_get[])(usb_core_driver *udev, uint8_t index, uint16_t
     \param[in]  udev: pointer to USB device instance
     \param[in]  req: pointer to USB device request
     \param[out] none
-    \retval     USB device request status
+    \retval     USB device operation cur_status
 */
-usb_reqsta usbd_standard_request (usb_core_driver *udev, usb_req *req)
+usb_reqsta usbd_standard_request (usb_dev *udev, usb_req *req)
 {
-    return (*_std_dev_req[req->bRequest])(udev, req);
+    /* TC22: reject out-of-range standard request codes instead of calling
+     * through an out-of-bounds function pointer. */
+    if (req->bRequest > USB_SYNCH_FRAME) {
+        return REQ_NOTSUPP;
+    }
+
+    /* call device request handle function */
+    return (*_std_dev_req[req->bRequest]) (udev, req);
 }
 
 /*!
@@ -102,12 +104,12 @@ usb_reqsta usbd_standard_request (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-usb_reqsta usbd_class_request (usb_core_driver *udev, usb_req *req)
+usb_reqsta usbd_class_request (usb_dev *udev, usb_req *req)
 {
-    if ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status) {
-        if (BYTE_LOW(req->wIndex) <= USBD_ITF_MAX_NUM) {
+    if ((uint8_t)USBD_CONFIGURED == udev->cur_status) {
+        if (BYTE_LOW(req->wIndex) < USBD_ITF_MAX_NUM) {
             /* call device class handle function */
-            return (usb_reqsta)udev->dev.class_core->req_proc(udev, req);
+            return (usb_reqsta)udev->class_core->req_process(udev, req);
         }
     }
 
@@ -121,103 +123,29 @@ usb_reqsta usbd_class_request (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-usb_reqsta usbd_vendor_request (usb_core_driver *udev, usb_req *req)
+usb_reqsta usbd_vendor_request (usb_dev *udev, usb_req *req)
 {
     (void)udev;
     (void)req;
 
-    /* added by user... */
-#ifdef WINUSB_EXEMPT_DRIVER
-   usbd_OEM_req(udev, req);
-#endif
+    /* added by user */
 
-    return REQ_SUPP;
-}
-
-/*!
-    \brief      handle USB enumeration error
-    \param[in]  udev: pointer to USB device instance
-    \param[in]  req: pointer to USB device request
-    \param[out] none
-    \retval     none
-*/
-void usbd_enum_error (usb_core_driver *udev, usb_req *req)
-{
-    (void)req;
-
-    (void)usbd_ep_stall (udev, 0x80U);
-    (void)usbd_ep_stall (udev, 0x00U);
-
-    usb_ctlep_startout(udev);
-}
-
-/*!
-    \brief      convert hex 32bits value into unicode char
-    \param[in]  value: hex 32bits value
-    \param[in]  pbuf: buffer pointer to store unicode char
-    \param[in]  len: value length
-    \param[out] none
-    \retval     none
-*/
-void int_to_unicode (uint32_t value, uint8_t *pbuf, uint8_t len)
-{
-    uint8_t index;
-
-    for (index = 0U; index < len; index++) {
-        if ((value >> 28U) < 0x0AU) {
-            pbuf[2U * index] = (uint8_t)((value >> 28U) + '0');
-        } else {
-            pbuf[2U * index] = (uint8_t)((value >> 28U) + 'A' - 10U); 
-        }
-
-        value = value << 4U;
-
-        pbuf[2U * index + 1U] = 0U;
-    }
-}
-
-/*!
-    \brief      convert hex 32bits value into unicode char
-    \param[in]  unicode_str: pointer to unicode string
-    \param[out] none
-    \retval     none
-*/
-void serial_string_get (uint16_t *unicode_str)
-{
-    uint32_t DeviceSerial0, DeviceSerial1, DeviceSerial2;
-
-    /* The descriptor now lives in .bss (no initialised non-const globals are
-     * allowed), so construct its header as well as the UID payload here.
-     * Linux does not care about the exact serial format, only uniqueness. */
-    unicode_str[0] = (uint16_t)(((uint16_t)USB_DESCTYPE_STR << 8U) |
-                                (uint16_t)USB_STRING_LEN(12));
-
-    DeviceSerial0 = *(uint32_t*)DEVICE_ID1;
-    DeviceSerial1 = *(uint32_t*)DEVICE_ID2;
-    DeviceSerial2 = *(uint32_t*)DEVICE_ID3;
-
-    DeviceSerial0 += DeviceSerial2;
-
-    if (0U != DeviceSerial0) {
-        int_to_unicode(DeviceSerial0, (uint8_t*)&(unicode_str[1]), 8U);
-        int_to_unicode(DeviceSerial1, (uint8_t*)&(unicode_str[9]), 4U);
-    }
+    return REQ_NOTSUPP;
 }
 
 /*!
     \brief      no operation, just for reserved
     \param[in]  udev: pointer to USB device instance
-    \param[in]  req: pointer to USB vendor request
+    \param[in]  req: pointer to USB device request
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_reserved (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_reserved (usb_dev *udev, usb_req *req)
 {
     (void)udev;
     (void)req;
 
-    /* no operation... */
-
+    /* no operation */
     return REQ_NOTSUPP;
 }
 
@@ -228,13 +156,13 @@ static usb_reqsta _usb_std_reserved (usb_core_driver *udev, usb_req *req)
     \param[out] len: data length pointer
     \retval     descriptor buffer pointer
 */
-static uint8_t* _usb_dev_desc_get (usb_core_driver *udev, uint8_t index, uint16_t *len)
+static uint8_t* _usb_dev_desc_get (usb_dev *udev, uint8_t index, uint16_t *len)
 {
     (void)index;
 
-    *len = udev->dev.desc->dev_desc[0];
+    *len = udev->desc->dev_desc[0];
 
-    return udev->dev.desc->dev_desc;
+    return udev->desc->dev_desc;
 }
 
 /*!
@@ -244,13 +172,13 @@ static uint8_t* _usb_dev_desc_get (usb_core_driver *udev, uint8_t index, uint16_
     \param[out] len: data length pointer
     \retval     descriptor buffer pointer
 */
-static uint8_t* _usb_config_desc_get (usb_core_driver *udev, uint8_t index, uint16_t *len)
+static uint8_t* _usb_config_desc_get (usb_dev *udev, uint8_t index, uint16_t *len)
 {
     (void)index;
 
-    *len = udev->dev.desc->config_desc[2] | (udev->dev.desc->config_desc[3]<< 8U);
+    *len = udev->desc->config_desc[2];
 
-    return udev->dev.desc->config_desc;
+    return udev->desc->config_desc;
 }
 
 /*!
@@ -260,13 +188,19 @@ static uint8_t* _usb_config_desc_get (usb_core_driver *udev, uint8_t index, uint
     \param[out] len: data length pointer
     \retval     descriptor buffer pointer
 */
-static uint8_t* _usb_bos_desc_get (usb_core_driver *udev, uint8_t index, uint16_t *len)
+static uint8_t* _usb_bos_desc_get (usb_dev *udev, uint8_t index, uint16_t *len)
 {
-    (void)index;
+    if (NULL != udev->desc->bos_desc) {
+        (void)index;
 
-    *len = udev->dev.desc->bos_desc[2];
+        *len = (uint16_t)udev->desc->bos_desc[2] | (uint16_t)((uint16_t)udev->desc->bos_desc[3] << 8);
 
-    return udev->dev.desc->bos_desc;
+        return udev->desc->bos_desc;
+    } else {
+        *len = 0U;
+
+        return NULL;
+    }
 }
 
 /*!
@@ -274,11 +208,22 @@ static uint8_t* _usb_bos_desc_get (usb_core_driver *udev, uint8_t index, uint16_
     \param[in]  udev: pointer to USB device instance
     \param[in]  index: string descriptor index
     \param[out] len: pointer to string length
-    \retval     descriptor buffer pointer
+    \retval     string descriptor
 */
-static uint8_t* _usb_str_desc_get (usb_core_driver *udev, uint8_t index, uint16_t *len)
+static uint8_t* _usb_str_desc_get (usb_dev *udev, uint8_t index, uint16_t *len)
 {
-    uint8_t *desc = udev->dev.desc->strings[index];
+    uint8_t* desc;
+
+    /* TC22: the CDC string set has USB_STRING_COUNT entries (4: LANGID,
+     * manufacturer, product, serial). Reject indexes 4/5 instead of
+     * dereferencing a NULL table slot. */
+    if ((index >= USB_STRING_COUNT) || (NULL == udev->desc->strings[index])) {
+        *len = 0U;
+
+        return NULL;
+    }
+
+    desc = udev->desc->strings[index];
 
     *len = desc[0];
 
@@ -292,49 +237,53 @@ static uint8_t* _usb_str_desc_get (usb_core_driver *udev, uint8_t index, uint16_
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_getstatus (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_getstatus (usb_dev *udev, usb_req *req)
 {
     uint8_t recp = BYTE_LOW(req->wIndex);
+
     usb_reqsta req_status = REQ_NOTSUPP;
-    usb_transc *transc = &udev->dev.transc_in[0];
 
-    static uint8_t status[2] = {0};
+    static uint8_t status[2] = {0U};
 
-    switch(req->bmRequestType & (uint8_t)USB_RECPTYPE_MASK) {
+    switch(req->bmRequestType & USB_RECPTYPE_MASK) {
+    /* handle device get status request */
     case USB_RECPTYPE_DEV:
-        if (((uint8_t)USBD_ADDRESSED == udev->dev.cur_status) || \
-            ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status)) {
-
-            if (udev->dev.pm.power_mode) {
+        switch (udev->cur_status) {
+        case USBD_ADDRESSED:
+        case USBD_CONFIGURED:
+            if (udev->pm.power_mode) {
                 status[0] = USB_STATUS_SELF_POWERED;
             } else {
                 status[0] = 0U;
             }
 
-            if (udev->dev.pm.dev_remote_wakeup) {
+            if (udev->pm.remote_wakeup) {
                 status[0] |= USB_STATUS_REMOTE_WAKEUP;
             } else {
                 status[0] = 0U;
             }
 
             req_status = REQ_SUPP;
+            break;
+
+        default:
+            break;
         }
         break;
-
+    /* handle interface get status request */
     case USB_RECPTYPE_ITF:
-        if (((uint8_t)USBD_CONFIGURED == udev->dev.cur_status) && (recp <= USBD_ITF_MAX_NUM)) {
+        if (((uint8_t)USBD_CONFIGURED == udev->cur_status) && (recp < USBD_ITF_MAX_NUM)) {
             req_status = REQ_SUPP;
         }
         break;
-
+    /* handle endpoint get status request */
     case USB_RECPTYPE_EP:
-        if ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status) {
+        if ((uint8_t)USBD_CONFIGURED == udev->cur_status) {
             if (0x80U == (recp & 0x80U)) {
-                status[0] = udev->dev.transc_in[EP_ID(recp)].ep_stall;
+                status[0] = udev->transc_in[EP_ID(recp)].ep_stall;
             } else {
-                status[0] = udev->dev.transc_out[recp].ep_stall;
+                status[0] = udev->transc_out[recp].ep_stall;
             }
-
             req_status = REQ_SUPP;
         }
         break;
@@ -344,8 +293,7 @@ static usb_reqsta _usb_std_getstatus (usb_core_driver *udev, usb_req *req)
     }
 
     if (REQ_SUPP == req_status) {
-        transc->xfer_buf = status;
-        transc->remain_len = 2U;
+        usb_transc_config(&udev->transc_in[0], status, 2U, 2U);
     }
 
     return req_status;
@@ -358,18 +306,38 @@ static usb_reqsta _usb_std_getstatus (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_clearfeature (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_clearfeature (usb_dev *udev, usb_req *req)
 {
     uint8_t ep = 0U;
 
-    switch(req->bmRequestType & (uint8_t)USB_RECPTYPE_MASK) {
+    switch (req->bmRequestType & (uint8_t)USB_RECPTYPE_MASK) {
     case USB_RECPTYPE_DEV:
-        if (((uint8_t)USBD_ADDRESSED == udev->dev.cur_status) || \
-            ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status)) {
-
+        switch (udev->cur_status) {
+        case USBD_ADDRESSED:
+        case USBD_CONFIGURED:
             /* clear device remote wakeup feature */
             if ((uint16_t)USB_FEATURE_REMOTE_WAKEUP == req->wValue) {
-                udev->dev.pm.dev_remote_wakeup = 0U;
+                udev->pm.remote_wakeup = 0U;
+
+                return REQ_SUPP;
+            }
+            break;
+
+        default:
+            break;
+        }
+        break;
+ 
+    case USB_RECPTYPE_EP:
+        /* get endpoint address */
+        ep = BYTE_LOW(req->wIndex);
+
+        if ((uint8_t)USBD_CONFIGURED == udev->cur_status) {
+            /* clear endpoint halt feature */
+            if (((uint16_t)USB_FEATURE_EP_HALT == req->wValue) && (!CTL_EP(ep))) {
+                usbd_ep_clear_stall(udev, ep);
+                
+                udev->class_core->req_process(udev, req);
 
                 return REQ_SUPP;
             }
@@ -377,22 +345,6 @@ static usb_reqsta _usb_std_clearfeature (usb_core_driver *udev, usb_req *req)
         break;
 
     case USB_RECPTYPE_ITF:
-        break;
-
-    case USB_RECPTYPE_EP:
-        /* get endpoint address */
-        ep = BYTE_LOW(req->wIndex);
-
-        if ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status) {
-            /* clear endpoint halt feature */
-            if (((uint16_t)USB_FEATURE_EP_HALT == req->wValue) && (!CTL_EP(ep))) {
-                (void)usbd_ep_stall_clear (udev, ep);
-
-                (void)udev->dev.class_core->req_proc (udev, req);
-            }
-
-            return REQ_SUPP;
-        }
         break;
 
     default:
@@ -409,38 +361,43 @@ static usb_reqsta _usb_std_clearfeature (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_setfeature (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_setfeature (usb_dev *udev, usb_req *req)
 {
     uint8_t ep = 0U;
 
     switch (req->bmRequestType & (uint8_t)USB_RECPTYPE_MASK) {
     case USB_RECPTYPE_DEV:
-        if (((uint8_t)USBD_ADDRESSED == udev->dev.cur_status) || \
-            ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status)) {
+        switch (udev->cur_status) {
+        case USBD_ADDRESSED:
+        case USBD_CONFIGURED:
             /* set device remote wakeup feature */
             if ((uint16_t)USB_FEATURE_REMOTE_WAKEUP == req->wValue) {
-                udev->dev.pm.dev_remote_wakeup = 1U;
+                udev->pm.remote_wakeup = 1U;
+
+                return REQ_SUPP;
             }
+            break;
 
-            return REQ_SUPP;
+        default:
+            break;
         }
-        break;
-
-    case USB_RECPTYPE_ITF:
         break;
 
     case USB_RECPTYPE_EP:
         /* get endpoint address */
         ep = BYTE_LOW(req->wIndex);
 
-        if ((uint8_t)USBD_CONFIGURED == udev->dev.cur_status) {
+        if ((uint8_t)USBD_CONFIGURED == udev->cur_status) {
             /* set endpoint halt feature */
-            if (((uint16_t)USB_FEATURE_EP_HALT == req->wValue) && (!CTL_EP(ep))) {
-                (void)usbd_ep_stall (udev, ep);
-            }
+            if (((uint8_t)USB_FEATURE_EP_HALT == req->wValue) && (!CTL_EP(ep))) {
+                usbd_ep_stall(udev, ep);
 
-            return REQ_SUPP;
+                return REQ_SUPP;
+            }
         }
+        break;
+
+    case USB_RECPTYPE_ITF:
         break;
 
     default:
@@ -457,18 +414,16 @@ static usb_reqsta _usb_std_setfeature (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_setaddress (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_setaddress (usb_dev *udev, usb_req *req)
 {
     if ((0U == req->wIndex) && (0U == req->wLength)) {
-        udev->dev.dev_addr = (uint8_t)(req->wValue) & 0x7FU;
+        udev->dev_addr = (uint8_t)(req->wValue) & 0x7FU;
 
-        if (udev->dev.cur_status != (uint8_t)USBD_CONFIGURED) {
-            usbd_addr_set (udev, udev->dev.dev_addr);
-
-            if (udev->dev.dev_addr) {
-                udev->dev.cur_status = (uint8_t)USBD_ADDRESSED;
+        if (udev->cur_status != (uint8_t)USBD_CONFIGURED) {
+            if (udev->dev_addr) {
+                udev->cur_status = (uint8_t)USBD_ADDRESSED;
             } else {
-                udev->dev.cur_status = (uint8_t)USBD_DEFAULT;
+                udev->cur_status = (uint8_t)USBD_DEFAULT;
             }
 
             return REQ_SUPP;
@@ -485,16 +440,15 @@ static usb_reqsta _usb_std_setaddress (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_getdescriptor (usb_dev *udev, usb_req *req)
 {
     uint8_t desc_type = 0U;
     uint8_t desc_index = 0U;
-    
+
     usb_reqsta status = REQ_NOTSUPP;
 
-    usb_transc *transc = &udev->dev.transc_in[0];
+    usb_transc *transc = &udev->transc_in[0];
 
-    /* get device standard descriptor */
     switch (req->bmRequestType & USB_RECPTYPE_MASK) {
     case USB_RECPTYPE_DEV:
         desc_type = BYTE_HIGH(req->wValue);
@@ -502,20 +456,19 @@ static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
 
         switch (desc_type) {
         case USB_DESCTYPE_DEV:
-            transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, (uint16_t *)&(transc->remain_len));
-
+            transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, &transc->xfer_len);
             if (64U == req->wLength) {
-                transc->remain_len = 8U;
+                transc->xfer_len = 8U;
             }
             break;
 
         case USB_DESCTYPE_CONFIG:
-            transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, (uint16_t *)&(transc->remain_len));
+            transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, &transc->xfer_len);
             break;
 
         case USB_DESCTYPE_STR:
-            if (desc_index < (uint8_t)USB_STRING_COUNT) {
-                transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, (uint16_t *)&(transc->remain_len));
+            if (desc_index < STR_IDX_MAX) {
+                transc->xfer_buf = std_desc_get[desc_type - 1U](udev, desc_index, &transc->xfer_len);
             }
             break;
 
@@ -527,7 +480,7 @@ static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
             break;
 
         case USB_DESCTYPE_BOS:
-            transc->xfer_buf = _usb_bos_desc_get(udev, desc_index, (uint16_t *)&(transc->remain_len));
+            transc->xfer_buf = _usb_bos_desc_get(udev, desc_index, &transc->xfer_len);
             break;
 
         default:
@@ -537,7 +490,7 @@ static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
 
     case USB_RECPTYPE_ITF:
         /* get device class special descriptor */
-        status = (usb_reqsta)(udev->dev.class_core->req_proc(udev, req));
+        status = (usb_reqsta)(udev->class_core->req_process(udev, req));
         break;
 
     case USB_RECPTYPE_EP:
@@ -547,13 +500,12 @@ static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
         break;
     }
 
-    if ((0U != transc->remain_len) && (0U != req->wLength)) {
-        if (transc->remain_len < req->wLength) {
-            if ((transc->remain_len >= transc->max_len) && (0U == (transc->remain_len % transc->max_len))) {
-                udev->dev.control.ctl_zlp = 1U;
-            }
-        } else {
-            transc->remain_len = req->wLength;
+    if ((transc->xfer_len) && (req->wLength)) {
+        transc->xfer_len = USB_MIN(transc->xfer_len, req->wLength);
+
+        if ((transc->xfer_len < udev->control.req.wLength) &&
+            (0U == transc->xfer_len % transc->max_len)) {
+                udev->control.ctl_zlp = 1U;
         }
 
         status = REQ_SUPP;
@@ -569,12 +521,12 @@ static usb_reqsta _usb_std_getdescriptor (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_setdescriptor (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_setdescriptor (usb_dev *udev, usb_req *req)
 {
     (void)udev;
     (void)req;
 
-    /* no handle... */
+    /* no handle */
     return REQ_SUPP;
 }
 
@@ -585,22 +537,21 @@ static usb_reqsta _usb_std_setdescriptor (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_getconfiguration (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_getconfiguration (usb_dev *udev, usb_req *req)
 {
     (void)req;
 
     usb_reqsta req_status = REQ_NOTSUPP;
-    usb_transc *transc = &udev->dev.transc_in[0];
 
-    switch (udev->dev.cur_status) {
+    switch (udev->cur_status) {
     case USBD_ADDRESSED:
-        if (USB_DEFAULT_CONFIG == udev->dev.config) {
+        if (0U == udev->config) {
             req_status = REQ_SUPP;
         }
         break;
 
     case USBD_CONFIGURED:
-        if (udev->dev.config != USB_DEFAULT_CONFIG) {
+        if (udev->config) {
             req_status = REQ_SUPP;
         }
         break;
@@ -610,8 +561,7 @@ static usb_reqsta _usb_std_getconfiguration (usb_core_driver *udev, usb_req *req
     }
 
     if (REQ_SUPP == req_status) {
-        transc->xfer_buf = &(udev->dev.config);
-        transc->remain_len = 1U;
+        usb_transc_config(&udev->transc_in[0], &(udev->config), 1U, 1U);
     }
 
     return req_status;
@@ -622,9 +572,9 @@ static usb_reqsta _usb_std_getconfiguration (usb_core_driver *udev, usb_req *req
     \param[in]  udev: pointer to USB device instance
     \param[in]  req: pointer to USB device request
     \param[out] none
-    \retval     USB device request status
+    \retval     USB device operation cur_status
 */
-static usb_reqsta _usb_std_setconfiguration (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_setconfiguration (usb_dev *udev, usb_req *req)
 {
     static uint8_t config;
     usb_reqsta status = REQ_NOTSUPP;
@@ -632,36 +582,34 @@ static usb_reqsta _usb_std_setconfiguration (usb_core_driver *udev, usb_req *req
     config = (uint8_t)(req->wValue);
 
     if (config <= USBD_CFG_MAX_NUM) {
-        switch (udev->dev.cur_status) {
+        switch (udev->cur_status) {
         case USBD_ADDRESSED:
             if (config){
-                (void)udev->dev.class_core->init(udev, config);
+                (void)udev->class_core->init(udev, config);
 
-                udev->dev.config = config;
-                udev->dev.cur_status = (uint8_t)USBD_CONFIGURED;
+                udev->config = config;
+                udev->cur_status = (uint8_t)USBD_CONFIGURED;
             }
-
             status = REQ_SUPP;
-            break;
+            break; 
 
         case USBD_CONFIGURED:
-            if (USB_DEFAULT_CONFIG == config) {
-                (void)udev->dev.class_core->deinit(udev, config);
+            if (0U == config) {
+                (void)udev->class_core->deinit(udev, config);
 
-                udev->dev.config = config;
-                udev->dev.cur_status = (uint8_t)USBD_ADDRESSED;
-            } else if (config != udev->dev.config) {
+                udev->config = config;
+                udev->cur_status = (uint8_t)USBD_ADDRESSED;
+            } else if (config != udev->config) {
                 /* clear old configuration */
-                (void)udev->dev.class_core->deinit(udev, config);
+                (void)udev->class_core->deinit(udev, udev->config);
 
                 /* set new configuration */
-                udev->dev.config = config;
+                udev->config = config;
 
-                (void)udev->dev.class_core->init(udev, config);
+                (void)udev->class_core->init(udev, config);
             } else {
                 /* no operation */
             }
-
             status = REQ_SUPP;
             break;
 
@@ -683,9 +631,9 @@ static usb_reqsta _usb_std_setconfiguration (usb_core_driver *udev, usb_req *req
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_getinterface (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_getinterface (usb_dev *udev, usb_req *req)
 {
-    switch (udev->dev.cur_status) {
+    switch (udev->cur_status) {
     case USBD_DEFAULT:
         break;
 
@@ -693,11 +641,8 @@ static usb_reqsta _usb_std_getinterface (usb_core_driver *udev, usb_req *req)
         break;
 
     case USBD_CONFIGURED:
-        if (BYTE_LOW(req->wIndex) <= USBD_ITF_MAX_NUM) {
-            usb_transc *transc = &udev->dev.transc_in[0];
-
-            transc->xfer_buf = &(udev->dev.class_core->alter_set);
-            transc->remain_len = 1U;
+        if (BYTE_LOW(req->wIndex) < USBD_ITF_MAX_NUM) {
+            usb_transc_config(&udev->transc_in[0], &(udev->class_core->req_altset), 1U, 1U);
 
             return REQ_SUPP;
         }
@@ -717,9 +662,9 @@ static usb_reqsta _usb_std_getinterface (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_setinterface (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_setinterface (usb_dev *udev, usb_req *req)
 {
-    switch (udev->dev.cur_status) {
+    switch (udev->cur_status) {
     case USBD_DEFAULT:
         break;
 
@@ -727,7 +672,9 @@ static usb_reqsta _usb_std_setinterface (usb_core_driver *udev, usb_req *req)
         break;
 
     case USBD_CONFIGURED:
-        if (BYTE_LOW(req->wIndex) <= USBD_ITF_MAX_NUM) {
+        if (BYTE_LOW(req->wIndex) < USBD_ITF_MAX_NUM) {
+            udev->class_core->req_altset = (uint8_t)req->wValue;
+
             return REQ_SUPP;
         }
         break;
@@ -746,11 +693,68 @@ static usb_reqsta _usb_std_setinterface (usb_core_driver *udev, usb_req *req)
     \param[out] none
     \retval     USB device request status
 */
-static usb_reqsta _usb_std_synchframe (usb_core_driver *udev, usb_req *req)
+static usb_reqsta _usb_std_synchframe (usb_dev *udev, usb_req *req)
 {
     (void)udev;
     (void)req;
 
     /* no handle */
     return REQ_SUPP;
+}
+
+/*!
+    \brief      convert hex 32bits value into unicode char
+    \param[in]  value: Hex 32bits value
+    \param[in]  pbuf: buffer pointer to store unicode char
+    \param[in]  len: value length
+    \param[out] none
+    \retval     none
+*/
+static void int_to_unicode (uint32_t value, uint8_t *pbuf, uint8_t len)
+{
+    uint8_t index = 0U;
+
+    for (index = 0U; index < len; index++) {
+        if ((value >> 28U) < 0x0AU) {
+            pbuf[2U * index] = (uint8_t)((value >> 28) + '0');
+        } else {
+            pbuf[2U * index] = (uint8_t)((value >> 28) + 'A' - 10U);
+        }
+
+        value = value << 4U;
+
+        pbuf[2U * index + 1U] = 0U;
+    }
+}
+
+/*!
+    \brief      convert hex 32bits value into unicode char
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void serial_string_get (uint16_t *unicode_str)
+{
+    if (6U != (unicode_str[0] & 0x00FFU)) {
+        uint32_t DeviceSerial0, DeviceSerial1, DeviceSerial2;
+
+        DeviceSerial0 = *(uint32_t*)DEVICE_ID1;
+        DeviceSerial1 = *(uint32_t*)DEVICE_ID2;
+        DeviceSerial2 = *(uint32_t*)DEVICE_ID3;
+
+        DeviceSerial0 += DeviceSerial2;
+
+        if (0U != DeviceSerial0) {
+            int_to_unicode(DeviceSerial0, (uint8_t*)&(unicode_str[1]), 8U);
+            int_to_unicode(DeviceSerial1, (uint8_t*)&(unicode_str[9]), 4U);
+        }
+    } else {
+        uint32_t device_serial = *(uint32_t*)DEVICE_ID;
+
+        if (0U != device_serial) {
+            unicode_str[1] = (uint16_t)(device_serial & 0x0000FFFFU);
+            unicode_str[2] = (uint16_t)((device_serial & 0xFFFF0000U) >> 16U);
+
+        }
+    }
 }

@@ -2,7 +2,7 @@
     \file    usbd_enum.h
     \brief   USB enumeration definitions
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -36,69 +36,75 @@ OF SUCH DAMAGE.
 #define __USBD_ENUM_H
 
 #include "usbd_core.h"
-#include "usbd_conf.h"
-#include <wchar.h>
+#include "usb_ch9_std.h"
 
 #ifndef NULL
-    #define NULL                0U
+    #define NULL                 0U
 #endif
 
-typedef enum _usb_reqsta {
-    REQ_SUPP     = 0x0U,                   /* request support */
-    REQ_NOTSUPP  = 0x1U,                   /* request not support */
+/* request state enumeration */
+typedef enum _usb_reqsta 
+{
+    REQ_SUPP     = 0x0U,                         /* supported request */
+    REQ_NOTSUPP  = 0x1U                          /* unsupported request */
 } usb_reqsta;
 
-/* string descriptor index */
+/* string descriptor index enumeration */
 enum _str_index
 {
-    STR_IDX_LANGID                = 0x0U,  /* language ID string index */
-    STR_IDX_MFC                   = 0x1U,  /* manufacturer string index */
-    STR_IDX_PRODUCT               = 0x2U,  /* product string index */
-    STR_IDX_SERIAL                = 0x3U,  /* serial string index */
-    STR_IDX_CONFIG                = 0x4U,  /* configuration string index */
-    STR_IDX_ITF                   = 0x5U,  /* interface string index */
-#ifndef WINUSB_EXEMPT_DRIVER
-    STR_IDX_MAX                   = 0x6U,  /* string maximum index */
-#else
-    STR_IDX_MAX                   = 0xEFU, /* string maximum index */
-#endif /* WINUSB_EXEMPT_DRIVER */
+    STR_IDX_LANGID                = 0x0U,        /* language ID string index */
+    STR_IDX_MFC                   = 0x1U,        /* manufacturer string index */
+    STR_IDX_PRODUCT               = 0x2U,        /* product string index */
+    STR_IDX_SERIAL                = 0x3U,        /* serial string index */
+    STR_IDX_CONFIG                = 0x4U,        /* configuration string index */
+    STR_IDX_ITF                   = 0x5U,        /* interface string index */
+    STR_IDX_MAX                   = 0x6U         /* string index max value */
 };
 
-typedef enum _usb_pwrsta {
-    USB_PWRSTA_SELF_POWERED       = 0x1U,  /* USB is in self powered status */
-    USB_PWRSTA_REMOTE_WAKEUP      = 0x2U,  /* USB is in remote wakeup status */
+/* PWR status enumeration */
+typedef enum 
+{
+    USB_PWRSTA_SELF_POWERED       = 0x1U,        /* USB is in self powered status */
+    USB_PWRSTA_REMOTE_WAKEUP      = 0x2U,        /* USB is in remote wakeup status */
 } usb_pwrsta;
 
-typedef enum _usb_feature
+/* usb endpoint feature enumeration */
+typedef enum
 {
-    USB_FEATURE_EP_HALT           = 0x0U,  /* USB has endpoint halt feature */
-    USB_FEATURE_REMOTE_WAKEUP     = 0x1U,  /* USB has endpoint remote wakeup feature */
-    USB_FEATURE_TEST_MODE         = 0x2U,  /* USB has endpoint test mode feature */
+    USB_FEATURE_EP_HALT           = 0x0U,        /* USB has endpoint halt feature */
+    USB_FEATURE_REMOTE_WAKEUP     = 0x1U,        /* USB has endpoint remote wakeup feature */
+    USB_FEATURE_TEST_MODE         = 0x2U         /* USB has endpoint test mode feature */
 } usb_feature;
 
-#define ENG_LANGID                0x0409U  /* english language ID */
-#define CHN_LANGID                0x0804U  /* chinese language ID */
+#define ENG_LANGID                0x0409U        /* english language ID */
+#define CHN_LANGID                0x0804U        /* chinese language ID */
 
-/* USB device exported macros */
-#define CTL_EP(ep)                (((ep) == 0x00U) || ((ep) == 0x80U))
-
+/* device unique ID */
 #define DEVICE_ID1                (0x1FFFF7E8U)  /* device ID1 */
 #define DEVICE_ID2                (0x1FFFF7ECU)  /* device ID2 */
 #define DEVICE_ID3                (0x1FFFF7F0U)  /* device ID3 */
 
-#define DEVICE_ID                 (0x40022100U)
+#define DEVICE_ID                 (0x40022100U)  /* device ID information */
+
+//#define USB_SERIAL_STRING_SIZE    0x1AU
+
+/* USB device exported macros */
+#define BYTE_SWAP(addr)      (((uint16_t)(*((uint8_t *)(addr)))) + \
+                             (uint16_t)(((uint16_t)(*(((uint8_t *)(addr)) + 1U))) << 8U))
+#define BYTE_LOW(x)          ((uint8_t)((x) & 0x00FFU))
+#define BYTE_HIGH(x)         ((uint8_t)(((x) & 0xFF00U) >> 8U))
+
+#define USB_MIN(a, b)        (((a) < (b)) ? (a) : (b))
+
+#define CTL_EP(ep)           (((ep) == 0x00U) || ((ep) == 0x80U))
 
 /* function declarations */
 /* handle USB standard device request */
-usb_reqsta usbd_standard_request (usb_core_driver *udev, usb_req *req);
-/* handle USB device class request */
-usb_reqsta usbd_class_request (usb_core_driver *udev, usb_req *req);
+usb_reqsta usbd_standard_request (usb_dev *udev, usb_req *req);
+/* handle device class request */
+usb_reqsta usbd_class_request (usb_dev *udev, usb_req *req);
 /* handle USB vendor request */
-usb_reqsta usbd_vendor_request (usb_core_driver *udev, usb_req *req);
-/* handle USB enumeration error */
-void usbd_enum_error (usb_core_driver *udev, usb_req *req);
-/* convert hex 32bits value into unicode char */
-void int_to_unicode (uint32_t value, uint8_t *pbuf, uint8_t len);
+usb_reqsta usbd_vendor_request (usb_dev *udev, usb_req *req);
 /* get serial string */
 void serial_string_get (uint16_t *unicode_str);
 

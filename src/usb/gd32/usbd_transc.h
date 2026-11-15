@@ -1,8 +1,8 @@
 /*!
     \file    usbd_transc.h
-    \brief   USB transaction core functions prototype
+    \brief   USBD transaction 
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -32,25 +32,32 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 OF SUCH DAMAGE.
 */
 
-#ifndef __USBD_TRANSC_H
-#define __USBD_TRANSC_H
+#ifndef __USB_TRANSC_H
+#define __USB_TRANSC_H
 
 #include "usbd_core.h"
 
-/* function declarations */
-/* USB send data in the control transaction */
-usbd_status usbd_ctl_send (usb_core_driver *udev);
-/* USB receive data in control transaction */
-usbd_status usbd_ctl_recev (usb_core_driver *udev);
-/* USB send control transaction status */
-usbd_status usbd_ctl_status_send (usb_core_driver *udev);
-/* USB control receive status */
-usbd_status usbd_ctl_status_recev (usb_core_driver *udev);
-/* USB setup stage processing */
-uint8_t usbd_setup_transc (usb_core_driver *udev);
-/* data out stage processing */
-uint8_t usbd_out_transc (usb_core_driver *udev, uint8_t ep_num);
-/* data in stage processing */
-uint8_t usbd_in_transc (usb_core_driver *udev, uint8_t ep_num);
+/*!
+    \brief      USB transaction configure
+    \param[in]  udev: pointer to USB device instance
+    \param[in]  buf: transfer data buffer
+    \param[in]  len: transfer data length
+    \param[out] none
+    \retval     none
+*/
+__STATIC_INLINE void usb_transc_config (usb_transc *transc, uint8_t *buf, uint16_t len, uint16_t count)
+{
+    transc->xfer_buf = buf;
+    transc->xfer_len = len;
+    transc->xfer_count = count;
+}
 
-#endif /* __USBD_TRANSC_H */
+/* function declarations */
+/* process USB SETUP transaction */
+void _usb_setup_transc (usb_dev *udev, uint8_t ep_num);
+/* process USB OUT transaction */
+void _usb_out0_transc (usb_dev *udev, uint8_t ep_num);
+/* process USB IN transaction */
+void _usb_in0_transc (usb_dev *udev, uint8_t ep_num);
+
+#endif /* __USB_TRANSC_H */

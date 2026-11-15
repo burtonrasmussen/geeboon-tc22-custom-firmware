@@ -160,9 +160,9 @@ void Task_Comm(void *arg)
     (void)arg;
     UART_Init(115200U);
 
-    /* USBFS is polled, not interrupt-driven: IRQ 67 is absent from the
-     * 76-entry app vector table. usb_debug_init() yields while the PHY
-     * settles, so the heater/UI tasks keep running. */
+    /* USBD enumeration is interrupt-driven (IRQ 20, vector 36); this task
+     * only services the CDC bulk data path every 1 ms. usb_debug_init()
+     * yields while the PHY settles, so the heater/UI tasks keep running. */
     usb_debug_init();
 
     for (;;) {

@@ -1,11 +1,12 @@
 /*!
     \file    usb_conf.h
-    \brief   Minimal, SPL-free USB core configuration for the TC22 USB debug port
+    \brief   Minimal, SPL-free USBD configuration for the TC22 USB debug port
 
-    Adapted from the GD32F10x USBFS library example
-    (Firmware/GD32F10x_usbfs_library, V2.2.2, BSD-3-Clause).
-    The original file pulled in gd32f10x.h and gd32f10x_eval.h; this build uses
-    direct register accesses (see src/usb/usb_debug.c) and therefore keeps the
+    Adapted from the GD32F30x USBD library and the
+    Examples/USBD/cdc_acm example (GD32F30x Firmware Library V2.1.2,
+    usbd_lld V3.0.0, BSD-3-Clause).
+    The original usbd_conf.h pulled in gd32f30x.h and gd32f303e_eval.h; this
+    build uses direct register accesses (see src/usb/usb_debug.c) and keeps the
     vendor driver independent of the GD32 standard peripheral library.
 
     Copyright (c) 2020, GigaDevice Semiconductor Inc.
@@ -18,7 +19,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-/* Compiler abstractions normally provided by core_cm3.h / gd32f10x.h. */
+/* Compiler abstractions normally provided by core_cm3.h / gd32f30x.h. */
 #ifndef __IO
 #define __IO volatile
 #endif
@@ -38,38 +39,25 @@
 #define NULL ((void *)0)
 #endif
 
-/* Bit helpers normally supplied by gd32f10x.h. */
+/* Bit helpers normally supplied by gd32f30x.h. */
 #ifndef BIT
 #define BIT(x)                      ((uint32_t)1U << (x))
 #endif
 #ifndef BITS
 #define BITS(start, end)            ((0xFFFFFFFFUL << (start)) & (0xFFFFFFFFUL >> (31U - (end))))
 #endif
-
-/* USB FS core, embedded PHY, device mode only. */
-#define USE_USB_FS
-#ifdef USE_USB_FS
-#define USB_FS_CORE
+#ifndef REG32
+#define REG32(addr)                 (*(volatile uint32_t *)(uintptr_t)(addr))
 #endif
 
-#define USE_DEVICE_MODE
+/* GD32F30x HD (GD32F303RET6) classic USB device controller.
+ * USBD is a full-speed *device* peripheral at 0x40005C00 with IRQ 20.
+ * The GD32F30x_CL-only USBFS OTG core at 0x50000000 / IRQ 67 is NOT used. */
+#define USBD_BASE                   0x40005C00U
+#define USBD_RAM_BASE               0x40006000U  /* 512-byte packet memory (PMA) */
 
-/* USB Core and PHY interface configuration. */
-#define USB_SOF_OUTPUT              1
-#define USB_LOW_POWER               0
-
-/* VBUS sensing is not wired on the TC22; attach unconditionally. */
-/* #define VBUS_SENSING_ENABLED */
-
-/* FIFO sizes (words). RX 128 + TX0 64 + TX1 128 = 320, the USBFS maximum.
- * TX2/TX3 stay at zero because the CDC command endpoint is never used for data
- * and the bulk OUT endpoint uses the shared RX FIFO. */
-#ifdef USB_FS_CORE
-#define RX_FIFO_FS_SIZE             128
-#define TX0_FIFO_FS_SIZE            64
-#define TX1_FIFO_FS_SIZE            128
-#define TX2_FIFO_FS_SIZE            0
-#define TX3_FIFO_FS_SIZE            0
-#endif /* USB_FS_CORE */
+/* Minimal SPL types used by the vendor low-level driver. */
+typedef enum { RESET = 0, SET = 1 } FlagStatus;
+typedef enum { ERROR = 0, SUCCESS = 1 } ErrStatus;
 
 #endif /* __USB_CONF_H */

@@ -1,8 +1,8 @@
 /*!
-    \file    drv_usb_hw.h
-    \brief   USB hardware configuration header file
+    \file    usbd_pwr.h
+    \brief   USB device power management functions prototype
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -32,38 +32,36 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 OF SUCH DAMAGE.
 */
 
-#ifndef __DRV_USB_HW_H
-#define __DRV_USB_HW_H
+#ifndef __USBD_PWR_H
+#define __USBD_PWR_H
 
-#include "usb_conf.h"
+#include "usbd_core.h"
+
+/* static inline function definitions */
+/*!
+    \brief      first operation of USB wakeup is to wakeup MCU
+    \param[in]  udev: pointer to USB core instance
+    \param[out] none
+    \retval     none
+*/
+__STATIC_INLINE void resume_mcu (usb_dev *udev)
+{
+    udev->drv_handler->suspend_leave();
+}
+
+/*!
+    \brief      set USB device to suspend mode
+    \param[in]  udev: pointer to USB core instance
+    \param[out] none
+    \retval     none
+*/
+__STATIC_INLINE void usbd_to_suspend (usb_dev *udev)
+{
+    udev->drv_handler->suspend();
+}
 
 /* function declarations */
-/* configure USB clock */
-void usb_rcu_config (void);
-/* configure USB interrupt */
-void usb_intr_config (void);
-/* initializes delay unit using Timer2 */
-void usb_timer_init (void);
-/* delay in micro seconds */
-void usb_udelay (const uint32_t usec);
-/* delay in milliseconds */
-void usb_mdelay (const uint32_t msec);
-/* configures system clock after wakeup from STOP mode */
-void system_clk_config_stop(void);
+/* start to remote wakeup */
+void usbd_remote_wakeup_active (usb_dev *udev);
 
-/* configure the CTC peripheral */
-#ifdef USE_IRC48M
-    void ctc_config(void);
-#endif /* USE_IRC48M */
-
-#ifdef USE_HOST_MODE
-    void systick_config(void);
-
-    /* configure USB VBus */
-    void usb_vbus_config (void);
-
-    /* drive USB VBus */
-    void usb_vbus_drive (uint8_t State);
-#endif /* USE_HOST_MODE */
-
-#endif /* __DRV_USB_HW_H */
+#endif /* __USBD_PWR_H */

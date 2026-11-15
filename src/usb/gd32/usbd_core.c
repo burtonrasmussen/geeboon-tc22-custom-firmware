@@ -1,8 +1,8 @@
 /*!
     \file    usbd_core.c
-    \brief   USB device mode core functions
+    \brief   USB device driver
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -34,120 +34,48 @@ OF SUCH DAMAGE.
 
 #include "usbd_core.h"
 #include "usbd_enum.h"
-#include "drv_usb_hw.h"
+#include "usbd_transc.h"
+#include "usbd_lld_core.h"
 
-/* endpoint type */
-const uint32_t ep_type[] = {
-    [USB_EP_ATTR_CTL]  = (uint32_t)USB_EPTYPE_CTRL,
-    [USB_EP_ATTR_BULK] = (uint32_t)USB_EPTYPE_BULK,
-    [USB_EP_ATTR_INT]  = (uint32_t)USB_EPTYPE_INTR,
-    [USB_EP_ATTR_ISO]  = (uint32_t)USB_EPTYPE_ISOC
-};
+usbd_int_cb_struct *usbd_int_fops = NULL;
 
 /*!
-    \brief      initializes the USB device-mode stack and load the class driver
+    \brief      configure USB device initialization
     \param[in]  udev: pointer to USB core instance
-    \param[in]  core: USB core type
-    \param[in]  desc: pointer to USB descriptor
-    \param[in]  class_core: class driver
+    \param[in]  core: endpoint address
+    \param[in]  usbc: USB class
+    \param[in]  usbha: USB handler
     \param[out] none
     \retval     none
 */
-void usbd_init (usb_core_driver *udev, usb_core_enum core, const usb_desc *desc, usb_class_core *class_core)
+void usbd_init (usb_dev *udev, const usb_desc *desc, usb_class *usbc)
 {
-    udev->dev.desc = desc;
+    /* configure USBD core basic attributes */
+    usbd_core.basic.max_ep_count = 8U;
+    usbd_core.basic.twin_buf = 1U;
+    usbd_core.basic.ram_size = 512U;
 
-    /* class callbacks */
-    udev->dev.class_core = class_core;
+    usbd_core.dev = udev;
+
+    udev->desc = desc;
+    udev->class_core = usbc;
+    udev->drv_handler = &usbd_drv_handler;
+
+    udev->ep_transc[0][TRANSC_SETUP] = _usb_setup_transc;
+    udev->ep_transc[0][TRANSC_OUT] = _usb_out0_transc;
+    udev->ep_transc[0][TRANSC_IN] = _usb_in0_transc;
+
+    /* configure power management */
+    udev->pm.power_mode = (udev->desc->config_desc[7] & 0x40U) >> 5;
+
+    /* enable USB suspend */
+    udev->pm.suspend_enabled = 1U;
+
+    /* USB low level initialization */
+    udev->drv_handler->init();
 
     /* create serial string */
-    serial_string_get(udev->dev.desc->strings[STR_IDX_SERIAL]);
-
-    /* configure USB capabilities */
-    (void)usb_basic_init (&udev->bp, &udev->regs, core);
-
-    usb_globalint_disable(&udev->regs);
-
-    /* initializes the USB core*/
-    (void)usb_core_init (udev->bp, &udev->regs);
-
-    /* set device disconnect */
-    usbd_disconnect (udev);
-
-#ifndef USE_OTG_MODE
-    usb_curmode_set(&udev->regs, DEVICE_MODE);
-#endif
-
-    /* initializes device mode */
-    (void)usb_devcore_init (udev);
-
-    usb_globalint_enable(&udev->regs);
-
-    /* set device connect */
-    usbd_connect (udev);
-
-    udev->dev.cur_status = (uint8_t)USBD_DEFAULT;
-}
-
-/*!
-    \brief      endpoint initialization
-    \param[in]  udev: pointer to USB core instance
-    \param[in]  ep_desc: pointer to endpoint descriptor
-    \param[out] none
-    \retval     none
-*/
-uint32_t usbd_ep_setup (usb_core_driver *udev, const usb_desc_ep *ep_desc)
-{
-    usb_transc *transc;
-
-    uint8_t ep_addr = ep_desc->bEndpointAddress;
-    uint16_t max_len = ep_desc->wMaxPacketSize;
-
-    /* set endpoint direction */
-    if (EP_DIR(ep_addr)) {
-        transc = &udev->dev.transc_in[EP_ID(ep_addr)];
-
-        transc->ep_addr.dir = 1U;
-    } else {
-        transc = &udev->dev.transc_out[ep_addr];
-
-        transc->ep_addr.dir = 0U;
-    }
-
-    transc->ep_addr.num = EP_ID(ep_addr);
-    transc->max_len = max_len;
-    transc->ep_type = (uint8_t)ep_type[ep_desc->bmAttributes & (uint8_t)USB_EPTYPE_MASK];
-
-    /* active USB endpoint function */
-    (void)usb_transc_active (udev, transc);
-
-    return 0U;
-}
-
-/*!
-    \brief      configure the endpoint when it is disabled
-    \param[in]  udev: pointer to USB core instance
-    \param[in]  ep_addr: endpoint address
-                  in this parameter:
-                    bit0..bit6: endpoint number (0..7)
-                    bit7: endpoint direction which can be IN(1) or OUT(0)
-    \param[out] none
-    \retval     none
-*/
-uint32_t usbd_ep_clear (usb_core_driver *udev, uint8_t ep_addr)
-{
-    usb_transc *transc;
-
-    if (EP_DIR(ep_addr)) {
-        transc = &udev->dev.transc_in[EP_ID(ep_addr)];
-    } else {
-        transc = &udev->dev.transc_out[ep_addr];
-    }
-
-    /* deactivate USB endpoint function */
-    (void)usb_transc_deactivate (udev, transc);
-
-    return 0U;
+    serial_string_get((uint16_t *)udev->desc->strings[STR_IDX_SERIAL]);
 }
 
 /*!
@@ -158,23 +86,19 @@ uint32_t usbd_ep_clear (usb_core_driver *udev, uint8_t ep_addr)
                     bit0..bit6: endpoint number (0..7)
                     bit7: endpoint direction which can be IN(1) or OUT(0)
     \param[in]  pbuf: user buffer address pointer
-    \param[in]  len: buffer length
+    \param[in]  buf_len: buffer length
     \param[out] none
     \retval     none
 */
-uint32_t usbd_ep_recev (usb_core_driver *udev, uint8_t ep_addr, uint8_t *pbuf, uint32_t len)
+void usbd_ep_recev (usb_dev *udev, uint8_t ep_addr, uint8_t *pbuf, uint16_t buf_len)
 {
-    usb_transc *transc = &udev->dev.transc_out[EP_ID(ep_addr)];
+    /* configure the transaction level parameters */
+    usb_transc *transc = &udev->transc_out[EP_ID(ep_addr)];
 
-    /* setup the transfer */
-    transc->xfer_buf = pbuf;
-    transc->xfer_len = len;
-    transc->xfer_count = 0U;
+    usb_transc_config(transc, pbuf, buf_len, 0U);
 
-    /* start the transfer */
-    (void)usb_transc_outxfer (udev, transc);
-
-    return 0U;
+    /* enable endpoint to receive */
+    udev->drv_handler->ep_rx_enable(udev, ep_addr);
 }
 
 /*!
@@ -185,128 +109,21 @@ uint32_t usbd_ep_recev (usb_core_driver *udev, uint8_t ep_addr, uint8_t *pbuf, u
                     bit0..bit6: endpoint number (0..7)
                     bit7: endpoint direction which can be IN(1) or OUT(0)
     \param[in]  pbuf: transmit buffer address pointer
-    \param[in]  len: buffer length
+    \param[in]  buf_len: buffer length
     \param[out] none
     \retval     none
 */
-uint32_t usbd_ep_send (usb_core_driver *udev, uint8_t ep_addr, uint8_t *pbuf, uint32_t len)
+void usbd_ep_send (usb_dev *udev, uint8_t ep_addr, uint8_t *pbuf, uint16_t buf_len)
 {
-    usb_transc *transc = &udev->dev.transc_in[EP_ID(ep_addr)];
+    uint8_t ep_num = EP_ID(ep_addr);
 
-    /* setup the transfer */
-    transc->xfer_buf = pbuf;
-    transc->xfer_len = len;
-    transc->xfer_count = 0U;
+    usb_transc *transc = &udev->transc_in[ep_num];
 
-    /* start the transfer */
-    (void)usb_transc_inxfer (udev, transc);
+    uint16_t len = USB_MIN(buf_len, transc->max_len);
 
-    return 0U;
-}
+    /* configure the transaction level parameters */
 
-/*!
-    \brief      set an endpoint to STALL status
-    \param[in]  udev: pointer to USB core instance
-    \param[in]  ep_addr: endpoint address
-                  in this parameter:
-                    bit0..bit6: endpoint number (0..7)
-                    bit7: endpoint direction which can be IN(1) or OUT(0)
-    \param[out] none
-    \retval     none
-*/
-uint32_t usbd_ep_stall (usb_core_driver *udev, uint8_t ep_addr)
-{
-    usb_transc *transc = NULL;
+    udev->drv_handler->ep_write(pbuf, ep_num, len);
 
-    if (EP_DIR(ep_addr)) {
-        transc = &udev->dev.transc_in[EP_ID(ep_addr)];
-    } else {
-        transc = &udev->dev.transc_out[ep_addr];
-    }
-
-    transc->ep_stall = 1U;
-
-    (void)usb_transc_stall (udev, transc);
-
-    return (0U);
-}
-
-/*!
-    \brief      clear endpoint STALLed status
-    \param[in]  udev: pointer to USB core instance
-    \param[in]  ep_addr: endpoint address
-                  in this parameter:
-                    bit0..bit6: endpoint number (0..7)
-                    bit7: endpoint direction which can be IN(1) or OUT(0)
-    \param[out] none
-    \retval     none
-*/
-uint32_t usbd_ep_stall_clear (usb_core_driver *udev, uint8_t ep_addr)
-{
-    usb_transc *transc = NULL;
-
-    if (EP_DIR(ep_addr)) {
-        transc = &udev->dev.transc_in[EP_ID(ep_addr)];
-    } else {
-        transc = &udev->dev.transc_out[ep_addr];
-    }
-
-    transc->ep_stall = 0U;
-
-    (void)usb_transc_clrstall (udev, transc);
-
-    return (0U);
-}
-
-/*!
-    \brief      flush the endpoint FIFOs
-    \param[in]  udev: pointer to USB core instance
-    \param[in]  ep_addr: endpoint address
-                  in this parameter:
-                    bit0..bit6: endpoint number (0..7)
-                    bit7: endpoint direction which can be IN(1) or OUT(0)
-    \param[out] none
-    \retval     none
-*/
-uint32_t usbd_fifo_flush (usb_core_driver *udev, uint8_t ep_addr)
-{
-    if (EP_DIR(ep_addr)) {
-        (void)usb_txfifo_flush (&udev->regs, EP_ID(ep_addr));
-    } else {
-        (void)usb_rxfifo_flush (&udev->regs);
-    }
-
-    return (0U);
-}
-
-/*!
-    \brief      device connect
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     none
-*/
-void usbd_connect (usb_core_driver *udev)
-{
-#ifndef USE_OTG_MODE
-    /* connect device */
-    usb_dev_connect (udev);
-
-    usb_mdelay(3U);
-#endif /* USE_OTG_MODE */
-}
-
-/*!
-    \brief      device disconnect
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     none
-*/
-void usbd_disconnect (usb_core_driver *udev)
-{
-#ifndef USE_OTG_MODE
-    /* disconnect device for 3ms */
-    usb_dev_disconnect (udev);
-
-    usb_mdelay(3U);
-#endif /* USE_OTG_MODE */
+    usb_transc_config(transc, pbuf + len, buf_len - len, len);
 }

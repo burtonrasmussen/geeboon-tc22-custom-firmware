@@ -21,7 +21,7 @@ IMAGE_BYTES = 369152
 STOCK_BIN = ROOT / "firmware/stock/TC24_TC22_1.28_20260509.bin"
 VECTORS = {
     1: "Reset_Handler", 3: "HardFault_Handler", 11: "SVC_Handler", 14: "PendSV_Handler",
-    15: "SysTick_Handler", 41: "TIM0_UP_IRQHandler",
+    15: "SysTick_Handler", 36: "USB_LP_CAN1_RX0_IRQHandler", 41: "TIM0_UP_IRQHandler",
     43: "TIM0_CC_IRQHandler", 63: "DMA_ADC_IRQHandler", 70: "TIM6_IRQHandler",
 }
 

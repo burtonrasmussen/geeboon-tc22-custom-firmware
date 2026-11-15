@@ -110,6 +110,7 @@ verify: all dry-run syntax-check verify-reconstruction
 	@$(RUN) --name differential -- $(PYTHON) tests/test_differential.py
 	@$(RUN) --name e2e_unicorn -- $(PYTHON) tests/test_e2e_unicorn.py
 	@$(RUN) --name v131_ui -- $(PYTHON) tests/test_v131_ui.py
+	@$(RUN) --name v132_usb -- $(PYTHON) tests/test_v132_usb.py
 	@$(RUN) --name full_system -- $(PYTHON) -m unittest discover -s tests -p test_full_system_diff.py -v
 	@$(RUN) --name screens_parity -- $(PYTHON) tests/verify_screens_parity.py
 	@$(PYTHON) tools/verify_stamp.py --write
@@ -124,6 +125,7 @@ verify-fast: all dry-run syntax-check
 	@$(RUN) --name differential -- $(PYTHON) tests/test_differential.py
 	@$(RUN) --name e2e_unicorn -- $(PYTHON) tests/test_e2e_unicorn.py
 	@$(RUN) --name v131_ui -- $(PYTHON) tests/test_v131_ui.py
+	@$(RUN) --name v132_usb -- $(PYTHON) tests/test_v132_usb.py
 
 # Does the working tree still match the last full `make verify`?
 verify-check:

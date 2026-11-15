@@ -2,7 +2,7 @@
     \file    usbd_conf.h
     \brief   USB device configuration for the TC22 CDC ACM debug port
 
-    Adapted from the GD32F10x USBFS CDC ACM example.
+    Adapted from the GD32F30x USBD CDC ACM example (V2.1.2, BSD-3-Clause).
     Copyright (c) 2020, GigaDevice Semiconductor Inc.
     SPDX-License-Identifier: BSD-3-Clause
 */
@@ -12,30 +12,39 @@
 
 #include "usb_conf.h"
 
-#define USBD_CFG_MAX_NUM                    1
-#define USBD_ITF_MAX_NUM                    1
+#define USBD_CFG_MAX_NUM                    1U
+#define USBD_ITF_MAX_NUM                    1U
 
-#define CDC_COM_INTERFACE                   0
+#define CDC_COM_INTERFACE                   0U
 
-#define USB_STR_DESC_MAX_SIZE               255
+/* Endpoint map used by the TC22 debug port. */
+#define CDC_CMD_EP                          EP_IN(2U)   /* interrupt IN (unused) */
+#define CDC_IN_EP                           EP_IN(1U)   /* bulk IN  */
+#define CDC_OUT_EP                          EP_OUT(3U)  /* bulk OUT */
 
-#define CDC_DATA_IN_EP                      EP1_IN  /* bulk IN  */
-#define CDC_DATA_OUT_EP                     EP3_OUT /* bulk OUT */
-#define CDC_CMD_EP                          EP2_IN  /* interrupt IN (unused) */
+/* PMA offsets in bytes. 64-byte bulk endpoints; the command endpoint only
+ * needs 8 bytes but reserves one 64-byte block to keep the layout simple.
+ * 0x40..0x180 = 384 bytes of the 512-byte PMA. */
+#define EP0_RX_ADDR                         (0x40U)
+#define EP0_TX_ADDR                         (0x80U)
+#define INT_TX_ADDR                         (0xC0U)
+#define BULK_RX_ADDR                        (0x100U)
+#define BULK_TX_ADDR                        (0x140U)
+
+#define CDC_ACM_CMD_PACKET_SIZE             8U
+#define CDC_ACM_DATA_PACKET_SIZE            64U
+
+/* Endpoint count: EP1 IN, EP2 IN, EP3 OUT plus control EP0. */
+#define EP_COUNT                            4U
 
 #define USB_STRING_COUNT                    4U
 
-#define USB_CDC_CMD_PACKET_SIZE             8
+/* Buffer descriptor table at the start of the PMA. */
+#define BTABLE_OFFSET                       (0x0000U)
 
-/* The vendor reference keeps a 2048-byte application ring here; the TC22 does
- * not use the reference echo loop, so only the compile-time symbol remains. */
-#define APP_RX_DATA_SIZE                    128
-
-/* Bulk packet size is 32, not 64: the stock task set leaves no FreeRTOS heap
- * headroom and static RAM after .bss is only 380 bytes (plus a 120-byte
- * linker gap). 32-byte packets still enumerate as a normal CDC ACM port and
- * are sufficient for the Phase 1 banner/echo bring-up. */
-#define USB_CDC_DATA_PACKET_SIZE            32
-#define CDC_IN_FRAME_INTERVAL               5
+/* Compatibility aliases used by the debug transport. */
+#define CDC_DATA_IN_EP                      CDC_IN_EP
+#define CDC_DATA_OUT_EP                     CDC_OUT_EP
+#define USB_CDC_DATA_PACKET_SIZE            CDC_ACM_DATA_PACKET_SIZE
 
 #endif /* __USBD_CONF_H */

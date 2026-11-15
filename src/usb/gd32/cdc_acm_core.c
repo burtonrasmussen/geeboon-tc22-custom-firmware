@@ -2,8 +2,7 @@
     \file    cdc_acm_core.c
     \brief   CDC ACM driver
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
-    \version 2020-12-07, V3.0.1, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -33,31 +32,27 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 OF SUCH DAMAGE.
 */
 
+#include "usbd_transc.h"
 #include "cdc_acm_core.h"
 
-/* The CDC staging buffer must match the bulk OUT max packet size. */
-#if (USB_CDC_RX_LEN != USB_CDC_DATA_PACKET_SIZE)
-#error "USB_CDC_RX_LEN must equal USB_CDC_DATA_PACKET_SIZE"
-#endif
-
-/* pid.codes development IDs (approved v1.32 decision). */
 #define USBD_VID                          0x1209U
 #define USBD_PID                          0x0001U
 
-/* note:it should use the C99 standard when compiling the below codes */
-/* USB standard device descriptor */
-const usb_desc_dev cdc_dev_desc =
+/* TC22: all fixed descriptors are const so the image keeps a zero-sized
+ * .data section. The serial descriptor is filled at runtime from the 96-bit
+ * UID and therefore lives in .bss. */
+static const usb_desc_dev cdc_dev_desc =
 {
-    .header = 
+    .header =
      {
-         .bLength          = USB_DEV_DESC_LEN, 
+         .bLength          = USB_DEV_DESC_LEN,
          .bDescriptorType  = USB_DESCTYPE_DEV,
      },
     .bcdUSB                = 0x0200U,
     .bDeviceClass          = USB_CLASS_CDC,
     .bDeviceSubClass       = 0x00U,
     .bDeviceProtocol       = 0x00U,
-    .bMaxPacketSize0       = USB_FS_EP0_MAX_LEN,
+    .bMaxPacketSize0       = USBD_EP0_MAX_SIZE,
     .idVendor              = USBD_VID,
     .idProduct             = USBD_PID,
     .bcdDevice             = 0x0132U,
@@ -68,13 +63,13 @@ const usb_desc_dev cdc_dev_desc =
 };
 
 /* USB device configuration descriptor */
-const usb_cdc_desc_config_set cdc_config_desc = 
+static const usb_cdc_desc_config_set cdc_config_desc =
 {
-    .config = 
+    .config =
     {
-        .header = 
+        .header =
          {
-             .bLength         = sizeof(usb_desc_config), 
+             .bLength         = sizeof(usb_desc_config),
              .bDescriptorType = USB_DESCTYPE_CONFIG,
          },
         .wTotalLength         = USB_CDC_ACM_CONFIG_DESC_SIZE,
@@ -85,12 +80,12 @@ const usb_cdc_desc_config_set cdc_config_desc =
         .bMaxPower            = 0x32U
     },
 
-    .cmd_itf = 
+    .cmd_itf =
     {
-        .header = 
+        .header =
          {
-             .bLength         = sizeof(usb_desc_itf), 
-             .bDescriptorType = USB_DESCTYPE_ITF 
+             .bLength         = sizeof(usb_desc_itf),
+             .bDescriptorType = USB_DESCTYPE_ITF
          },
         .bInterfaceNumber     = 0x00U,
         .bAlternateSetting    = 0x00U,
@@ -101,22 +96,22 @@ const usb_cdc_desc_config_set cdc_config_desc =
         .iInterface           = 0x00U
     },
 
-    .cdc_header = 
+    .cdc_header =
     {
         .header =
          {
-            .bLength         = sizeof(usb_desc_header_func), 
+            .bLength         = sizeof(usb_desc_header_func),
             .bDescriptorType = USB_DESCTYPE_CS_INTERFACE
          },
         .bDescriptorSubtype  = 0x00U,
         .bcdCDC              = 0x0110U
     },
 
-    .cdc_call_managment = 
+    .cdc_call_managment =
     {
-        .header = 
+        .header =
          {
-            .bLength         = sizeof(usb_desc_call_managment_func), 
+            .bLength         = sizeof(usb_desc_call_managment_func),
             .bDescriptorType = USB_DESCTYPE_CS_INTERFACE
          },
         .bDescriptorSubtype  = 0x01U,
@@ -124,22 +119,22 @@ const usb_cdc_desc_config_set cdc_config_desc =
         .bDataInterface      = 0x01U
     },
 
-    .cdc_acm = 
+    .cdc_acm =
     {
-        .header = 
+        .header =
          {
-            .bLength         = sizeof(usb_desc_acm_func), 
+            .bLength         = sizeof(usb_desc_acm_func),
             .bDescriptorType = USB_DESCTYPE_CS_INTERFACE
          },
         .bDescriptorSubtype  = 0x02U,
         .bmCapabilities      = 0x02U,
     },
 
-    .cdc_union = 
+    .cdc_union =
     {
-        .header = 
+        .header =
          {
-            .bLength         = sizeof(usb_desc_union_func), 
+            .bLength         = sizeof(usb_desc_union_func),
             .bDescriptorType = USB_DESCTYPE_CS_INTERFACE
          },
         .bDescriptorSubtype  = 0x06U,
@@ -147,24 +142,24 @@ const usb_cdc_desc_config_set cdc_config_desc =
         .bSlaveInterface0    = 0x01U,
     },
 
-    .cdc_cmd_endpoint = 
+    .cdc_cmd_endpoint =
     {
-        .header = 
+        .header =
          {
-            .bLength         = sizeof(usb_desc_ep), 
+            .bLength         = sizeof(usb_desc_ep),
             .bDescriptorType = USB_DESCTYPE_EP,
          },
         .bEndpointAddress    = CDC_CMD_EP,
         .bmAttributes        = USB_EP_ATTR_INT,
-        .wMaxPacketSize      = USB_CDC_CMD_PACKET_SIZE,
+        .wMaxPacketSize      = CDC_ACM_CMD_PACKET_SIZE,
         .bInterval           = 0x0AU
     },
 
-    .cdc_data_interface = 
+    .cdc_data_interface =
     {
-        .header = 
+        .header =
          {
-            .bLength         = sizeof(usb_desc_itf), 
+            .bLength         = sizeof(usb_desc_itf),
             .bDescriptorType = USB_DESCTYPE_ITF,
          },
         .bInterfaceNumber    = 0x01U,
@@ -176,73 +171,79 @@ const usb_cdc_desc_config_set cdc_config_desc =
         .iInterface          = 0x00U
     },
 
-    .cdc_out_endpoint = 
+    .cdc_out_endpoint =
     {
-        .header = 
+        .header =
          {
-             .bLength         = sizeof(usb_desc_ep), 
-             .bDescriptorType = USB_DESCTYPE_EP, 
+             .bLength         = sizeof(usb_desc_ep),
+             .bDescriptorType = USB_DESCTYPE_EP,
          },
-        .bEndpointAddress     = CDC_DATA_OUT_EP,
+        .bEndpointAddress     = CDC_OUT_EP,
         .bmAttributes         = USB_EP_ATTR_BULK,
-        .wMaxPacketSize       = USB_CDC_DATA_PACKET_SIZE,
+        .wMaxPacketSize       = CDC_ACM_DATA_PACKET_SIZE,
         .bInterval            = 0x00U
     },
 
-    .cdc_in_endpoint = 
+    .cdc_in_endpoint =
     {
-        .header = 
+        .header =
          {
-             .bLength         = sizeof(usb_desc_ep), 
-             .bDescriptorType = USB_DESCTYPE_EP 
+             .bLength         = sizeof(usb_desc_ep),
+             .bDescriptorType = USB_DESCTYPE_EP
          },
-        .bEndpointAddress     = CDC_DATA_IN_EP,
+        .bEndpointAddress     = CDC_IN_EP,
         .bmAttributes         = USB_EP_ATTR_BULK,
-        .wMaxPacketSize       = USB_CDC_DATA_PACKET_SIZE,
+        .wMaxPacketSize       = CDC_ACM_DATA_PACKET_SIZE,
         .bInterval            = 0x00U
     }
 };
 
-/* USB language ID Descriptor */
-static const usb_desc_LANGID usbd_language_id_desc = 
+/* USB language ID descriptor */
+static const usb_desc_LANGID usbd_language_id_desc =
 {
-    .header = 
+    .header =
      {
-         .bLength         = sizeof(usb_desc_LANGID), 
+         .bLength         = sizeof(usb_desc_LANGID),
          .bDescriptorType = USB_DESCTYPE_STR,
      },
     .wLANGID              = ENG_LANGID
 };
 
-/* USB manufacture string */
-static const usb_desc_str manufacturer_string = 
+/* USB manufacturer string */
+static const usb_desc_str manufacturer_string =
 {
-    .header = 
+    .header =
      {
-         .bLength         = USB_STRING_LEN(4),
+         .bLength         = USB_STRING_LEN(4U),
          .bDescriptorType = USB_DESCTYPE_STR,
      },
     .unicode_string = {'T', 'C', '2', '2'}
 };
 
 /* USB product string */
-static const usb_desc_str product_string = 
+static const usb_desc_str product_string =
 {
-    .header = 
+    .header =
      {
-         .bLength         = USB_STRING_LEN(9),
+         .bLength         = USB_STRING_LEN(9U),
          .bDescriptorType = USB_DESCTYPE_STR,
      },
     .unicode_string = {'U', 'S', 'B', ' ', 'D', 'e', 'b', 'u', 'g'}
 };
 
-/* USBD serial string.  Deliberately zero-initialised: the image load segment
- * ends at the background asset, so no initialised non-const global may exist.
- * serial_string_get() fills the header and the 96-bit UID at usbd_init time. */
-static usb_desc_str serial_string;
+/* USBD serial string: 12 hex characters derived from the 96-bit UID.
+ * Runtime-filled, so it must stay writable (.bss, not .rodata). The vendor
+ * usb_desc_str reserves 64 UTF-16 characters (130 bytes); the TC22 serial is
+ * exactly 12 characters, so this trimmed descriptor saves 104 bytes of SRAM. */
+typedef struct {
+    usb_desc_header header;
+    uint16_t unicode_string[12];
+} tc22_serial_desc;
+
+static tc22_serial_desc serial_string;
 
 /* USB string descriptor set */
-void *const usbd_cdc_strings[] = 
+static uint8_t *const usbd_cdc_strings[] =
 {
     [STR_IDX_LANGID]  = (uint8_t *)&usbd_language_id_desc,
     [STR_IDX_MFC]     = (uint8_t *)&manufacturer_string,
@@ -250,45 +251,55 @@ void *const usbd_cdc_strings[] =
     [STR_IDX_SERIAL]  = (uint8_t *)&serial_string
 };
 
-/* Descriptors are fully const and live in .rodata; the class table is filled
- * at runtime so the firmware keeps a zero-sized .data section. */
-const usb_desc cdc_desc =
-{
+const usb_desc cdc_desc = {
     .dev_desc    = (uint8_t *)&cdc_dev_desc,
     .config_desc = (uint8_t *)&cdc_config_desc,
-    .bos_desc    = NULL,
-    .strings     = usbd_cdc_strings
+    .strings     = (uint8_t **)usbd_cdc_strings
 };
-usb_class_core cdc_class;
 
 /* local function prototypes ('static') */
-static uint8_t cdc_acm_init   (usb_dev *udev, uint8_t config_index);
-static uint8_t cdc_acm_deinit (usb_dev *udev, uint8_t config_index);
-static uint8_t cdc_acm_req    (usb_dev *udev, usb_req *req);
-static uint8_t cdc_ctlx_out   (usb_dev *udev);
-static uint8_t cdc_acm_in     (usb_dev *udev, uint8_t ep_num);
-static uint8_t cdc_acm_out    (usb_dev *udev, uint8_t ep_num);
+static uint8_t cdc_acm_init         (usb_dev *udev, uint8_t config_index);
+static uint8_t cdc_acm_deinit       (usb_dev *udev, uint8_t config_index);
+static uint8_t cdc_acm_req_handler  (usb_dev *udev, usb_req *req);
+static uint8_t cdc_acm_ctlx_out     (usb_dev *udev);
+static void cdc_acm_data_in         (usb_dev *udev, uint8_t ep_num);
+static void cdc_acm_data_out        (usb_dev *udev, uint8_t ep_num);
 
-/* CDC handler lives in the linker's 120-byte gap so total static RAM fits. */
-static usb_cdc_handler cdc_handler __attribute__((section(".usb_bss")));
+usb_class cdc_class;
+
+/* TC22: the class table is filled at runtime so it stays in .bss and the
+ * image keeps a zero-sized .data section. Called from usb_debug_init(). */
+void cdc_acm_desc_init(void)
+{
+    serial_string.header.bLength = USB_STRING_LEN(12U);
+    serial_string.header.bDescriptorType = USB_DESCTYPE_STR;
+
+    cdc_class.req_cmd = NO_CMD;
+    cdc_class.req_altset = 0U;
+
+    cdc_class.init = cdc_acm_init;
+    cdc_class.deinit = cdc_acm_deinit;
+    cdc_class.req_process = cdc_acm_req_handler;
+    cdc_class.ctlx_in = NULL;
+    cdc_class.ctlx_out = cdc_acm_ctlx_out;
+    cdc_class.data_in = cdc_acm_data_in;
+    cdc_class.data_out = cdc_acm_data_out;
+}
 
 /*!
-    \brief      check CDC ACM is ready for data transfer
+    \brief      receive CDC ACM data
     \param[in]  udev: pointer to USB device instance
     \param[out] none
-    \retval     0 if CDC is ready, 5 else
+    \retval     USB device operation status
 */
-uint8_t cdc_acm_check_ready(usb_dev *udev)
+void cdc_acm_data_receive(usb_dev *udev)
 {
-    if (udev->dev.class_data[CDC_COM_INTERFACE] != NULL) {
-        usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
 
-        if ((1U == cdc->packet_receive) && (1U == cdc->packet_sent)) {
-            return 0U;
-        }
-    }
+    cdc->packet_receive = 0U;
+    cdc->pre_packet_send = 0U;
 
-    return 1U;
+    usbd_ep_recev(udev, CDC_OUT_EP, (uint8_t*)(cdc->data), USB_CDC_RX_LEN);
 }
 
 /*!
@@ -299,31 +310,33 @@ uint8_t cdc_acm_check_ready(usb_dev *udev)
 */
 void cdc_acm_data_send (usb_dev *udev)
 {
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
+    uint32_t data_len = cdc->receive_length;
 
-    if (0U != cdc->receive_length) {
+    if ((0U != data_len) && (1U == cdc->packet_sent)) {
         cdc->packet_sent = 0U;
-
-        usbd_ep_send (udev, CDC_DATA_IN_EP, (uint8_t*)(cdc->data), cdc->receive_length);
-
+        usbd_ep_send(udev, CDC_IN_EP, (uint8_t*)(cdc->data), (uint16_t)data_len);
         cdc->receive_length = 0U;
     }
 }
 
 /*!
-    \brief      receive CDC ACM data
+    \brief      check cdc acm is ready for data transfer
     \param[in]  udev: pointer to USB device instance
     \param[out] none
-    \retval     USB device operation status
+    \retval     0 if CDC is ready, 5 otherwise
 */
-void cdc_acm_data_receive (usb_dev *udev)
+uint8_t cdc_acm_check_ready(usb_dev *udev)
 {
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
+    if (udev->class_data[CDC_COM_INTERFACE] != NULL) {
+        usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
 
-    cdc->packet_receive = 0U;
-    cdc->packet_sent = 0U;
+        if ((1U == cdc->packet_receive) && (1U == cdc->pre_packet_send)) {
+            return 0U;
+        }
+    }
 
-    usbd_ep_recev(udev, CDC_DATA_OUT_EP, (uint8_t*)(cdc->data), USB_CDC_DATA_PACKET_SIZE);
+    return 5U;
 }
 
 /*!
@@ -335,36 +348,40 @@ void cdc_acm_data_receive (usb_dev *udev)
 */
 static uint8_t cdc_acm_init (usb_dev *udev, uint8_t config_index)
 {
+    static usb_cdc_handler cdc_handler;
+
     (void)config_index;
 
-    /* initialize the data TX endpoint */
-    usbd_ep_setup (udev, &(cdc_config_desc.cdc_in_endpoint));
+    /* initialize the data endpoints */
+    usbd_ep_init(udev, EP_BUF_SNG, BULK_TX_ADDR, &(cdc_config_desc.cdc_in_endpoint));
+    usbd_ep_init(udev, EP_BUF_SNG, BULK_RX_ADDR, &(cdc_config_desc.cdc_out_endpoint));
 
-    /* initialize the data RX endpoint */
-    usbd_ep_setup (udev, &(cdc_config_desc.cdc_out_endpoint));
+    /* initialize the command endpoint */
+    usbd_ep_init(udev, EP_BUF_SNG, INT_TX_ADDR, &(cdc_config_desc.cdc_cmd_endpoint));
 
-    /* initialize the command TX endpoint */
-    usbd_ep_setup (udev, &(cdc_config_desc.cdc_cmd_endpoint));
+    udev->ep_transc[EP_ID(CDC_IN_EP)][TRANSC_IN] = cdc_class.data_in;
+    udev->ep_transc[CDC_OUT_EP][TRANSC_OUT] = cdc_class.data_out;
 
-    /* initialize CDC handler structure */
-    cdc_handler.packet_receive = 1U;
+    /* initialize cdc handler structure */
+    cdc_handler.packet_receive = 0U;
     cdc_handler.packet_sent = 1U;
+    cdc_handler.pre_packet_send = 1U; 
     cdc_handler.receive_length = 0U;
 
     cdc_handler.line_coding = (acm_line){
-        .dwDTERate   = 115200,
-        .bCharFormat = 0,
-        .bParityType = 0,
-        .bDataBits   = 0x08
+        .dwDTERate   = 115200U,
+        .bCharFormat = 0U,
+        .bParityType = 0U,
+        .bDataBits   = 0x08U
     };
 
-    udev->dev.class_data[CDC_COM_INTERFACE] = (void *)&cdc_handler;
+    udev->class_data[CDC_COM_INTERFACE] = (void *)&cdc_handler;
 
     return USBD_OK;
 }
 
 /*!
-    \brief      deinitialize the CDC ACM device
+    \brief      de-initialize the CDC ACM device
     \param[in]  udev: pointer to USB device instance
     \param[in]  config_index: configuration index
     \param[out] none
@@ -374,14 +391,71 @@ static uint8_t cdc_acm_deinit (usb_dev *udev, uint8_t config_index)
 {
     (void)config_index;
 
-    /* deinitialize the data TX/RX endpoint */
-    usbd_ep_clear (udev, CDC_DATA_IN_EP);
-    usbd_ep_clear (udev, CDC_DATA_OUT_EP);
+    /* deinitialize the data endpoints */
+    usbd_ep_deinit(udev, CDC_IN_EP);
+    usbd_ep_deinit(udev, CDC_OUT_EP);
 
-    /* deinitialize the command TX endpoint */
-    usbd_ep_clear (udev, CDC_CMD_EP);
+    /* deinitialize the command endpoint */
+    usbd_ep_deinit(udev, CDC_CMD_EP);
 
     return USBD_OK;
+}
+
+/*!
+    \brief      command data received on control endpoint
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     USB device operation status
+*/
+static uint8_t cdc_acm_ctlx_out (usb_dev *udev)
+{
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
+
+    if (NO_CMD != udev->class_core->req_cmd) {
+        cdc->packet_receive = 1U;
+        cdc->pre_packet_send = 1U;
+
+        udev->class_core->req_cmd = NO_CMD;
+    }
+
+    return USBD_OK;
+}
+
+
+/*!
+    \brief      handle CDC ACM data in transaction
+    \param[in]  udev: pointer to USB device instance
+    \param[in]  ep_num: endpoint number
+    \param[out] none
+    \retval     USB device operation status
+*/
+static void cdc_acm_data_in (usb_dev *udev, uint8_t ep_num)
+{
+    usb_transc *transc = &udev->transc_in[ep_num];
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
+
+    if (transc->xfer_count == transc->max_len) {
+        usbd_ep_send(udev, EP_ID(ep_num), NULL, 0U);
+    } else {
+        cdc->packet_sent = 1U;
+        cdc->pre_packet_send = 1U;
+    }
+}
+
+/*!
+    \brief      handle CDC ACM data out transaction
+    \param[in]  udev: pointer to USB device instance
+    \param[in]  ep_num: endpoint number
+    \param[out] none
+    \retval     USB device operation status
+*/
+static void cdc_acm_data_out (usb_dev *udev, uint8_t ep_num)
+{
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
+
+    cdc->packet_receive = 1U;
+
+    cdc->receive_length = udev->transc_out[ep_num].xfer_count;
 }
 
 /*!
@@ -391,148 +465,62 @@ static uint8_t cdc_acm_deinit (usb_dev *udev, uint8_t config_index)
     \param[out] none
     \retval     USB device operation status
 */
-static uint8_t cdc_acm_req (usb_dev *udev, usb_req *req)
+static uint8_t cdc_acm_req_handler (usb_dev *udev, usb_req *req)
 {
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
+    uint8_t status = REQ_NOTSUPP, noti_buf[10] = {0U};
+    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->class_data[CDC_COM_INTERFACE];
 
-    usb_transc *transc = NULL;
+    acm_notification *notif = (void *)noti_buf;
 
     switch (req->bRequest) {
     case SEND_ENCAPSULATED_COMMAND:
-        /* no operation for this driver */
         break;
 
     case GET_ENCAPSULATED_RESPONSE:
-        /* no operation for this driver */
         break;
 
     case SET_COMM_FEATURE:
-        /* no operation for this driver */
         break;
 
     case GET_COMM_FEATURE:
-        /* no operation for this driver */
         break;
 
     case CLEAR_COMM_FEATURE:
-        /* no operation for this driver */
         break;
 
     case SET_LINE_CODING:
-        transc = &udev->dev.transc_out[0];
-
         /* set the value of the current command to be processed */
-        udev->dev.class_core->alter_set = req->bRequest;
+        udev->class_core->req_cmd = req->bRequest;
 
-        /* enable EP0 prepare to receive command data packet */
-        transc->remain_len = req->wLength;
-        transc->xfer_buf = cdc->cmd;
+        usb_transc_config(&udev->transc_out[0U], (uint8_t *)&cdc->line_coding, req->wLength, 0U);
+
+        status = REQ_SUPP;
         break;
 
     case GET_LINE_CODING:
-        transc = &udev->dev.transc_in[0];
+        usb_transc_config(&udev->transc_in[0U], (uint8_t *)&cdc->line_coding, 7U, 0U);
 
-        cdc->cmd[0] = (uint8_t)(cdc->line_coding.dwDTERate);
-        cdc->cmd[1] = (uint8_t)(cdc->line_coding.dwDTERate >> 8);
-        cdc->cmd[2] = (uint8_t)(cdc->line_coding.dwDTERate >> 16);
-        cdc->cmd[3] = (uint8_t)(cdc->line_coding.dwDTERate >> 24);
-        cdc->cmd[4] = cdc->line_coding.bCharFormat;
-        cdc->cmd[5] = cdc->line_coding.bParityType;
-        cdc->cmd[6] = cdc->line_coding.bDataBits;
-
-        transc->xfer_buf = cdc->cmd;
-        transc->remain_len = 7U;
+        status = REQ_SUPP;
         break;
 
     case SET_CONTROL_LINE_STATE:
-        /* no operation for this driver */
+        notif->bmRequestType = 0xA1U;
+        notif->bNotification = USB_CDC_NOTIFY_SERIAL_STATE;
+        notif->wIndex = 0U;
+        notif->wValue = 0U;
+        notif->wLength = 2U;
+        noti_buf[8] = (uint8_t)req->wValue & 3U;
+        noti_buf[9] = 0U;
+
+        status = REQ_SUPP;
         break;
 
     case SEND_BREAK:
-        /* no operation for this driver */
         break;
 
     default:
         break;
     }
 
-    return USBD_OK;
-}
-
-static uint8_t cdc_ctlx_out (usb_dev *udev)
-{
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
-
-    if (udev->dev.class_core->alter_set != NO_CMD) {
-        /* process the command data */
-        cdc->line_coding.dwDTERate = (uint32_t)((uint32_t)cdc->cmd[0] | 
-                                               ((uint32_t)cdc->cmd[1] << 8U) | 
-                                               ((uint32_t)cdc->cmd[2] << 16U) | 
-                                               ((uint32_t)cdc->cmd[3] << 24U));
-
-        cdc->line_coding.bCharFormat = cdc->cmd[4];
-        cdc->line_coding.bParityType = cdc->cmd[5];
-        cdc->line_coding.bDataBits = cdc->cmd[6];
-
-        udev->dev.class_core->alter_set = NO_CMD;
-    }
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      handle CDC ACM data
-    \param[in]  udev: pointer to USB device instance
-    \param[in]  ep_num: endpoint identifier
-    \param[out] none
-    \retval     USB device operation status
-*/
-static uint8_t cdc_acm_in (usb_dev *udev, uint8_t ep_num)
-{
-    usb_transc *transc = &udev->dev.transc_in[EP_ID(ep_num)];
-
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
-
-    if ((0U == transc->xfer_len % transc->max_len) && (0U != transc->xfer_len)) {
-        usbd_ep_send (udev, ep_num, NULL, 0U);
-    } else {
-        cdc->packet_sent = 1U;
-    }
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      handle CDC ACM data
-    \param[in]  udev: pointer to USB device instance
-    \param[in]  ep_num: endpoint identifier
-    \param[out] none
-    \retval     USB device operation status
-*/
-static uint8_t cdc_acm_out (usb_dev *udev, uint8_t ep_num)
-{
-    usb_cdc_handler *cdc = (usb_cdc_handler *)udev->dev.class_data[CDC_COM_INTERFACE];
-
-    cdc->packet_receive = 1U;
-    cdc->receive_length = ((usb_core_driver *)udev)->dev.transc_out[ep_num].xfer_count;
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      populate the descriptor and class tables in .bss
-    \param[in]  none
-    \param[out] none
-    \retval     none
-*/
-void cdc_acm_desc_init (void)
-{
-    cdc_class.command   = NO_CMD;
-    cdc_class.alter_set = 0U;
-    cdc_class.init      = cdc_acm_init;
-    cdc_class.deinit    = cdc_acm_deinit;
-    cdc_class.req_proc  = cdc_acm_req;
-    cdc_class.ctlx_out  = cdc_ctlx_out;
-    cdc_class.data_in   = cdc_acm_in;
-    cdc_class.data_out  = cdc_acm_out;
+    return status;
 }

@@ -1,28 +1,28 @@
 /**
  * @file usb_debug.c
- * @brief Polled USBFS CDC ACM transport for the TC22 debug port.
+ * @brief Interrupt-driven USBD CDC ACM transport for the TC22 debug port.
  *
- * Phase 1 scope (docs/V132_USB_DEBUG_PLAN.md):
- *   - GD32F10x USBFS (DWC2) device core, CDC ACM, VID:PID 1209:0001.
- *   - USBFS clock = PLL / 2.5 = 48 MHz at the stock 120 MHz system clock.
- *   - No NVIC enable for USBFS IRQ 67 (the app vector table ends at 75):
- *     usbd_isr() is called from usb_debug_poll() every 1 ms instead.
- *   - Banner on configuration plus a byte echo for host bring-up.
- *   - TX ring in the 120-byte unused SRAM gap at 0x20003B08.
+ * Hardware (verified):
+ *   - GD32F303RET6 is a GD32F30x HD part. Its device USB is the classic
+ *     USBD controller at 0x40005C00 (PMA 0x40006000), IRQ 20 / vector 36.
+ *     The GD32F30x_CL-only USBFS core at 0x50000000 / IRQ 67 is not used.
+ *   - USB kernel clock = PLL / 2.5 = 48 MHz at the stock 120 MHz system clock
+ *     (RCU_CFG0.USBFSPSC bits 22:23 = 2).
+ *   - USBD clock enable and reset are RCU_APB1EN.USBEN bit 23 and
+ *     RCU_APB1RST.USBRST bit 23.
  *
- * The vendor stack state is trimmed in src/usb/gd32; see src/usb/README.md.
- *
- * Direct register access is used instead of the GD32 SPL: RCU_CFG0 USBFSPSC
- * (bits 22:23) = 2 (PLL/2.5), RCU_AHBEN.USBFSEN (bit 12), RCU_AHBRST.USBFSRST
- * (bit 12), and GPIOA CRH pins 11/12 as 50 MHz alternate-function push-pull.
+ * Stack: GD32F30x USBD library V2.1.2 + CDC ACM class, vendored in
+ * src/usb/gd32. The control path (enumeration, SETUP/IN/OUT on EP0) runs in
+ * USB_LP_CAN1_RX0_IRQHandler; usb_debug_poll() only moves CDC bulk data
+ * between the 40-byte TX ring and the class buffers. The banner and the byte
+ * echo are unchanged from the v1.32 Phase 1 API.
  */
 
 #include "usb_debug.h"
 
 #include "usb_conf.h"
-#include "drv_usb_hw.h"
 #include "usbd_core.h"
-#include "drv_usbd_int.h"
+#include "usbd_lld_int.h"
 #include "cdc_acm_core.h"
 
 /* ------------------------------------------------------------------------- */
@@ -30,39 +30,44 @@
 /* ------------------------------------------------------------------------- */
 
 #define RCU_CFG0            (*(volatile uint32_t *)0x40021004U)
-#define RCU_AHBEN           (*(volatile uint32_t *)0x40021014U)
-#define RCU_AHBRST          (*(volatile uint32_t *)0x40021028U)
+#define RCU_APB1RST         (*(volatile uint32_t *)0x40021010U)
 #define RCU_APB2EN          (*(volatile uint32_t *)0x40021018U)
+#define RCU_APB1EN          (*(volatile uint32_t *)0x4002101CU)
 #define GPIOA_CRH           (*(volatile uint32_t *)0x40010804U)
+#define GPIOA_BRR           (*(volatile uint32_t *)0x40010814U)
 
 #define RCU_CFG0_USBFSPSC_MASK  (3U << 22)
 #define RCU_CFG0_USBFSPSC_DIV25 (2U << 22)   /* PLL / 2.5 = 48 MHz */
-#define RCU_AHBEN_USBFSEN       (1U << 12)
-#define RCU_AHBRST_USBFSRST     (1U << 12)
+#define RCU_APB1EN_USBEN        (1U << 23)   /* USBD clock enable */
+#define RCU_APB1RST_USBRST      (1U << 23)   /* USBD reset */
 #define RCU_APB2EN_GPIOAEN      (1U << 2)
 
+/* PA11/PA12 are USBDM/USBDP. The F30x USBD example does not configure them
+ * (the transceiver drives the pads); explicit input-floating matches the
+ * reset state and avoids contention. CRH nibble 0x4 = input floating. */
 #define GPIOA_CRH_PA11_PA12_MASK (0xFFU << 12)
-#define GPIOA_CRH_AF_PP_50MHZ    (0xBBU << 12) /* CNF=10 AF-PP, MODE=11 50 MHz */
+#define GPIOA_CRH_IN_FLOATING    (0x44U << 12)  /* CNF=01, MODE=00 */
+#define GPIOA_CRH_OUT_PP_2MHZ    (0x22U << 12)  /* CNF=00, MODE=10 */
 
-/* NVIC set/clear-enable and clear-pending registers.  USBFS IRQ 67 (vector 83)
- * is outside the app's 76-entry vector table, and USBFS wakeup IRQ 42 is a
- * Default_Handler spin.  The bootloader can leave either enabled when it jumps
- * into the app without a full reset; the first USB event would then vector
- * into asset data or spin, and the HardFault handler would reset the MCU back
- * into the bootloader.  Disable and clear both before touching USBFS. */
-#define NVIC_ICER1  (*(volatile uint32_t *)0xE000E184U)
-#define NVIC_ICER2  (*(volatile uint32_t *)0xE000E188U)
-#define NVIC_ICPR1  (*(volatile uint32_t *)0xE000E284U)
-#define NVIC_ICPR2  (*(volatile uint32_t *)0xE000E288U)
-#define USBFS_WKUP_IRQ_BIT  (1U << (42U - 32U))
-#define USBFS_IRQ_BIT       (1U << (67U - 64U))
+/* NVIC: IRQ 19 = USB_HP_CAN1_TX, IRQ 20 = USB_LP_CAN1_RX0 (vector 36).
+ * The bootloader uses IRQ 20; disable and clear both lines before init so a
+ * stale pending bit cannot vector into the app before usbd_init(). */
+#define NVIC_ICER0  (*(volatile uint32_t *)0xE000E180U)
+#define NVIC_ICPR0  (*(volatile uint32_t *)0xE000E280U)
+#define NVIC_ISER0  (*(volatile uint32_t *)0xE000E100U)
+#define NVIC_IPR20  (*(volatile uint8_t  *)0xE000E414U)
+#define USB_HP_IRQ_BIT  (1U << 19)
+#define USBD_IRQ_BIT    (1U << 20)
+
+/* Priority below heater (IRQ 25/27) and ADC/DMA (IRQ 47), which use 0. */
+#define USBD_IRQ_PRIORITY   0xF0U
 
 /* ------------------------------------------------------------------------- */
 /* Static state                                                              */
 /* ------------------------------------------------------------------------- */
 
-/* USB device core state: ~300 bytes, placed in the normal .bss. */
-static usb_core_driver g_cdc_acm;
+/* USBD device core state. Zero-initialised in .bss. */
+static usb_dev g_usbd;
 
 /* Zero-initialised by the stock startup code, so safe before usb_debug_init. */
 static uint8_t g_usb_initialized;
@@ -76,6 +81,9 @@ typedef struct {
     uint16_t tx_head;
     uint16_t tx_tail;
     uint16_t tx_inflight;   /* bytes inside tx_ring reserved by an IN transfer */
+    volatile uint8_t  in_complete;
+    volatile uint8_t  out_complete;
+    volatile uint16_t out_len;
     uint8_t  configured;
     uint8_t  out_armed;
     uint8_t  ready;
@@ -95,14 +103,37 @@ extern uint8_t _usb_bss_end[];
 extern void vTaskDelay(uint32_t ticks);
 
 /* ------------------------------------------------------------------------- */
-/* USB hardware glue (declared by drv_usb_hw.h)                              */
+/* Interrupt callbacks (run in USB IRQ context)                              */
 /* ------------------------------------------------------------------------- */
 
+/* The CDC class only records flags here. The actual PMA copy and ring
+ * movement happen in usb_debug_poll(), so the ISR stays short. */
+static void usb_debug_data_in(usb_dev *udev, uint8_t ep_num)
+{
+    (void)udev;
+    (void)ep_num;
+
+    g_usb.in_complete = 1U;
+}
+
+static void usb_debug_data_out(usb_dev *udev, uint8_t ep_num)
+{
+    g_usb.out_len = udev->transc_out[ep_num].xfer_count;
+    g_usb.out_complete = 1U;
+}
+
+/* ------------------------------------------------------------------------- */
+/* USB hardware glue                                                         */
+/* ------------------------------------------------------------------------- */
+
+void usb_rcu_config(void);
+void usb_udelay(const uint32_t usec);
+void usb_mdelay(const uint32_t msec);
+
 /**
- * @brief Configure the USBFS kernel clock and reset.
+ * @brief Configure the USBD kernel clock, enable and reset the controller.
  *
  * The system PLL runs at 120 MHz, so USBFSPSC must be 2 (PLL/2.5 = 48 MHz).
- * The GD32 example only implements 48/72/96 MHz system clocks.
  */
 void usb_rcu_config(void)
 {
@@ -112,22 +143,22 @@ void usb_rcu_config(void)
     cfg |= RCU_CFG0_USBFSPSC_DIV25;
     RCU_CFG0 = cfg;
 
-    RCU_AHBEN |= RCU_AHBEN_USBFSEN;
-    (void)RCU_AHBEN;
+    RCU_APB1EN |= RCU_APB1EN_USBEN;
+    (void)RCU_APB1EN;
 
-    /* Reset the USBFS controller, then release it. */
+    /* Reset the USBD controller, then release it. */
     usb_udelay(10U);
-    RCU_AHBRST |= RCU_AHBRST_USBFSRST;
-    (void)RCU_AHBRST;
+    RCU_APB1RST |= RCU_APB1RST_USBRST;
+    (void)RCU_APB1RST;
     usb_udelay(10U);
-    RCU_AHBRST &= ~RCU_AHBRST_USBFSRST;
-    (void)RCU_AHBRST;
+    RCU_APB1RST &= ~RCU_APB1RST_USBRST;
+    (void)RCU_APB1RST;
     usb_udelay(10U);
 }
 
 /**
  * @brief Microsecond busy-wait used only inside the USB init/reset sequence.
- *        used for <= 20 us total; 30 loop iterations per microsecond at
+ *        Used for <= 30 us total; 30 loop iterations per microsecond at
  *        120 MHz is a conservative over-estimate.
  */
 void usb_udelay(const uint32_t usec)
@@ -153,8 +184,48 @@ void usb_mdelay(const uint32_t msec)
 }
 
 /**
- * @brief Configure PA11/PA12 as USB D-/D+ alternate-function push-pull.
- *        No other GPIOA pin is touched (SWD PA13/14 stay intact).
+ * @brief Force a host-visible USB disconnect, then release D+.
+ *
+ * The TC22 board's 1.5k D+ pull-up is hardwired (the USB-disabled diagnostic
+ * image still showed a full-speed attach). If USB was already connected while
+ * the bootloader ran, the host may never see a new connect when the app takes
+ * over. Driving D+/D- low for 20 ms creates a real disconnect; releasing the
+ * pins lets the host re-enumerate the app. The delay yields to the scheduler.
+ */
+static void usb_soft_disconnect(void)
+{
+    uint32_t crh;
+    uint32_t primask;
+
+    RCU_APB2EN |= RCU_APB2EN_GPIOAEN;
+    (void)RCU_APB2EN;
+
+    __asm volatile ("mrs %0, primask" : "=r" (primask));
+    __asm volatile ("cpsid i" ::: "memory");
+    crh = GPIOA_CRH;
+    crh &= ~GPIOA_CRH_PA11_PA12_MASK;
+    crh |= GPIOA_CRH_OUT_PP_2MHZ;
+    GPIOA_CRH = crh;
+    GPIOA_BRR = (1U << 11) | (1U << 12);   /* drive both lines low */
+    __asm volatile ("msr primask, %0" :: "r" (primask) : "memory");
+
+    usb_mdelay(20U);
+
+    __asm volatile ("mrs %0, primask" : "=r" (primask));
+    __asm volatile ("cpsid i" ::: "memory");
+    crh = GPIOA_CRH;
+    crh &= ~GPIOA_CRH_PA11_PA12_MASK;
+    crh |= GPIOA_CRH_IN_FLOATING;
+    GPIOA_CRH = crh;
+    __asm volatile ("msr primask, %0" :: "r" (primask) : "memory");
+
+    __asm volatile ("dsb sy");
+    usb_mdelay(5U);
+}
+
+/**
+ * @brief Configure PA11/PA12 as USBD D-/D+ (input floating, USB transceiver
+ *        drives the pads). No other GPIOA pin is touched.
  */
 static void usb_gpio_config(void)
 {
@@ -170,12 +241,29 @@ static void usb_gpio_config(void)
     __asm volatile ("cpsid i" ::: "memory");
     crh = GPIOA_CRH;
     crh &= ~GPIOA_CRH_PA11_PA12_MASK;
-    crh |= GPIOA_CRH_AF_PP_50MHZ;
+    crh |= GPIOA_CRH_IN_FLOATING;
     GPIOA_CRH = crh;
     __asm volatile ("msr primask, %0" :: "r" (primask) : "memory");
 
     __asm volatile ("dsb sy");
     usb_udelay(10U);
+}
+
+/* Short task-level critical sections around usbd_ep_send()/usbd_ep_recev():
+ * the USB ISR must not observe a half-updated transaction descriptor. */
+static uint32_t usb_irq_save(void)
+{
+    uint32_t primask;
+
+    __asm volatile ("mrs %0, primask" : "=r" (primask));
+    __asm volatile ("cpsid i" ::: "memory");
+
+    return primask;
+}
+
+static void usb_irq_restore(uint32_t primask)
+{
+    __asm volatile ("msr primask, %0" :: "r" (primask) : "memory");
 }
 
 /* ------------------------------------------------------------------------- */
@@ -190,12 +278,13 @@ void usb_debug_init(void)
         return;
     }
 
-    NVIC_ICER1 = USBFS_WKUP_IRQ_BIT;
-    NVIC_ICER2 = USBFS_IRQ_BIT;
-    NVIC_ICPR1 = USBFS_WKUP_IRQ_BIT;
-    NVIC_ICPR2 = USBFS_IRQ_BIT;
+    /* Clear the bootloader's inherited USB HP/LP lines before touching USBD. */
+    NVIC_ICER0 = USB_HP_IRQ_BIT | USBD_IRQ_BIT;
+    NVIC_ICPR0 = USB_HP_IRQ_BIT | USBD_IRQ_BIT;
     __asm volatile ("dsb sy" ::: "memory");
     __asm volatile ("isb sy" ::: "memory");
+
+    usb_soft_disconnect();
 
     usb_rcu_config();
     usb_gpio_config();
@@ -207,12 +296,29 @@ void usb_debug_init(void)
 
     cdc_acm_desc_init();
 
-    /* usbd_init() enables the USBFS core's global interrupt but the USBFS IRQ
-     * line stays disabled in the NVIC; polling drives usbd_isr(). */
-    usbd_init(&g_cdc_acm, USB_CORE_ENUM_FS, &cdc_desc, &cdc_class);
+    usbd_init(&g_usbd, &cdc_desc, &cdc_class);
+    usbd_connect(&g_usbd);
+
+    /* Lowest priority, below the heater and ADC IRQs. */
+    NVIC_IPR20 = USBD_IRQ_PRIORITY;
+    NVIC_ICPR0 = USBD_IRQ_BIT;
+    NVIC_ISER0 = USBD_IRQ_BIT;
+    __asm volatile ("dsb sy" ::: "memory");
+    __asm volatile ("isb sy" ::: "memory");
 
     g_usb.ready = 1U;
     g_usb_initialized = 1U;
+}
+
+/**
+ * @brief USBD low-priority interrupt (IRQ 20, vector 36).
+ *
+ * STM32F103 heritage name; the GD32F30x name is USBD_LP_CAN0_RX0_IRQHandler.
+ * NVIC only enables this line after usbd_init() has installed g_usbd.
+ */
+void USB_LP_CAN1_RX0_IRQHandler(void)
+{
+    usbd_isr();
 }
 
 void usb_debug_write(const char *text)
@@ -262,13 +368,13 @@ void usb_debug_poll(void)
         return;
     }
 
-    usbd_isr(&g_cdc_acm);
-
-    cdc = (usb_cdc_handler *)g_cdc_acm.dev.class_data[CDC_COM_INTERFACE];
-    if ((g_cdc_acm.dev.cur_status != (uint8_t)USBD_CONFIGURED) || (cdc == NULL)) {
+    cdc = (usb_cdc_handler *)g_usbd.class_data[CDC_COM_INTERFACE];
+    if ((g_usbd.cur_status != (uint8_t)USBD_CONFIGURED) || (cdc == NULL)) {
         g_usb.configured = 0U;
         g_usb.out_armed = 0U;
         g_usb.tx_inflight = 0U;
+        g_usb.in_complete = 0U;
+        g_usb.out_complete = 0U;
         return;
     }
 
@@ -279,28 +385,31 @@ void usb_debug_poll(void)
         g_usb.tx_tail = 0U;
         g_usb.tx_inflight = 0U;
         g_usb.out_armed = 0U;
+        g_usb.in_complete = 0U;
+        g_usb.out_complete = 0U;
+        g_usb.out_len = 0U;
         g_usb.tx_dropped = 0U;
         g_usb.rx_dropped = 0U;
-        cdc->packet_sent = 1U;
-        cdc->packet_receive = 0U;
+
+        /* The class installed its own callbacks in cdc_acm_init(); replace
+         * the data-endpoint callbacks with the flag-only versions. */
+        g_usbd.ep_transc[EP_ID(CDC_DATA_IN_EP)][TRANSC_IN] = usb_debug_data_in;
+        g_usbd.ep_transc[EP_ID(CDC_DATA_OUT_EP)][TRANSC_OUT] = usb_debug_data_out;
 
         usb_debug_write("TC22 v1.32 USB debug\r\n");
     }
 
-    /* Retire the previous bulk IN transfer only after it (and any ZLP) is
-     * done, so the producer cannot overwrite the in-flight region. */
-    if (g_usb.tx_inflight != 0U) {
-        if (cdc->packet_sent != 0U) {
-            g_usb.tx_tail = (uint16_t)((g_usb.tx_tail + g_usb.tx_inflight) %
-                                       USB_DEBUG_TX_RING_SIZE);
-            g_usb.tx_inflight = 0U;
-        }
+    /* Retire the previous bulk IN transfer once the USB ISR reports it done. */
+    if ((g_usb.tx_inflight != 0U) && (g_usb.in_complete != 0U)) {
+        g_usb.tx_tail = (uint16_t)((g_usb.tx_tail + g_usb.tx_inflight) %
+                                   USB_DEBUG_TX_RING_SIZE);
+        g_usb.tx_inflight = 0U;
+        g_usb.in_complete = 0U;
     }
 
     /* Consume a completed bulk OUT packet. */
-    if ((g_usb.out_armed != 0U) && (cdc->packet_receive == 1U)) {
-        uint16_t received = (uint16_t)usbd_rxcount_get(&g_cdc_acm,
-                                                       EP_ID(CDC_DATA_OUT_EP));
+    if (g_usb.out_complete != 0U) {
+        uint16_t received = g_usb.out_len;
         uint16_t i;
 
         if (received > USB_CDC_DATA_PACKET_SIZE) {
@@ -310,20 +419,24 @@ void usb_debug_poll(void)
             usb_debug_echo_byte(cdc->data[i]);
         }
 
-        cdc->packet_receive = 0U;
+        g_usb.out_complete = 0U;
         g_usb.out_armed = 0U;
     }
 
     /* Re-arm the bulk OUT endpoint. */
     if (g_usb.out_armed == 0U) {
-        cdc->packet_receive = 0U;
-        (void)usbd_ep_recev(&g_cdc_acm, CDC_DATA_OUT_EP, cdc->data,
+        uint32_t primask = usb_irq_save();
+
+        g_usb.out_complete = 0U;
+        (void)usbd_ep_recev(&g_usbd, CDC_DATA_OUT_EP, cdc->data,
                             USB_CDC_DATA_PACKET_SIZE);
         g_usb.out_armed = 1U;
+
+        usb_irq_restore(primask);
     }
 
     /* Start the next bulk IN packet when the previous one has completed. */
-    if ((g_usb.tx_inflight == 0U) && (cdc->packet_sent == 1U) &&
+    if ((g_usb.tx_inflight == 0U) && (g_usb.in_complete == 0U) &&
         (g_usb.tx_head != g_usb.tx_tail)) {
         uint16_t count;
 
@@ -336,10 +449,16 @@ void usb_debug_poll(void)
             count = USB_CDC_DATA_PACKET_SIZE;
         }
 
-        (void)usbd_ep_send(&g_cdc_acm, CDC_DATA_IN_EP,
-                           &g_usb.tx_ring[g_usb.tx_tail], count);
-        cdc->packet_sent = 0U;
-        g_usb.tx_inflight = count;
+        {
+            uint32_t primask = usb_irq_save();
+
+            (void)usbd_ep_send(&g_usbd, CDC_DATA_IN_EP,
+                               &g_usb.tx_ring[g_usb.tx_tail], count);
+            g_usb.in_complete = 0U;
+            g_usb.tx_inflight = count;
+
+            usb_irq_restore(primask);
+        }
     }
 }
 

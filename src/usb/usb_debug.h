@@ -1,10 +1,11 @@
 /**
  * @file usb_debug.h
- * @brief Polled USBFS CDC ACM debug channel (TC22 v1.32 Phase 1).
+ * @brief Interrupt-driven USBD CDC ACM debug channel (TC22 v1.32).
  *
- * The USBFS interrupt is deliberately never enabled in the NVIC: the vendor
- * device stack runs from usb_debug_poll() in the 1 ms communication task.
- * No VTOR change, no vector-table change and no bootloader interaction.
+ * GD32F303RET6 classic USBD at 0x40005C00, IRQ 20 (vector 36). The control
+ * and enumeration path runs in USB_LP_CAN1_RX0_IRQHandler(); usb_debug_poll()
+ * moves bulk data from the 1 ms communication task. No VTOR change and no
+ * bootloader interaction.
  */
 
 #ifndef TC22_USB_DEBUG_H
@@ -16,11 +17,12 @@
 extern "C" {
 #endif
 
-/** One-time USBFS clock/reset/pin/device initialisation. Must be called from
+/** One-time USBD clock/reset/pin/device initialisation. Must be called from
  *  task context after Clock_Init(); it yields while the PHY settles. */
 void usb_debug_init(void);
 
-/** Service USBFS. Call exactly once per 1 ms from the communication task. */
+/** Service the CDC bulk data path. Call exactly once per 1 ms from the
+ *  communication task; enumeration itself is interrupt-driven. */
 void usb_debug_poll(void);
 
 /** Enqueue a NUL-terminated string for the CDC bulk IN endpoint.

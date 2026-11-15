@@ -19,6 +19,7 @@ extern uint32_t _ebss;
 extern int main(void);
 extern void TIM0_UP_IRQHandler(void);
 extern void TIM0_CC_IRQHandler(void);
+extern void USB_LP_CAN1_RX0_IRQHandler(void);
 
 extern void SystemInit(void);
 extern void HardFault_Handler(void);
@@ -86,7 +87,9 @@ const isr_fn_t g_isr_vector[76] = {
     [15] = SysTick_Handler,             /* SysTick */
     [16 ... 23] = Default_Handler,
     [24] = Noop_IRQHandler,             /* IRQ 8: EXTI2 (stock bx lr) */
-    [25 ... 40] = Default_Handler,
+    [25 ... 35] = Default_Handler,
+    [36] = USB_LP_CAN1_RX0_IRQHandler,  /* IRQ 20: USBD low-priority */
+    [37 ... 40] = Default_Handler,
     [41] = TIM0_UP_IRQHandler,          /* IRQ 25: TIM0/TIM1 Update */
     [42] = Default_Handler,
     [43] = TIM0_CC_IRQHandler,          /* IRQ 27: TIM0/TIM1 Capture/Compare */

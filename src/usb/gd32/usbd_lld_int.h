@@ -1,8 +1,8 @@
 /*!
-    \file    drv_usbd_int.h
-    \brief   USB device mode interrupt header file
+    \file    usbd_lld_int.h
+    \brief   USB device low level interrupt handler
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -32,14 +32,17 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 OF SUCH DAMAGE.
 */
 
-#ifndef __DRV_USBD_INT_H
-#define __DRV_USBD_INT_H
+#ifndef __USBD_LLD_INT_H
+#define __USBD_LLD_INT_H
 
-#include "drv_usb_core.h"
-#include "drv_usb_dev.h"
+#include "usbd_core.h"
+#include "usbd_enum.h"
+#include "usbd_pwr.h"
 
 /* function declarations */
-/* USB device-mode interrupts global service routine handler */
-void usbd_isr (usb_core_driver *udev);
+/* USB device interrupt service routine */
+void usbd_isr (void);
+/* handle USB high priority successful transfer event */
+void usbd_int_hpst (usb_dev *udev);
 
-#endif /* __DRV_USBD_INT_H */
+#endif /* __USBD_LLD_INT_H */

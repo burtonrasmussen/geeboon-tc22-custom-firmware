@@ -54,18 +54,19 @@ so the reconstruction links, not as a claim of authorship. Some of the glyph
 data may originate from a third-party type foundry. They can be regenerated
 from a user-supplied image with `tools/extract_assets.py`.
 
-## Tier 5 — vendored GD32F10x USBFS library: BSD-3-Clause
+## Tier 5 — vendored GD32F30x USBD library: BSD-3-Clause
 
-`src/usb/gd32/` is the GigaDevice GD32F10x USBFS device library (V2.2.2) and
-CDC ACM class driver, taken from the CommunityGD32Cores mirror of GigaDevice's
-firmware and documentation repository (commit
-`293867ee9d8ae49f47a7c08892e126480fa8c00e`). The GigaDevice copyright headers
-are retained in every file and the BSD-3-Clause text is in
-`src/usb/gd32/LICENSE.BSD-3`. `src/usb/include/usb_conf.h` and
-`src/usb/include/usbd_conf.h` are adapted from the same library under the same
-license. Local modifications are limited to RAM trimming, descriptor values,
-the SPL-free hardware glue and the removal of unused host/low-power paths;
-they are marked with `TC22` comments and summarised in `src/usb/README.md`.
+`src/usb/gd32/` is the GigaDevice GD32F30x classic USBD device library
+(V2.1.2, usbd_lld V3.0.0) and CDC ACM class driver, taken from the
+CommunityGD32Cores mirror of GigaDevice's firmware and documentation repository
+(`GD32F30x/GD32F30x_Firmware_Library_V2.1.2/Firmware/GD32F30x_usbd_library/`).
+The GigaDevice copyright headers are retained in every file and the
+BSD-3-Clause text is in `src/usb/gd32/LICENSE.BSD-3`.
+`src/usb/include/usb_conf.h` and `src/usb/include/usbd_conf.h` are adapted from
+the same library/example under the same license. Local modifications are
+limited to RAM trimming, TC22 descriptor values, the SPL-free hardware glue
+and the removal of unused host/low-power paths; they are marked with `TC22`
+comments and summarised in `src/usb/README.md`.
 BSD-3-Clause is compatible with this repository's MIT-licensed original work.
 
 ## Reverse engineering statement

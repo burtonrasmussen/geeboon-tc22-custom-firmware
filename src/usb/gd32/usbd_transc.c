@@ -1,9 +1,8 @@
 /*!
     \file    usbd_transc.c
-    \brief   USB transaction core functions
+    \brief   USBD transaction function
 
-    \version 2020-07-17, V3.0.0, firmware for GD32F10x
-    \version 2020-12-07, V3.0.1, firmware for GD32F10x
+    \version 2020-08-01, V3.0.0, firmware for GD32F30x
 */
 
 /*
@@ -36,108 +35,47 @@ OF SUCH DAMAGE.
 #include "usbd_enum.h"
 #include "usbd_transc.h"
 
-/*!
-    \brief      USB send data in the control transaction
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     USB device operation cur_status
-*/
-usbd_status usbd_ctl_send (usb_core_driver *udev)
-{
-    usb_transc *transc = &udev->dev.transc_in[0];
-
-    (void)usbd_ep_send(udev, 0U, transc->xfer_buf, transc->remain_len);
-
-    if (transc->remain_len > transc->max_len) {
-        udev->dev.control.ctl_state = (uint8_t)USB_CTL_DATA_IN;
-    } else {
-        udev->dev.control.ctl_state = (uint8_t)USB_CTL_LAST_DATA_IN;
-    }
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      USB receive data in control transaction
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     USB device operation cur_status
-*/
-usbd_status usbd_ctl_recev (usb_core_driver *udev)
-{
-    usb_transc *transc = &udev->dev.transc_out[0];
-
-    (void)usbd_ep_recev (udev, 0U, transc->xfer_buf, transc->remain_len);
-
-    if (transc->remain_len > transc->max_len) {
-        udev->dev.control.ctl_state = (uint8_t)USB_CTL_DATA_OUT;
-    } else {
-        udev->dev.control.ctl_state = (uint8_t)USB_CTL_LAST_DATA_OUT;
-    }
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      USB send control transaction status
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     USB device operation cur_status
-*/
-usbd_status  usbd_ctl_status_send (usb_core_driver *udev)
-{
-    udev->dev.control.ctl_state = (uint8_t)USB_CTL_STATUS_IN;
-
-    (void)usbd_ep_send (udev, 0U, NULL, 0U);
-
-    usb_ctlep_startout(udev);
-
-    return USBD_OK;
-}
-
-/*!
-    \brief      USB control receive status
-    \param[in]  udev: pointer to USB device instance
-    \param[out] none
-    \retval     USB device operation cur_status
-*/
-usbd_status usbd_ctl_status_recev (usb_core_driver *udev)
-{
-    udev->dev.control.ctl_state = (uint8_t)USB_CTL_STATUS_OUT;
-
-    (void)usbd_ep_recev (udev, 0U, NULL, 0U);
-
-    usb_ctlep_startout(udev);
-
-    return USBD_OK;
-}
+/* local function prototypes ('static') */
+static inline void usb_stall_transc (usb_dev *udev);
+static inline void usb_ctl_status_in (usb_dev *udev);
+static inline void usb_ctl_data_in (usb_dev *udev);
+static inline void usb_ctl_out (usb_dev *udev);
+static inline void usb_0len_packet_send (usb_dev *udev);
 
 /*!
     \brief      USB setup stage processing
     \param[in]  udev: pointer to USB device instance
     \param[out] none
-    \retval     USB device operation cur_status
+    \retval     none
 */
-uint8_t usbd_setup_transc (usb_core_driver *udev)
+void _usb_setup_transc (usb_dev *udev, uint8_t ep_num)
 {
+    (void)ep_num;
+
     usb_reqsta reqstat = REQ_NOTSUPP;
 
-    usb_req req = udev->dev.control.req;
+    uint16_t count = udev->drv_handler->ep_read((uint8_t *)(&udev->control.req), 0U, (uint8_t)EP_BUF_SNG);
 
-    switch (req.bmRequestType & USB_REQTYPE_MASK) {
+    if (count != USB_SETUP_PACKET_LEN) {
+        usb_stall_transc(udev);
+
+        return;
+    }
+
+    switch (udev->control.req.bmRequestType & USB_REQTYPE_MASK) {
     /* standard device request */
     case USB_REQTYPE_STRD:
-        reqstat = usbd_standard_request (udev, &req);
+        reqstat = usbd_standard_request(udev, &udev->control.req);
         break;
 
     /* device class request */
     case USB_REQTYPE_CLASS:
-        reqstat = usbd_class_request (udev, &req);
+        reqstat = usbd_class_request(udev, &udev->control.req);
         break;
 
     /* vendor defined request */
     case USB_REQTYPE_VENDOR:
-        reqstat = usbd_vendor_request (udev, &req);
+        reqstat = usbd_vendor_request(udev, &udev->control.req);
         break;
 
     default:
@@ -145,20 +83,20 @@ uint8_t usbd_setup_transc (usb_core_driver *udev)
     }
 
     if (REQ_SUPP == reqstat) {
-        if (0U == req.wLength) {
-            (void)usbd_ctl_status_send (udev);
+        if (0U == udev->control.req.wLength) {
+            /* USB control transfer status in stage */
+            usb_ctl_status_in(udev);
         } else {
-            if (req.bmRequestType & 0x80U) {
-                (void)usbd_ctl_send (udev);
+            if (udev->control.req.bmRequestType & 0x80U) {
+                usb_ctl_data_in(udev);
             } else {
-                (void)usbd_ctl_recev (udev);
+                /* USB control transfer data out stage */
+                usb_ctl_out(udev);
             }
         }
     } else {
-        usbd_enum_error (udev, &req);
+        usb_stall_transc(udev);
     }
-
-    return (uint8_t)USBD_OK;
 }
 
 /*!
@@ -166,47 +104,19 @@ uint8_t usbd_setup_transc (usb_core_driver *udev)
     \param[in]  udev: pointer to USB device instance
     \param[in]  ep_num: endpoint identifier(0..7)
     \param[out] none
-    \retval     USB device operation cur_status
+    \retval     none
 */
-uint8_t usbd_out_transc (usb_core_driver *udev, uint8_t ep_num)
+void _usb_out0_transc (usb_dev *udev, uint8_t ep_num)
 {
-    if (0U == ep_num) {
-        usb_transc *transc = &udev->dev.transc_out[0];
-
-        switch (udev->dev.control.ctl_state) {
-        case USB_CTL_DATA_OUT:
-            /* update transfer length */
-            transc->remain_len -= transc->max_len;
-
-            if ((uint8_t)USB_USE_DMA == udev->bp.transfer_mode) {
-                transc->xfer_buf += transc->max_len;
-            }
-
-            (void)usbd_ctl_recev (udev);
-            break;
-
-        case USB_CTL_LAST_DATA_OUT:
-            if (udev->dev.cur_status == (uint8_t)USBD_CONFIGURED) {
-                if (udev->dev.class_core->ctlx_out != NULL) {
-                    (void)udev->dev.class_core->ctlx_out (udev);
-                }
-            }
-
-            transc->remain_len = 0U;
-
-            (void)usbd_ctl_status_send (udev);
-            break;
-
-        default:
-            break;
-        }
-    } else if ((udev->dev.class_core->data_out != NULL) && (udev->dev.cur_status == (uint8_t)USBD_CONFIGURED)) {
-        (void)udev->dev.class_core->data_out (udev, ep_num);
-    } else {
-        /* no operation */
+    if (((uint8_t)USBD_CONFIGURED == udev->cur_status) && (udev->class_core->ctlx_out != NULL)) {
+        /* device class handle */
+        (void)udev->class_core->ctlx_out(udev);
     }
 
-    return (uint8_t)USBD_OK;
+    usb_transc_config(&udev->transc_out[ep_num], NULL, 0U, 0U);
+
+    /* enter the control transaction status in stage */
+    usb_ctl_status_in(udev);
 }
 
 /*!
@@ -214,46 +124,84 @@ uint8_t usbd_out_transc (usb_core_driver *udev, uint8_t ep_num)
     \param[in]  udev: pointer to USB device instance
     \param[in]  ep_num: endpoint identifier(0..7)
     \param[out] none
-    \retval     USB device operation cur_status
+    \retval     none
 */
-uint8_t usbd_in_transc (usb_core_driver *udev, uint8_t ep_num)
+void _usb_in0_transc (usb_dev *udev, uint8_t ep_num)
 {
-    if (0U == ep_num) {
-        usb_transc *transc = &udev->dev.transc_in[0];
+    (void)ep_num;
 
-        switch (udev->dev.control.ctl_state) {
-        case USB_CTL_DATA_IN:
-            /* update transfer length */
-            transc->remain_len -= transc->max_len;
+    if (udev->control.ctl_zlp) {
+        /* send 0 length packet */
+        usb_0len_packet_send(udev);
 
-            if ((uint8_t)USB_USE_DMA == udev->bp.transfer_mode) {
-                transc->xfer_buf += transc->max_len;
-            }
+        udev->control.ctl_zlp = 0U;
+    } 
 
-            (void)usbd_ctl_send (udev);
-            break;
-
-        case USB_CTL_LAST_DATA_IN:
-            /* last packet is MPS multiple, so send ZLP packet */
-            if (udev->dev.control.ctl_zlp) {
-                (void)usbd_ep_send (udev, 0U, NULL, 0U);
-
-                udev->dev.control.ctl_zlp = 0U;
-            } else {
-                transc->remain_len = 0U;
-
-                (void)usbd_ctl_status_recev (udev);
-            }
-            break;
-
-        default:
-            break;
-        }
-    } else {
-        if ((udev->dev.cur_status == (uint8_t)USBD_CONFIGURED) && (udev->dev.class_core->data_in != NULL)) {
-            (void)udev->dev.class_core->data_in (udev, ep_num);
-        }
+    if (((uint8_t)USBD_CONFIGURED == udev->cur_status) && (udev->class_core->ctlx_in != NULL)) {
+        (void)udev->class_core->ctlx_in(udev);
     }
 
-    return (uint8_t)USBD_OK;
+    /* USB control transfer status out stage */
+    usb_ctl_out(udev);
+
+    if (0U != udev->dev_addr) {
+        udev->drv_handler->set_addr(udev);
+
+        udev->dev_addr = 0U;
+    }
+}
+
+/*!
+    \brief      USB stalled transaction
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     none
+*/
+static inline void usb_stall_transc (usb_dev *udev)
+{
+    usbd_ep_stall(udev, 0x0U);
+}
+
+/*!
+    \brief      USB control transaction status in stage
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     none
+*/
+static inline void usb_ctl_status_in (usb_dev *udev)
+{
+    udev->drv_handler->ep_write(udev->transc_in[0].xfer_buf, 0U, 0U);
+}
+
+/*!
+    \brief      USB control transaction data in stage
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     none
+*/
+static inline void usb_ctl_data_in (usb_dev *udev)
+{
+    usbd_ep_send(udev, 0U, udev->transc_in[0].xfer_buf, udev->transc_in[0].xfer_len);
+}
+
+/*!
+    \brief      USB control transaction data out & status out stage
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     none
+*/
+static inline void usb_ctl_out (usb_dev *udev)
+{
+    udev->drv_handler->ep_rx_enable(udev, 0U);
+}
+
+/*!
+    \brief      USB send 0 length data packet
+    \param[in]  udev: pointer to USB device instance
+    \param[out] none
+    \retval     none
+*/
+static inline void usb_0len_packet_send (usb_dev *udev)
+{
+    udev->drv_handler->ep_write(udev->transc_in[0].xfer_buf, 0U, 0U);
 }
