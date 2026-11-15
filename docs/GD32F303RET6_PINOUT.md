@@ -21,9 +21,9 @@ That matches the observed behavior exactly:
 - data-only cable (no VBUS) → PC13 low → no reset, app keeps running.
 
 So the VBUS reset is **firmware-controlled**, not a hardware reset. To use the
-app's USBFS peripheral, condition or remove this PC13 reset path (or require a
+app's USBD peripheral, condition or remove this PC13 reset path (or require a
 long deliberate button hold) while keeping the power-off + USB bootloader
-recovery path. The USBFS controller itself is correct for the F303.
+recovery path. The USBD controller itself is correct for the F303.
 
 ## Summary
 
@@ -132,7 +132,7 @@ PA8 is the cleanest single pin; PB10 and PC12 are also good.
   they are free **if no 32.768 kHz crystal is fitted**.
 - **PD0/PD1 (pins 5/6):** OSCIN/OSCOUT. HSE is disabled (HSI is used), so they
   are free **if no HSE crystal is fitted**; the datasheet lists PD0/PD1 remap.
-- **PA11/PA12 (pins 44/45):** USB FS D-/D+. Reserved for the USB debug work;
+- **PA11/PA12 (pins 44/45):** USBD D-/D+. Reserved for the USB debug work;
   if abandoned, alternates include USART0_CTS/CAN0_RX/TIMER0_CH3 and
   USART0_RTS/CAN0_TX/TIMER0_ETI.
 - **PA13/PA14 (pins 46/49):** SWDIO/SWCLK. Keep for debug/SWD.
@@ -154,7 +154,7 @@ PA8 is the cleanest single pin; PB10 and PC12 are also good.
   PB8 output; PB5 input.
 - `src/tool_state.c` — PB15 aux/power; PC8 tool/error output.
 - `src/main.c` — PA13/PA14 SWD kept; JTAG disabled.
-- `src/usb/usb_debug.c` (v1.32, parked) — PA11/PA12 USBFS.
+- `src/usb/usb_debug.c` (v1.32, parked) — PA11/PA12 USBD.
 
 ## Caveats
 

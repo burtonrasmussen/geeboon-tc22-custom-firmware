@@ -1,6 +1,12 @@
 # TC22 v1.32 — USB debug channel plan
 
 Status: **Phase 1 implemented; hardware bring-up found the PC13 boot/reset path and an open USBFS attach issue. See [V132_USB_BRINGUP_FINDINGS.md](V132_USB_BRINGUP_FINDINGS.md).**
+
+> **Hardware correction (2026-11-15):** The F303RET6 is **GD32F30x HD**, so
+> the device USB is the classic **USBD at `0x40005C00`, IRQ 20**, not USBFS.
+> `USBFS` (`0x50000000`/IRQ 67) is CL-only. The USBFS plan below is retained
+> for history; the implementation must use USBD.
+
 Base: `v1.31` tag (`c42c6e8`), 369,152-byte image, emulator-verified and flashed.
 Out of scope for v1.32: PID auto-tuning, new UI features, bootloader changes.
 
@@ -20,9 +26,9 @@ duty, setpoint, error state and commands).
 | Bootloader lives at `0x08000000..0x0800BFFF` (48 KB), app at `0x0800C000` | `docs/memory_map_and_addresses.md` |
 | Bootloader enumerates as USB MSD `0484:5722`, 512 KiB | `docs/flashing_on_linux.md`, `lsusb` |
 | App clock is **120 MHz** (SysTick LOAD 119999) | stock boot in Unicorn |
-| USBFS peripheral base **`0x50000000`**, IRQ **67** (vector 83), confirmed for GD32F303RET6 | GD32F30x device headers + board marking |
+| USBD peripheral base **`0x40005C00`**, IRQ **20** (vector 36), for GD32F303RET6 HD | GD32F30x header + board marking |
 | USB clock prescaler: `RCU_CFG0_USBFSPSC` bits 22:23; `/2.5` = 48 MHz | GD32F10x `gd32f10x_rcu.h` |
-| USBFS clock enable: `RCU_AHBEN_USBFSEN` bit 12 | same |
+| USBD clock enable: APB1 `USBEN` bit 23; reset `USBRST` bit 23 | GD32F30x RCU |
 | App currently has **no USB code** (no USBFS base references, no CDC strings) | stock binary scan |
 | App USART1 is PA9/PA10 at 115200 with the AT parser and DMA | `src/comm.c` |
 | Existing bootloader triggers in the app: `sys+update;` writes BKP magic `0xEEEE`, resets; `sys+iapmenu;` writes `0x5555` | `src/comm.c:397-412` |
@@ -144,8 +150,8 @@ udev rule.
 
 ### Phase 0 — Confirm the hardware facts (0.5 day)
 
-- MCU confirmed **GD32F303RET6**: USBFS at `0x50000000`, IRQ 67, PA11/PA12.
-  The remaining Phase 0 item is the VBUS/reset and USBFS attach behavior.
+- MCU confirmed **GD32F303RET6 HD**: USBD at `0x40005C00`, IRQ 20, PA11/PA12.
+  USBFS is CL-only. Port the F30x USBD library.
 - If a SWD probe is available, dump the 48 KB bootloader and disassemble its USB
   init/descriptors to confirm clock, PMA layout and attach behavior. Otherwise
   use the GD32F10x/F30x USBFS library/reference manual.
@@ -251,8 +257,7 @@ unit tests can be developed in parallel without hardware.
 
 ## 11. Open questions
 
-- Whether the board's USB VBUS path resets the MCU/BOOT0; a data-only cable
-  avoids the reset, but the USBFS PHY then does not attach.
+- USBD attach/clock/IRQ 20 after the PC13 bypass; USBFS is not the core.
 - Whether the USBFS PHY/D+ pull-up needs VBUS, or the attach sequence is
   failing for a clock/`GCCFG`/`usbd_connect` reason; SWD required.
 - Whether the bootloader's `0xEEEE` magic is checked on every reset or only on

@@ -4,7 +4,7 @@
 <text x="1500" y="112" text-anchor="middle" font-family="DejaVu Sans" font-size="21" fill="#444">Top view · pin numbers per GD32F303xx datasheet Rev2.0 Table 2-6 · TC22 26132 (20240708) · v1.31 audit</text>
 <rect x="1000" y="1000" width="1000" height="1000" rx="16" fill="#fafafa" stroke="#111" stroke-width="4"/>
 <text x="1500" y="1100" text-anchor="middle" font-family="DejaVu Sans" font-size="30" font-weight="bold">GD32F303RET6</text>
-<text x="1500" y="1132" text-anchor="middle" font-family="DejaVu Sans" font-size="17" fill="#555">LQFP64 · Cortex-M4F · 512 KB flash · 64 KB SRAM · USBFS OTG</text>
+<text x="1500" y="1132" text-anchor="middle" font-family="DejaVu Sans" font-size="17" fill="#555">LQFP64 · Cortex-M4F · 512 KB flash · 64 KB SRAM · USBD OTG</text>
 <text x="1500" y="1160" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#555">37 used · 4 reserved · 3 clean free · 1 configured · 11 power · 2 system</text>
 <rect x="920.0" y="1031.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
 <text x="908" y="1046.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">1</text>
@@ -204,7 +204,7 @@
 <text x="1320" y="1258" font-family="DejaVu Sans" font-size="15" fill="#333">PA0–PA7 analog</text>
 <text x="1130" y="1291" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">UART</text>
 <text x="1320" y="1291" font-family="DejaVu Sans" font-size="15" fill="#333">PA9 TX · PA10 RX</text>
-<text x="1130" y="1324" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">USBFS</text>
+<text x="1130" y="1324" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">USBD</text>
 <text x="1320" y="1324" font-family="DejaVu Sans" font-size="15" fill="#333">PA11 D− · PA12 D+ (v1.32 parked)</text>
 <text x="1130" y="1357" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">SWD</text>
 <text x="1320" y="1357" font-family="DejaVu Sans" font-size="15" fill="#333">PA13 SWDIO · PA14 SWCLK</text>
@@ -225,14 +225,14 @@
 <rect x="1130" y="1740" width="840" height="95" rx="8" fill="#fff2e8" stroke="#d35400" stroke-width="2"/>
 <text x="1150" y="1770" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#b34700">PC13 = boot/reset detect (firmware)</text>
 <text x="1150" y="1796" font-family="DejaVu Sans" font-size="15" fill="#222">High for 101 × 10 ms → NVIC_SystemReset. USB VBUS triggers it.</text>
-<text x="1150" y="1819" font-family="DejaVu Sans" font-size="15" fill="#222">Condition/remove this path to let the app own USBFS.</text>
+<text x="1150" y="1819" font-family="DejaVu Sans" font-size="15" fill="#222">Condition/remove this path to let the app own USBD.</text>
 <text x="120" y="2240" font-family="DejaVu Sans" font-size="26" font-weight="bold">Legend</text>
 <rect x="120" y="2245" width="42" height="21" fill="#c0392b" stroke="#222"/>
 <text x="176" y="2260" font-family="DejaVu Sans" font-size="17">Used by TC22 app (GPIO/peripheral)</text>
 <rect x="120" y="2279" width="42" height="21" fill="#d35400" stroke="#222"/>
 <text x="176" y="2294" font-family="DejaVu Sans" font-size="17">PC13 boot/reset detect (firmware reset path)</text>
 <rect x="120" y="2313" width="42" height="21" fill="#e67e22" stroke="#222"/>
-<text x="176" y="2328" font-family="DejaVu Sans" font-size="17">Reserved: USB FS (PA11/12) or SWD (PA13/14)</text>
+<text x="176" y="2328" font-family="DejaVu Sans" font-size="17">Reserved: USBD (PA11/12) or SWD (PA13/14)</text>
 <rect x="120" y="2347" width="42" height="21" fill="#27ae60" stroke="#222"/>
 <text x="176" y="2362" font-family="DejaVu Sans" font-size="17">Free / no app use</text>
 <rect x="120" y="2381" width="42" height="21" fill="#8e44ad" stroke="#222"/>
@@ -250,7 +250,7 @@
 <text x="1650" y="2279" font-family="DejaVu Sans" font-size="15" fill="#222">• Used = configured/read by the reconstructed app.</text>
 <text x="1650" y="2308" font-family="DejaVu Sans" font-size="15" fill="#222">• PB5 is configured floating but no reader was found.</text>
 <text x="1650" y="2337" font-family="DejaVu Sans" font-size="15" fill="#222">• PB8/PC8 nets are undocumented in the source.</text>
-<text x="1650" y="2366" font-family="DejaVu Sans" font-size="15" fill="#222">• PA11/12 = USB FS; stock has no USB; v1.32 is parked.</text>
+<text x="1650" y="2366" font-family="DejaVu Sans" font-size="15" fill="#222">• PA11/12 = USBD; stock has no USB; v1.32 is parked.</text>
 <text x="1650" y="2395" font-family="DejaVu Sans" font-size="15" fill="#222">• HSE disabled (HSI→PLL 120 MHz); LSE disabled.</text>
 <text x="1650" y="2424" font-family="DejaVu Sans" font-size="15" fill="#222">• PC14/15 and PD0/1 free only if no crystal is fitted.</text>
 <text x="1650" y="2453" font-family="DejaVu Sans" font-size="15" fill="#222">• PB2 is the BOOT1 strap; avoid repurposing.</text>

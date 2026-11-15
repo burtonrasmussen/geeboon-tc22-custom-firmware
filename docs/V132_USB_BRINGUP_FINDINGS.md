@@ -4,13 +4,21 @@ Date: 2026-11-14
 Branch: `feat/v132` (`f4fc30f` at the time of this record)
 Status: **blocked by board/boot-path behavior; no v1.32 USB release.**
 
+> **Hardware correction (2026-11-15):** The F303RET6 is a **GD32F30x HD**
+> part, not CL. Its device USB is the classic **USBD at `0x40005C00`, IRQ 20**,
+> on PA11/PA12 (`USBDM/USBDP`). `USBFS` at `0x50000000`/IRQ 67 exists only on
+> **GD32F30x_CL** parts and is not the TC22 peripheral. The USBFS experiment
+> below is kept as a failed path; app USB must use USBD. The PC13/VBUS finding
+> and data-only result remain valid.
+
+
 ## Confirmed hardware (2026-11-15)
 
 - MCU: **GD32F303RET6** (Cortex-M4F, 512 KB flash, 64 KB SRAM, LQFP64).
-- USB: **USBFS OTG FS at `0x50000000`, IRQ 67** is the correct controller.
-  The earlier classic-USBD hypothesis (IRQ 19/20, `0x40005C00`) is ruled out.
-  The v1.32 vendor USBFS stack was the right peripheral; the failure is in
-  attach/init or the board's VBUS path, not the core selection.
+- USB: **classic USBD at `0x40005C00`, IRQ 20**, on PA11/PA12
+  (`USBDM/USBDP`). `USBFS` at `0x50000000`/IRQ 67 is CL-only and is not
+  present/used on this HD part. The v1.32 USBFS stack targeted the wrong
+  peripheral, which is why D+ never attached.
 - 4-pin header labeled `JTAG`: almost certainly the SWD programming header
   (SWDIO/SWCLK/GND plus 3.3 V reference). Pinout to be confirmed with a meter.
 - `CC6903SO ELC-20A` (8-pin): Hall-effect current sensor, 20 A class.
@@ -38,11 +46,10 @@ Consequences:
 - App-mode USB is feasible by **conditioning or disabling this PC13 reset**
   (or requiring a long deliberate button hold), while keeping the power-off +
   USB bootloader recovery path and `sys+update;`.
-- The F303's **USBFS** controller is the correct peripheral; no USBD rewrite or
-  hardware VBUS mod is required to get past the reset.
-- The remaining app-side issue is the USBFS attach/init (the v1.32 stack did
-  not attach over data-only), which is a separate USBFS library/clock/pull-up
-  problem.
+- The F303's **USBD** controller is the correct peripheral; it is the same
+  core the bootloader uses. A USBD CDC stack (not USBFS) is required.
+- The remaining app-side work is the USBD port: APB1 USBEN/USBRST, IRQ 20
+  (vector 36), PA11/PA12, PMA, and CDC descriptors.
 
 ## Result
 
@@ -101,12 +108,12 @@ that can be changed. With the PC13 reset conditioned, normal USB (VBUS present)
 can be used without entering the bootloader. The power-off + USB recovery path
 is independent: the bootloader runs before the app and still sees VBUS.
 
-The MCU is now confirmed as **GD32F303RET6**, so the USBFS controller at
-`0x50000000`/IRQ 67 is the correct one. The app-side no-attach needs to be
-debugged at the USBFS/PHY level (clock, `GCCFG`/VBUS sensing, D+ pull-up,
-`usbd_connect`, PA11/PA12), not by replacing the core. The data-only result
-also suggests the USBFS PHY or pull-up may require VBUS; confirm this with SWD
-before deciding whether a data-only cable can ever carry app USB.
+The MCU is **GD32F303RET6**, a GD32F30x **HD** part. Its device USB is the
+classic **USBD** at `0x40005C00`/IRQ 20, matching the bootloader. The v1.32
+USBFS stack was aimed at a CL-only peripheral, so no attach was possible; the
+fix is a USBD CDC port, not more USBFS debugging. USBD IRQ 20 is vector 36,
+inside the 76-entry table, so a real interrupt handler is possible without
+VTOR changes.
 
 ## Next steps
 
@@ -118,10 +125,9 @@ before deciding whether a data-only cable can ever carry app USB.
    present, or require a much longer deliberate hold. Keep the power-off + USB
    bootloader entry and the `sys+update;` path. Then test normal USB (VBUS
    present) and confirm the app no longer resets.
-3. **Fix USBFS attach**: replace the GD32F10x USBFS library with the
-   GD32F30x USBFS library and re-test; the MCU is F303. SWD can inspect
-   `DCTL`, `GCCFG`, `GUSBCFG`, `GRSTCTL` and PA11/PA12 if it still does not
-   attach.
+3. **Port USBD CDC**: replace the USBFS stack with the GD32F30x **USBD**
+   library + CDC ACM. Use APB1 USBEN/USBRST, USBFSPSC /2.5, PA11/PA12, IRQ 20
+   (vector 36), PMA. Test `1209:0001` with the PC13-bypassed image.
 4. **SWD (optional but useful)**
    - Read and back up the 48 KB bootloader at `0x08000000..0x0800BFFF` before
      any erase; never overwrite it.
@@ -129,10 +135,10 @@ before deciding whether a data-only cable can ever carry app USB.
      descriptor strings, and the VBUS/boot decision.
    - Halt at reset after a USB insertion and read RCC_CSR and the USB/GPIO
      state to confirm whether the reset is NRST/POR or a software reset.
-   - Confirm the USBFS register state and the PC13/VBUS net; the MCU is
-     confirmed GD32F303RET6, so USBFS is the correct core.
+   - Confirm the USBD register state and the PC13/VBUS net; the MCU is
+     confirmed GD32F303RET6 HD, so USBD is the correct core.
 5. **Options**
-   - Ship the PC13-conditioned app + USBFS CDC if attach is fixed.
+   - Ship the PC13-conditioned app + USBD CDC if attach is fixed.
    - Or accept bootloader-only USB and use UART/SWD for debug.
    - Do not ship the Phase 1 image as-is.
 
