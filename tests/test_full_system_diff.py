@@ -396,6 +396,12 @@ class TC22BoardSim:
             self.w32(addr, cur)
 
     def _on_mem_read(self, uc, access, addr, size, value, user_data):
+        if 0x40005C00 <= addr < 0x40006200:
+            # USBD + PMA read-as-zero window: the full-system tests do not
+            # enumerate USB; this prevents the USBD library from seeing
+            # random RAM bits as pending interrupts.
+            self.uc.mem_write(addr & ~0x3, b"\x00\x00\x00\x00")
+            return
         if 0x50000000 <= addr < 0x50100000:
             # rc_w0/self-clearing USBFS model: present zero before the CPU read
             # so reset/flush wait loops terminate.
@@ -1354,21 +1360,27 @@ class NormalBuildControlParityTests(unittest.TestCase):
             # USBFSPSC=2 (PLL/2.5 = 48 MHz) and AHBENR.USBFSEN. Mask only those
             # two fields; every other RCC bit must still match stock.
             usb_masks = {0x40021004: ~(3 << 22) & 0xFFFFFFFF,
-                         0x40021014: ~(1 << 12) & 0xFFFFFFFF}
+                         0x40021014: ~(1 << 12) & 0xFFFFFFFF,
+                         0x4002101C: ~(1 << 23) & 0xFFFFFFFF}
             for name, addr in regs:
                 mask = usb_masks.get(addr, 0xFFFFFFFF)
                 self.assertEqual(
                     c.r32(addr) & mask, s.r32(addr) & mask,
                     f"DR5=0x{dr5:04X} {name} mismatch: c=0x{c.r32(addr):08X} stock=0x{s.r32(addr):08X}",
                 )
-            self.assertEqual((c.r32(0x40021004) >> 22) & 3, 2,
-                             "USB clock prescaler must be PLL/2.5")
-            self.assertEqual(c.r32(0x40021014) & (1 << 12), 1 << 12,
-                             "USBFS clock must be enabled")
+            usbd_active = (c.r32(0x4002101C) & (1 << 23)) != 0
+            if usbd_active:
+                self.assertEqual((c.r32(0x40021004) >> 22) & 3, 2,
+                                 "active USBD must use PLL/2.5")
+                self.assertEqual(c.r32(0x40021014) & (1 << 12), 0,
+                                 "USBD must not enable the CL-only USBFS AHB clock")
+            else:
+                self.assertEqual((c.r32(0x40021004) >> 22) & 3, 0,
+                                 "USBD prescaler set while USBD is inactive")
             self.assertEqual((s.r32(0x40021004) >> 22) & 3, 0,
                              "stock v1.28 has no USB clock prescaler")
-            self.assertEqual(s.r32(0x40021014) & (1 << 12), 0,
-                             "stock v1.28 does not enable USBFS")
+            self.assertEqual(s.r32(0x4002101C) & (1 << 23), 0,
+                             "stock v1.28 does not enable USBD")
             self.assertEqual(c.r32(0x40013C24), exp_htr)
             self.assertEqual(c.r32(0x40013C28), exp_ltr)
 

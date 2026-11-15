@@ -472,6 +472,11 @@ uint32_t usb_debug_rx_dropped(void)
     return (g_usb_initialized != 0U) ? g_usb.rx_dropped : 0U;
 }
 
+int usb_debug_is_initialized(void)
+{
+    return g_usb_initialized != 0U;
+}
+
 int usb_debug_is_configured(void)
 {
     return (g_usb_initialized != 0U) && (g_usb.ready != 0U) &&

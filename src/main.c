@@ -17,6 +17,8 @@
 #include "tc22_hw.h"
 #include "usb_debug.h"
 
+#define GPIOC_IDR (*(volatile uint32_t *)0x40011008U)
+
 #define g_ui_tick_cnt       (*(volatile uint32_t *)0x20003ACCU)
 #define g_fan_state         ((volatile uint16_t  *)0x20003ADCU) /* [0]=hold_ticks, [1]=duty_pct */
 #define g_fan_enabled       (*(volatile uint8_t  *)0x20000572U)
@@ -147,6 +149,14 @@ void Task_InputAndFan(void *arg)
         Input_PollKeys();
         Buzzer_Tick(10U);
         UI_KeyDispatch(g_ui_tick_cnt);
+
+        /* PC13 is driven by USB VBUS. Start USBD lazily when USB is actually
+         * present, so boot does not pay the ~40 ms init and the emulator can
+         * run the app without a USB host. The PC13 auto-reset is disabled in
+         * v1.32; this is a level detect only. */
+        if ((usb_debug_is_initialized() == 0) && ((GPIOC_IDR & 0x2000U) != 0U)) {
+            usb_debug_init();
+        }
         vTaskDelay(10U);
     }
 }
@@ -159,11 +169,6 @@ void Task_Comm(void *arg)
 {
     (void)arg;
     UART_Init(115200U);
-
-    /* USBD enumeration is interrupt-driven (IRQ 20, vector 36); this task
-     * only services the CDC bulk data path every 1 ms. usb_debug_init()
-     * yields while the PHY settles, so the heater/UI tasks keep running. */
-    usb_debug_init();
 
     for (;;) {
         UART_PollComm();

@@ -36,6 +36,9 @@ uint32_t usb_debug_tx_dropped(void);
 /** Received bytes dropped because the echo path found the TX ring full. */
 uint32_t usb_debug_rx_dropped(void);
 
+/** Non-zero once usb_debug_init() has completed. */
+int usb_debug_is_initialized(void);
+
 /** Non-zero once the host has selected the CDC configuration. */
 int usb_debug_is_configured(void);
 
