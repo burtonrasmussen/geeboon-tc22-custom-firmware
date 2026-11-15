@@ -749,6 +749,10 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
         return "Derivative gain. Damps overshoot\nbut amplifies sensor noise.";
     }
     if (item == &g_pid_items[3]) {
+        /* v1.31 note: kept visible for stock parity, but inert. The clamp is
+         * gated by g_pid.band_mode (PID +0x09), which stock v1.28 never sets.
+         * When PID auto-tuning lands, add an explicit enable toggle here and
+         * have the tuner drive band_mode/pid_band together. */
         return "Temperature band around setpoint\nwhere PID output is proportional.";
     }
     if (item == &g_pid_items[4]) {
@@ -1298,6 +1302,36 @@ static volatile uint16_t *Menu_GetPresetU16(void)
     return (volatile uint16_t *)(*(volatile tc22_preset_cfg_t * const *)0x200015D4U);
 }
 
+/* v1.31: hide settings that have no effect in the active tool's current
+ * mode/toggle state. The menu engine already supports per-item visibility
+ * (Menu_FindNextVisible/Menu_ListDraw), so the stored item table and indices
+ * stay identical to stock. */
+static uint8_t Menu_Vis_PowerDropMode(void)
+{
+    /* Sleep Power Min is only read by the Power Drop (mode 2) state machine. */
+    return (uint8_t)((Menu_GetPresetU8()[0x32U] >> 4) == 2U);
+}
+
+static uint8_t Menu_Vis_StandSleepMode(void)
+{
+    /* Shutdown Wake is consulted only for Stand Sensor (mode 1) shutdown. */
+    return (uint8_t)((Menu_GetPresetU8()[0x32U] >> 4) == 1U);
+}
+
+static uint8_t Menu_Vis_DtcEnabled(void)
+{
+    /* Trigger/Min/Max/Ratio only apply when Dynamic Boost is enabled. */
+    return (uint8_t)(Menu_GetPresetU8()[0x2EU] & 1U);
+}
+
+static uint8_t Menu_Vis_PresetsEnabled(void)
+{
+    /* Preset temperatures only apply when the preset bars are enabled and the
+     * model actually exposes the preset feature (no fan flag). */
+    return (uint8_t)(Menu_Vis_NoFanFlag() &&
+                     ((Menu_GetPresetU8()[0x32U] >> 3) & 1U) != 0U);
+}
+
 /* 0x08035A00 */
 static void Dlg_Tools_SleepTempInit(menu_dlg_t *dlg, menu_item_t *item)
 {
@@ -1801,7 +1835,7 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_MinVoltInit, (void *)(uintptr_t)Dlg_Station_MinVoltOk, 0U);
     Menu_SetItem(&g_station_items[4],  (uint8_t (*)(void))0, "\xC4\xAC\xC8\xCF\xD6\xF7\xCC\xE2", "Home Theme", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_ThemeInit, (void *)(uintptr_t)Dlg_Station_ThemeOk, 0U);
-    Menu_SetItem(&g_station_items[5],  (uint8_t (*)(void))0, "\xCD\xA3\xBB\xFA\xBB\xBD\xD0\xD1", "Shutdown Wake", " ",
+    Menu_SetItem(&g_station_items[5],  Menu_Vis_StandSleepMode, "\xCD\xA3\xBB\xFA\xBB\xBD\xD0\xD1", "Shutdown Wake", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_ShutWakeInit, (void *)(uintptr_t)Dlg_Station_ShutWakeOk, 0U);
     Menu_SetItem(&g_station_items[6],  (uint8_t (*)(void))0, "\xB7\xE4\xC3\xF9\xC6\xF7\xD2\xF4\xC1\xBF", "Buzzer Volume", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_BuzzerInit, (void *)(uintptr_t)Dlg_Station_BuzzerOk, 0U);
@@ -1845,17 +1879,17 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterPage, (void *)&g_page_pid, (void *)0, 0U);
     Menu_SetItem(&g_tools_items[9],  (uint8_t (*)(void))0, "\xB6\xAF\xCC\xAC\xCE\xC2\xB6\xC8\xB2\xB9\xB3\xA5", "Dynamic Boost", "-",
                  Menu_Click_EnterPage, (void *)&g_page_dtc, (void *)0, 0U);
-    Menu_SetItem(&g_tools_items[10], (uint8_t (*)(void))0, "\xB9\xA6\xC2\xCA\xD0\xDD\xC3\xDF\xE3\xD0\xD6\xB5", "Sleep Power Min", "W",
+    Menu_SetItem(&g_tools_items[10], Menu_Vis_PowerDropMode, "\xB9\xA6\xC2\xCA\xD0\xDD\xC3\xDF\xE3\xD0\xD6\xB5", "Sleep Power Min", "W",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tools_PdstValInit, (void *)(uintptr_t)Dlg_Tools_PdstValOk, 0U);
     Menu_SetPage(&g_page_tools, g_tools_items, 11U, 28U, (const menu_aux_t *)0,
                  Menu_Long_EnterPage, (void *)&g_page_root, (void *)1U, (void *)0);
 
     /* PAGE_TEMP_LEVEL (0x20001C1C, items 0x20001B8C) */
-    Menu_SetItem(&g_temp_level_items[0], (uint8_t (*)(void))0, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "1", "Preset 1 Temp", "\xA1\xE6",
+    Menu_SetItem(&g_temp_level_items[0], Menu_Vis_PresetsEnabled, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "1", "Preset 1 Temp", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_TempLevel_ValInit, (void *)(uintptr_t)Dlg_TempLevel_ValOk, 0U);
-    Menu_SetItem(&g_temp_level_items[1], (uint8_t (*)(void))0, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "2", "Preset 2 Temp", "\xA1\xE6",
+    Menu_SetItem(&g_temp_level_items[1], Menu_Vis_PresetsEnabled, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "2", "Preset 2 Temp", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_TempLevel_ValInit, (void *)(uintptr_t)Dlg_TempLevel_ValOk, 1U);
-    Menu_SetItem(&g_temp_level_items[2], (uint8_t (*)(void))0, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "3", "Preset 3 Temp", "\xA1\xE6",
+    Menu_SetItem(&g_temp_level_items[2], Menu_Vis_PresetsEnabled, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "3", "Preset 3 Temp", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_TempLevel_ValInit, (void *)(uintptr_t)Dlg_TempLevel_ValOk, 2U);
     Menu_SetItem(&g_temp_level_items[3], Menu_Vis_NoFanFlag, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8\xBF\xAA\xB9\xD8", "Enable Presets", "-",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_TempLevel_EnableInit, (void *)(uintptr_t)Dlg_TempLevel_EnableOk, 0U);
@@ -1893,13 +1927,13 @@ void UI_MenuInitTables(void)
     /* PAGE_DTC (0x200002C0, items 0x2000020C) */
     Menu_SetItem(&g_dtc_items[0], (uint8_t (*)(void))0, "\xB6\xAF\xCC\xAC\xB2\xB9\xCE\xC2\xBF\xAA\xB9\xD8", "Enable Boost", "-",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Dtc_EnableInit, (void *)(uintptr_t)Dlg_Dtc_EnableOk, 0U);
-    Menu_SetItem(&g_dtc_items[1], (uint8_t (*)(void))0, "\xB4\xA5\xB7\xA2\xB9\xA6\xC2\xCA", "Trigger Power", "W",
+    Menu_SetItem(&g_dtc_items[1], Menu_Vis_DtcEnabled, "\xB4\xA5\xB7\xA2\xB9\xA6\xC2\xCA", "Trigger Power", "W",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Dtc_InterInit, (void *)(uintptr_t)Dlg_Dtc_InterOk, 0U);
-    Menu_SetItem(&g_dtc_items[2], (uint8_t (*)(void))0, "\xD7\xEE\xD0\xA1\xB2\xB9\xB3\xA5\xCE\xC2\xB6\xC8", "Min Boost Temp", "\xA1\xE6",
+    Menu_SetItem(&g_dtc_items[2], Menu_Vis_DtcEnabled, "\xD7\xEE\xD0\xA1\xB2\xB9\xB3\xA5\xCE\xC2\xB6\xC8", "Min Boost Temp", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Dtc_MinTempInit, (void *)(uintptr_t)Dlg_Dtc_MinTempOk, 1U);
-    Menu_SetItem(&g_dtc_items[3], (uint8_t (*)(void))0, "\xD7\xEE\xB4\xF3\xB2\xB9\xB3\xA5\xCE\xC2\xB6\xC8", "Max Boost Temp", "\xA1\xE6",
+    Menu_SetItem(&g_dtc_items[3], Menu_Vis_DtcEnabled, "\xD7\xEE\xB4\xF3\xB2\xB9\xB3\xA5\xCE\xC2\xB6\xC8", "Max Boost Temp", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Dtc_MaxTempInit, (void *)(uintptr_t)Dlg_Dtc_MaxTempOk, 2U);
-    Menu_SetItem(&g_dtc_items[4], (uint8_t (*)(void))0, "\xB2\xB9\xB3\xA5\xCF\xB5\xCA\xFD", "Boost Ratio", "\xA1\xE6/W",
+    Menu_SetItem(&g_dtc_items[4], Menu_Vis_DtcEnabled, "\xB2\xB9\xB3\xA5\xCF\xB5\xCA\xFD", "Boost Ratio", "\xA1\xE6/W",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Dtc_RatioInit, (void *)(uintptr_t)Dlg_Dtc_RatioOk, 2U);
     Menu_SetPage(&g_page_dtc, g_dtc_items, 5U, 28U, (const menu_aux_t *)0,
                  Menu_Long_EnterPage, (void *)&g_page_tools, (void *)1U, (void *)0);

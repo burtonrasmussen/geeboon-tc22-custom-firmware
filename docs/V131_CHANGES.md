@@ -18,6 +18,7 @@ intentional. Every other recovered behavior remains the v1.28 source baseline.
 | First-boot language confirm | always `UI_EnterTheme0()` | `UI_SelectTheme()` (configured theme) |
 | Theme 1 header | power bar, 54 px temp, SET/TMP, 3x4 telemetry grid | 80 px Temp `C` + 80 px Power `W`; telemetry grid removed |
 | Theme 1 no-tip dashes | `---`/`///` erased and redrawn every frame (v1.30) | drawn once per state; no per-frame blank/dash erase |
+| Mode-dependent settings | always listed | hidden when inapplicable: Sleep Power Min (Power Drop only), Shutdown Wake (Stand Sensor only), DTC sub-settings (when enabled), preset temps (when presets enabled) |
 | Theme 1 strip chart | drawn right-to-left (`x = 299 - col`) | newest at `x = 299`, scrolls left (`x = 20 + col`) |
 | Theme 1 state 3 / faults | silent (`0 W` only, plus stock text for E:01) | right-header amber SCALD LOCK card or red fault card; zero permanent pixels |
 | Theme 0 scald/fault text | stock wording | `Scald Protection` / `Dock iron on stand to heat.` |
@@ -71,6 +72,8 @@ still suppresses all flash writes.
   at `x = 299`, one-sample shift to `x = 298` on the next tick;
 - no-tip `---` / `///` block (and `C`) is cached and not repainted on an
   unchanged frame, eliminating the v1.30 dash flicker;
+- mode/toggle-dependent rows report the correct visibility (Sleep Power Min,
+  Shutdown Wake, Dynamic Boost sub-settings, preset temperatures);
 - Scalding Protection card in state 3 with the live tip temperature still
   visible, then a clean erase and power restore after docking;
 - non-bit0 fault cards (e.g. `VOLTAGE ERR`) and their clean removal;
@@ -144,8 +147,13 @@ blocks heating until the iron is docked once.
   Chinese strings use the existing GBK strings.
 - `v1.31` keeps the v1.28 `T12`/`C210`/`C115`/`C470`, AT-serial and
   thermometer-calibration caveats recorded in `docs/V128_RECONSTRUCTION.md`.
-- `UI_Theme1Draw` still redraws the 80 px temperature and power values every
-  frame (matches the stock redraw cadence); only the cards are entry-drawn.
+- `UI_Theme1Draw` caches the left temperature block and power digits; only
+  changed states/values are redrawn.
+- PID Control Zone is intentionally left in place even though `g_pid.band_mode`
+  (PID +0x09) is never set by stock v1.28, so the clamp is inert. When PID
+  auto-tuning is added in a future version, expose an explicit enable toggle and
+  drive `band_mode` + `pid_band` from the tuner. See the note in
+  `UI_DialogGetDesc` (`src/ui_menu.c`).
 
 ## Hardware bench checklist (requires explicit authorization)
 

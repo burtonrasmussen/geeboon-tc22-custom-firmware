@@ -421,6 +421,56 @@ def test_dialog_descriptions_dynamic_and_lightweight():
     print("  PASS: in-dialog help is option-specific, width-checked, and only redrawn on change")
 
 
+def test_mode_dependent_menu_visibility():
+    """Settings that cannot apply in the current mode/toggle must be hidden."""
+    uc, syms, lcd = create_vm(True)
+    preset = 0x200015E8
+    uc.mem_write(0x200015D4, struct.pack("<I", preset))
+    uc.mem_write(preset + 0x32, b"\x18")   # stand sleep, presets enabled
+    uc.mem_write(preset + 0x2E, b"\x00")   # Dynamic Boost disabled
+    uc.mem_write(0x20000572, b"\x00")      # no fan: preset feature exposed
+
+    def item_vis(base, index):
+        return struct.unpack("<I", uc.mem_read(base + index * 0x24, 4))[0]
+
+    def call_vis(name, base, index):
+        addr = item_vis(base, index)
+        assert (addr & ~1) == syms[name], f"{name} not wired at {base + index*0x24:#x}: {addr:#x}"
+        call_fn(uc, addr & ~1)
+        return uc.reg_read(UC_ARM_REG_R0) & 0xFF
+
+    STATION = 0x20001724
+    TOOLS = 0x20001C3C
+    TEMP_LEVEL = 0x20001B8C
+    DTC = 0x2000020C
+
+    # Default stand mode: Shutdown Wake applies, Power Drop setting hidden.
+    assert call_vis("Menu_Vis_StandSleepMode", STATION, 5) == 1
+    assert call_vis("Menu_Vis_PowerDropMode", TOOLS, 10) == 0
+    assert call_vis("Menu_Vis_PresetsEnabled", TEMP_LEVEL, 0) == 1
+
+    # Shock mode: neither stand-wake nor power-drop setting applies.
+    uc.mem_write(preset + 0x32, b"\x08")
+    assert call_vis("Menu_Vis_StandSleepMode", STATION, 5) == 0
+    assert call_vis("Menu_Vis_PowerDropMode", TOOLS, 10) == 0
+
+    # Power Drop mode: the threshold appears, stand-wake disappears.
+    uc.mem_write(preset + 0x32, b"\x28")
+    assert call_vis("Menu_Vis_PowerDropMode", TOOLS, 10) == 1
+    assert call_vis("Menu_Vis_StandSleepMode", STATION, 5) == 0
+
+    # Presets disabled -> preset temperature rows hidden.
+    uc.mem_write(preset + 0x32, b"\x10")
+    assert call_vis("Menu_Vis_PresetsEnabled", TEMP_LEVEL, 0) == 0
+
+    # Dynamic Boost sub-settings only when enabled.
+    uc.mem_write(preset + 0x2E, b"\x00")
+    assert call_vis("Menu_Vis_DtcEnabled", DTC, 1) == 0
+    uc.mem_write(preset + 0x2E, b"\x01")
+    assert call_vis("Menu_Vis_DtcEnabled", DTC, 1) == 1
+    print("  PASS: mode/toggle-dependent menu rows hide correctly")
+
+
 def test_menu_wording_updates():
     """Static checks: the v1.31 labels/units are present and the old ones are gone."""
     uc, syms, lcd = create_vm(True)
@@ -429,6 +479,9 @@ def test_menu_wording_updates():
     uc.mem_write(0x200015C0, b"\x01")          # C245 so Tools is visible
     uc.mem_write(0x20000572, b"\x00")
     uc.mem_write(SETTINGS + 0x10, b"\xB1")
+    # Active preset: stand sleep (Shutdown Wake visible), presets enabled.
+    uc.mem_write(0x200015D4, struct.pack("<I", 0x200015E8))
+    uc.mem_write(0x200015E8 + 0x32, b"\x18")
 
     call_fn(uc, syms["UI_EnterSettingsMenu"])
     call_fn(uc, syms["UI_Dispatch"], 0)
@@ -533,6 +586,7 @@ def main():
     test_fault_card_visibility()
     test_dialog_descriptions_dynamic_and_lightweight()
     test_no_tip_dash_is_not_repainted()
+    test_mode_dependent_menu_visibility()
     test_shutdown_wake_help_text()
     test_menu_wording_updates()
     print("V1.31 UI/DEFAULTS ACCEPTANCE PASS "
