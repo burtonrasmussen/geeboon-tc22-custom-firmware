@@ -44,6 +44,19 @@
 #define GPIOA_CRH_PA11_PA12_MASK (0xFFU << 12)
 #define GPIOA_CRH_AF_PP_50MHZ    (0xBBU << 12) /* CNF=10 AF-PP, MODE=11 50 MHz */
 
+/* NVIC set/clear-enable and clear-pending registers.  USBFS IRQ 67 (vector 83)
+ * is outside the app's 76-entry vector table, and USBFS wakeup IRQ 42 is a
+ * Default_Handler spin.  The bootloader can leave either enabled when it jumps
+ * into the app without a full reset; the first USB event would then vector
+ * into asset data or spin, and the HardFault handler would reset the MCU back
+ * into the bootloader.  Disable and clear both before touching USBFS. */
+#define NVIC_ICER1  (*(volatile uint32_t *)0xE000E184U)
+#define NVIC_ICER2  (*(volatile uint32_t *)0xE000E188U)
+#define NVIC_ICPR1  (*(volatile uint32_t *)0xE000E284U)
+#define NVIC_ICPR2  (*(volatile uint32_t *)0xE000E288U)
+#define USBFS_WKUP_IRQ_BIT  (1U << (42U - 32U))
+#define USBFS_IRQ_BIT       (1U << (67U - 64U))
+
 /* ------------------------------------------------------------------------- */
 /* Static state                                                              */
 /* ------------------------------------------------------------------------- */
@@ -176,6 +189,13 @@ void usb_debug_init(void)
     if (g_usb_initialized != 0U) {
         return;
     }
+
+    NVIC_ICER1 = USBFS_WKUP_IRQ_BIT;
+    NVIC_ICER2 = USBFS_IRQ_BIT;
+    NVIC_ICPR1 = USBFS_WKUP_IRQ_BIT;
+    NVIC_ICPR2 = USBFS_IRQ_BIT;
+    __asm volatile ("dsb sy" ::: "memory");
+    __asm volatile ("isb sy" ::: "memory");
 
     usb_rcu_config();
     usb_gpio_config();
