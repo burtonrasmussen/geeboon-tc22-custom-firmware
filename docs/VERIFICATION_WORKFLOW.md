@@ -23,12 +23,25 @@ about 25–30 minutes and is dominated by screen parity (~15 min) and full-syste
 compares the current tree and images against that stamp, so you do not need to
 rerun the matrix just to answer "is this still the verified build?".
 
+## 0. Announce the run before starting it
+
+Before starting verification, post **short vs long**, the **ETA**, the **reason**,
+and how to check progress (`make status`):
+
+| Mode | Command | Typical time | Use when |
+|---|---|---|---|
+| **Short** | `make verify-fast` + `make test-one T=...` for affected files | **3–5 min** | UI, wording, docs, test-only, tooling |
+| **Long** | `make verify` | **25–30 min** (`full_system` ~8.5 min + `screens_parity` ~15 min) | before flashing/tagging; startup, linker, SRAM, settings/migration, flash persistence, shared control/UI drawing, libc/printf, parser |
+
+Do not start a long run silently; say what is running and when to come back.
+
 ## 1. Loop with `make verify-fast`, finish with `make verify`
 
 ```bash
-make verify-fast      # build + verify_build + differential + e2e + v131 UI (~2-3 min)
-make verify           # full matrix; writes build/verify.stamp on success
+make verify-fast      # short: build + verify_build + differential + e2e + v131 UI (~3-5 min)
+make verify           # long: full matrix; writes build/verify.stamp on success
 make verify-check     # images/firmware inputs vs. the last full verify
+make status           # lock + newest log + last line, while a suite runs
 ```
 
 Do not run `make verify` as a baseline before the code is ready; it is the final
