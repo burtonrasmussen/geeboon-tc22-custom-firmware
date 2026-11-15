@@ -421,6 +421,29 @@ def test_dialog_descriptions_dynamic_and_lightweight():
     print("  PASS: in-dialog help is option-specific, width-checked, and only redrawn on change")
 
 
+def test_min_voltage_help_text():
+    """The Min Input Voltage help explains the internal DC cutoff and default."""
+    uc, syms, lcd = create_vm(True)
+    draws = capture_draws(uc, syms)
+    uc.mem_write(SETTINGS + 0x10, b"\xB1")
+    uc.mem_write(SETTINGS + 0x11, b"\x00")
+    uc.mem_write(SETTINGS + 0x12, b"\x01")
+    uc.mem_write(0x200015D4, struct.pack("<I", 0x200015E8))
+    uc.mem_write(0x200015E8 + 0x32, b"\x18")
+
+    call_fn(uc, syms["UI_EnterSettingsMenu"])
+    call_fn(uc, syms["UI_Dispatch"], 0)
+    tick = _nav(uc, syms, [0x01] + [0x10] * 3)   # Root -> Station -> Min Input Voltage
+    draws.clear()
+    _nav(uc, syms, [0x01], tick)
+    text = [d[1] for d in draws if "Low-voltage cutoff" in d[1]]
+    assert text, f"Min Input Voltage help missing: {[d[1] for d in draws]}"
+    for line in text[0].split("\n"):
+        assert len(line) <= 34, f"help line too wide: {line!r}"
+    assert "not wall voltage" in text[0] and "Leave at the default" in text[0]
+    print("  PASS: Min Input Voltage help explains the internal DC cutoff and default")
+
+
 def test_mode_dependent_menu_visibility():
     """Settings that cannot apply in the current mode/toggle must be hidden."""
     uc, syms, lcd = create_vm(True)
@@ -586,6 +609,7 @@ def main():
     test_fault_card_visibility()
     test_dialog_descriptions_dynamic_and_lightweight()
     test_no_tip_dash_is_not_repainted()
+    test_min_voltage_help_text()
     test_mode_dependent_menu_visibility()
     test_shutdown_wake_help_text()
     test_menu_wording_updates()

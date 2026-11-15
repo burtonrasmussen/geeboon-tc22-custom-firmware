@@ -652,7 +652,12 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
         return "Degrees added or removed per\nencoder detent.";
     }
     if (item == &g_station_items[3]) {
-        return "Station cuts off heating if\nsupply drops below this voltage.";
+        return "Low-voltage cutoff for the\n"
+               "station's internal DC supply\n"
+               "(not wall voltage). Below it,\n"
+               "heating stops with a voltage\n"
+               "error. Leave at the default;\n"
+               "adjust only for a DC supply.";
     }
     if (item == &g_station_items[4]) {
         return (val == 0)
