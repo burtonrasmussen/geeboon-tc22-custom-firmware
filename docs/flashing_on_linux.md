@@ -17,7 +17,7 @@ When plugged into a PC via the front USB-C data port, the TC22 enumerates as:
 
 ## Why Standard Linux `cp` and `dd oflag=sync` Fail
 
-1. **`cp` to `/media/burton/GEEBOON-MSD/`:**
+1. **`cp` to `/media/$USER/GEEBOON-MSD/`:**
    - `udisks2` mounts `vfat` with `-o flush`.
    - When `cp` creates a new file (`O_CREAT`), `vfat` with `-o flush` immediately writes a 0-byte directory entry (and/or LFN entries for long filenames), or flushes clusters out of the order the bootloader expects.
    - **Result:** The TC22 stays on `USB ON`, ignores the transfer, and the file disappears on remount.

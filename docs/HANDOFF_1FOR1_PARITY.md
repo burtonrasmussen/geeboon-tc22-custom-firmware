@@ -95,7 +95,7 @@ Logs are in `build/verification/`. They are generated artifacts and are removed 
 The Makefile uses the installed toolchain at:
 
 ```text
-/home/burton/.arduino15/packages/Seeeduino/tools/arm-none-eabi-gcc/9-2019q4/bin
+$HOME/.arduino15/packages/Seeeduino/tools/arm-none-eabi-gcc/9-2019q4/bin
 ```
 
 Python tests were run with Unicorn 2.1.4. From the project directory:

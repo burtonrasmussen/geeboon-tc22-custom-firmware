@@ -1,0 +1,17 @@
+# Normalise text line endings, but never touch binaries
+* text=auto eol=lf
+
+# Binary artifacts
+*.bin binary
+*.exe binary
+*.gbn binary
+*.pdf binary
+*.png binary
+
+# Mirrored GEEBOON artifacts must stay byte-identical to the published originals.
+# The release notes are stored CRLF by the vendor; normalising them would change
+# their SHA-256 and invalidate firmware/SHA256SUMS.
+firmware/stock/HC24_TC22_1.28_20260507_release_notes.txt -text
+firmware/stock/*.bin -text
+firmware/patched/*.bin -text
+tools/GBN_MAKER.exe -text

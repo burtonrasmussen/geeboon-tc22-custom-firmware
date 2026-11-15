@@ -2,6 +2,18 @@
 
 Research, binary patching, and incremental C reconstruction for the **Geeboon TC22** (Hardware `HardVER: 3.00`, `BootVER: 1.01`, base firmware `AppVER: 1.28`).
 
+> [!WARNING]
+> **This is firmware for a mains-powered 240 W soldering station.** Nothing here
+> is certified or supported by GEEBOON. Stock-equivalent behavior was bench-tested
+> on a TC22 with **T245 tips only**; T12, C210, C115 and C470 cartridges, `AT`
+> serial and thermometer-calibrated operation are unverified. A wrong image, a
+> mismatched cartridge or a bad thermal calibration can destroy tips, the station,
+> or the board you are working on. Read [flashing on Linux](docs/flashing_on_linux.md)
+> before writing anything to the device, and keep a factory image on hand.
+
+*Not affiliated with GEEBOON.* Licensing is split — see [NOTICE](NOTICE) before
+you reuse anything here.
+
 **v1.28 Reconstruction Status (Git tag `v1.28`):** The C/assembly source
 reconstruction of stock **v1.28** is complete for project purposes, passes all
 isolated and full-system Unicorn differential checks (`make verify-reconstruction && make verify`),
@@ -19,14 +31,55 @@ USB serial logging is explicitly out of scope for v1.31.
 
 ---
 
+## Licensing, provenance and status
+
+Three kinds of material live in this repository and they do **not** share a license:
+
+- **This project's own work** — `src/`, `reconstruction/`, `tools/`, `tests/`,
+  `docs/`, `reference/` — is **MIT** licensed ([LICENSE](LICENSE)).
+- **GEEBOON's firmware and tools**, mirrored unmodified because GEEBOON only
+  distributes them through Google Drive and Baidu share links, is **not**
+  covered by that license. Copyright stays with GEEBOON; the copies are included
+  on the same tolerated-mirror basis as the other community archive, unmodified
+  and with hashes recorded in [firmware/README.md](firmware/README.md).
+- **Patched builds and extracted asset tables** are derivative of GEEBOON's
+  image. The patch scripts are MIT; the resulting binaries are not ours to license.
+
+[NOTICE](NOTICE) spells out exactly which file is in which category, and records
+the unresolved status of the instruction-derived source. If you are a rights
+holder and want something taken down, open an issue.
+
+The stock v1.28 image is the immutable reference for everything here. Verify it
+before trusting any build or comparison:
+
+```bash
+sha256sum -c firmware/SHA256SUMS
+# d32587afc1933f8d40611ce8b76ea0dbeda20cd246104a4bfae17553427e6b15  firmware/stock/TC24_TC22_1.28_20260509.bin
+```
+
+That hash matches GEEBOON's official `HC24_TC22_1.28 20260509.zip` as distributed
+through the store's Drive folder, and the copy in the
+[`pwunkz14` community archive](https://github.com/pwunkz14/Geeboon-HC24-TC22-TA305-HA310-firmware).
+
+### What is and is not verified
+
+Verified: emulator parity across the differential, E2E, full-system and screen
+suites; physical flashing on a TC22; T245 tips at the bench.
+
+Not verified: T12, C210, C115 and C470 cartridges, the `AT` serial protocol,
+thermometer-measured calibration, and GCC-vs-ARMCC `.text` byte identity. Do not
+read "reconstruction complete" as "safe on every cartridge".
+
+---
+
 ## Project Structure
 
-- `firmware/stock/` — Unmodified official `v1.28` binary (`TC24_TC22_1.28_20260509.bin`, `369,152` bytes) and release notes.
+- `firmware/stock/` — Unmodified official `v1.28` binary (`TC24_TC22_1.28_20260509.bin`, `369,152` bytes) and release notes. Mirrored vendor material; see [firmware/README.md](firmware/README.md) for provenance and hashes.
 - `firmware/patched/` — Tested & verified patched builds (`fw_1.29_scroll_fix.bin`, `fw_1.30_declutter.bin`).
 - `tools/` —
   - `patch_v128.py`: Reproducible binary patcher for `v1.28` (graph scroll-direction fix, `--declutter-graph` header overhaul, and `AppVER` bump).
   - `flash_tc22.sh`: Safe Linux flashing helper using `mcopy` (`mtools`) to avoid kernel `vfat` `-o flush` premature directory updates.
-  - `GBN_MAKER.exe`: Official Geeboon `.bin` → `.gbn` theme wrapper (background image + 5 RGB565 colors + CRC32).
+  - `GBN_MAKER.exe`: Official Geeboon `.bin` → `.gbn` theme wrapper (background image + 5 RGB565 colors + CRC32). Mirrored vendor tool, not MIT licensed.
 - `docs/` —
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
   - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 custom-firmware deltas, defaults/migration rules, v1.31 test coverage and hardware bench checklist.

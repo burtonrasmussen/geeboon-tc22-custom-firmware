@@ -1,0 +1,73 @@
+# NOTICE — scope of licensing and third-party material
+
+This repository is **unofficial**. It is not affiliated with, endorsed by, or
+supported by GEEBOON. "GEEBOON", "TC22", "HC24", "TA305" and "HA310" are used
+only to identify the hardware this work targets.
+
+The repository mixes three kinds of material that do **not** share one license.
+`LICENSE` (MIT) applies only to Tier 1.
+
+## Tier 1 — original work: MIT (see LICENSE)
+
+Everything authored for this project:
+
+- `src/`, `reconstruction/`, `tc22_app.ld`, `Makefile`
+- `tools/` scripts (`patch_v128.py`, `flash_tc22.sh`, `extract_assets.py`,
+  `stock_reference.py`, `scatter_reference.py`, `image_diff.py`,
+  `verify_stamp.py`, `audit_test_deltas.py`, `deepseek_worker.py`,
+  `run_logged.sh`, `test_status.sh`)
+- `tests/`
+- `docs/`
+- `reference/` (hashes, vectors, addresses and other measurements)
+
+## Tier 2 — mirrored vendor artifacts: no license claimed
+
+These are GEEBOON's works, redistributed **unmodified** as long as GEEBOON
+publishes firmware only through Google Drive and Baidu share links, which are
+not durable. Copyright remains with GEEBOON. No license is granted or implied
+here; they are included on the same tolerated-mirror basis as other community
+archives. Provenance and hashes are recorded in `firmware/README.md` and
+`firmware/SHA256SUMS`.
+
+- `firmware/stock/TC24_TC22_1.28_20260509.bin`
+- `firmware/stock/HC24_TC22_1.28_20260507_release_notes.txt`
+- `tools/GBN_MAKER.exe`
+
+## Tier 3 — patched builds: derivative works
+
+`firmware/patched/fw_1.29_scroll_fix.bin` and
+`firmware/patched/fw_1.30_declutter.bin` are GEEBOON's v1.28 image with the
+project's own binary patches applied. The patch scripts that produce them are
+Tier 1 and MIT-licensed; the resulting binaries remain derivative works of
+GEEBOON's firmware and carry the same unresolved status as Tier 2.
+
+## Tier 4 — extracted vendor data tables: status unresolved
+
+`src/rom_assets_fonts.c`, `src/rom_assets_icons.c`, `src/rom_assets_gbk.c` and
+`src/bg_image_assets.c` are byte-for-byte transcriptions of data tables read out
+of GEEBOON's image (glyph, icon, font and background data). They are committed
+so the reconstruction links, not as a claim of authorship. Some of the glyph
+data may originate from a third-party type foundry. They can be regenerated
+from a user-supplied image with `tools/extract_assets.py`.
+
+## Reverse engineering statement
+
+`src/` and `reconstruction/` are a source reconstruction produced by inspecting
+and emulating the stock binary. It is interoperability-oriented research on
+hardware the operator owns: to fix defects, restore reproducibility, and make
+the appliance moddable. It is not presented as an independent reimplementation,
+and Tier 1's MIT grant does not assert that no third-party rights attach to
+instruction-derived expression.
+
+If you are a rights holder and want something removed, open an issue — it will
+be handled without argument.
+
+## Safety
+
+This firmware drives a mains-powered heater and a 240 W-class power stage.
+Nothing here is certified. Stock-adjacent behavior was bench-checked on a TC22
+with T245 tips only; T12, C210, C115 and C470 cartridges, `AT` serial and
+thermometer-calibrated operation are **not** bench-verified. A wrong image, a
+wrong cartridge, or a bad thermal calibration can destroy tips, the station, or
+the work on your bench. Flash at your own risk, and read
+`docs/flashing_on_linux.md` before writing anything to the device.
