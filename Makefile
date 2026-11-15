@@ -62,6 +62,17 @@ build/tc22_fw.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(R
 
 dry-run: build/tc22_fw_dryrun.bin
 
+# v1.32 USB bring-up: heater-disabled, and the stock PC13/VBUS auto-reset is
+# bypassed so a live app can be tested with a normal USB cable.
+usb-test-dryrun: build/tc22_fw_usbtest.bin
+
+build/tc22_fw_usbtest.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(RECOVERY_OBJS) tc22_app.ld
+	@mkdir -p build
+	$(CC) $(CFLAGS) -DTC22_DRY_RUN_HEATER_DISABLED -DTC22_USB_DEBUG $(SRCS) $(ASMS) $(RECOVERY_OBJS) -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw_usbtest.map -lm -lgcc -o build/tc22_fw_usbtest.elf
+	$(OBJCOPY) -O binary build/tc22_fw_usbtest.elf $@
+	$(NM) -n build/tc22_fw_usbtest.elf > build/tc22_fw_usbtest.nm
+	$(SIZE) build/tc22_fw_usbtest.elf
+
 build/tc22_fw_dryrun.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(RECOVERY_OBJS) tc22_app.ld
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DTC22_DRY_RUN_HEATER_DISABLED $(SRCS) $(ASMS) $(RECOVERY_OBJS) -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw_dryrun.map -lm -lgcc -o build/tc22_fw_dryrun.elf

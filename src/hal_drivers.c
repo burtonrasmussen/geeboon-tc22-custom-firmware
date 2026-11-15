@@ -216,6 +216,14 @@ void Encoder_Init(void)
  */
 void Input_DispatchEncoder(void)
 {
+#ifdef TC22_USB_DEBUG
+    /* v1.32 USB test: PC13 is driven by USB VBUS. Treating that as a
+     * boot/reset request forces the bootloader whenever USB is plugged in.
+     * The stock PC13 auto-reset is intentionally bypassed for this build;
+     * bootloader recovery remains power-off + USB and the sys+update; path. */
+    g_pc13_hold_cnt = 0U;
+    return;
+#else
     if (GPIO_ReadInputDataBit(GPIOC_BASE, 0x2000U) != 0U) {
         g_pc13_hold_cnt++;
         if (g_pc13_hold_cnt >= 101U) {
@@ -228,6 +236,7 @@ void Input_DispatchEncoder(void)
     } else {
         g_pc13_hold_cnt = 0U;
     }
+#endif
 }
 
 /* =========================================================================
