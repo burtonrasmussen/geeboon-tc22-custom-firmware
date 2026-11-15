@@ -10,7 +10,7 @@ and was confirmed on physical TC22 hardware with T245 tips. See
 recovery, remaining ARMCC vs. GCC codegen caveats, and untested cartridge/serial
 scope.
 
-**v1.31 Custom Firmware (branch `feat/v131`, emulator-verified, not yet flashed):**
+**v1.31 Custom Firmware (tag `v1.31`, emulator-verified and hardware-flashed):**
 Adds Graph theme + Scalding Protection defaults, a non-destructive settings
 migration for existing v1.28/v1.30 flashes, the decluttered Theme 1 header,
 right-to-left strip chart, scalding/fault cards, and a menu/dialog wording and
@@ -31,6 +31,7 @@ USB serial logging is explicitly out of scope for v1.31.
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
   - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 custom-firmware deltas, defaults/migration rules, v1.31 test coverage and hardware bench checklist.
   - [VERIFICATION_WORKFLOW.md](docs/VERIFICATION_WORKFLOW.md): fast-loop vs full-matrix commands, build/logs test logging, serialized suites, and the pre-change delta audit.
+  - [V132_USB_DEBUG_PLAN.md](docs/V132_USB_DEBUG_PLAN.md): v1.32 USB CDC debug-channel plan, bootloader/recovery model, memory constraints, phased milestones and open decisions.
   - [flashing_on_linux.md](docs/flashing_on_linux.md): How `GEEBOON-MSD` (`0484:5722`) behaves on Linux, why `cp` / `dd oflag=sync` fail, and the verified `mcopy` procedure.
   - [memory_map_and_addresses.md](docs/memory_map_and_addresses.md): MCU architecture, flash layout, verified function addresses, RAM globals, and patch offsets.
   - [HANDOFF_1FOR1_PARITY.md](docs/HANDOFF_1FOR1_PARITY.md): Live agent handoff guide, build/test matrix, and step-by-step instructions to finish 1-for-1 `v1.28` C parity.
