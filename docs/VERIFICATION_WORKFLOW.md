@@ -5,11 +5,30 @@ this repo's expensive Unicorn suites. Follow them for any change that touches a
 shared default, the displayed version, user-visible wording, or a screen the
 parity suite compares against stock v1.28.
 
+## Is `make verify` overkill?
+
+Yes for routine iteration; no as a release/flash gate. The full matrix takes
+about 25–30 minutes and is dominated by screen parity (~15 min) and full-system
+(~8.5 min). Once the code is known-good, use `make verify-fast` per change and
+`make test-one` for the affected file. Run the full matrix only when:
+
+- the change touches startup, the linker script, SRAM layout, `.data`/`.bss`, or
+  libc/printf;
+- a shared default, the settings layout, or flash persistence changes;
+- UI drawing or wording changes that the parity suite compares (or you changed a
+  screen delta entry);
+- you are about to flash hardware or tag a release.
+
+`make verify` records `build/verify.stamp` when it passes. `make verify-check`
+compares the current tree and images against that stamp, so you do not need to
+rerun the matrix just to answer "is this still the verified build?".
+
 ## 1. Loop with `make verify-fast`, finish with `make verify`
 
 ```bash
-make verify-fast      # build + verify_build + differential + e2e + v131 UI (~2-4 min)
-make verify           # full matrix incl. reset/relocation audits, full-system, screen parity
+make verify-fast      # build + verify_build + differential + e2e + v131 UI (~2-3 min)
+make verify           # full matrix; writes build/verify.stamp on success
+make verify-check     # images/firmware inputs vs. the last full verify
 ```
 
 Do not run `make verify` as a baseline before the code is ready; it is the final
@@ -20,6 +39,17 @@ make test-one T=tests/test_v131_ui.py
 make test-one T=tests/test_reset_images.py
 ```
 
+**Freeze the source before the final matrix.** A cosmetic edit after a passing
+run invalidates the stamp and, if you let it, costs another full run. Batch all
+edits first; if one lands afterwards, run only the targeted suites unless it
+touched layout, settings or shared drawing. The stamp check distinguishes:
+
+- `images` / `firmware_inputs` changed → rerun `make verify` before flashing;
+- `build_config` (Makefile) changed → check build rules, rebuild and verify if
+  flags moved;
+- `reference` / `test_tooling` changed → rerun the affected tests; the image is
+  unaffected.
+
 ## 2. Logs live in `build/logs/`, never `/tmp`
 
 `tools/run_logged.sh` writes full output to `build/logs/<name>.log` and prints a
@@ -27,13 +57,20 @@ make test-one T=tests/test_reset_images.py
 it. Sandboxed shells get an isolated `/tmp`, so logs written there cannot be
 inspected afterwards; `build/` is workspace visible and git-ignored.
 
-## 3. One emulator suite at a time
+## 3. One emulator suite at a time; poll instead of blocking
 
 `tools/run_logged.sh` takes an exclusive `flock` on `build/.test.lock` for the
 duration of the command. Two Unicorn suites therefore serialize instead of
 fighting for CPU (concurrent runs stretched a 24 s test to 11 min in practice).
 The pre-existing `make verify-reconstruction` tests are short and run before the
 UI suites; do not launch them in parallel with a UI suite by hand.
+
+While a long suite runs, use `make status` rather than a long blocking wait. It
+shows the lock state, each log's age/size/last line, and the verify stamp:
+
+```bash
+make status
+```
 
 ## 4. Audit the blast radius before changing stock-sensitive behavior
 

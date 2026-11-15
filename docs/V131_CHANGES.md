@@ -103,7 +103,9 @@ Reproduce:
 ```bash
 make audit-deltas                      # list intentional deltas and affected tests
 make verify-fast                       # build + non-UI suites + v131 acceptance
-make verify                            # full matrix (logs in build/logs/)
+make verify                            # full matrix; writes build/verify.stamp
+make verify-check                      # images/firmware vs. the last full verify
+make status                            # lock + newest logs + stamp, while a suite runs
 ```
 
 See `docs/VERIFICATION_WORKFLOW.md` for the test-log, serialization and
