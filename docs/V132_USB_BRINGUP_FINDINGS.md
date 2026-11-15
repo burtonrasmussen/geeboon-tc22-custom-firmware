@@ -4,6 +4,21 @@ Date: 2026-11-14
 Branch: `feat/v132` (`f4fc30f` at the time of this record)
 Status: **blocked by board/boot-path behavior; no v1.32 USB release.**
 
+## Confirmed hardware (2026-11-15)
+
+- MCU: **GD32F303RET6** (Cortex-M4F, 512 KB flash, 64 KB SRAM, LQFP64).
+- USB: **USBFS OTG FS at `0x50000000`, IRQ 67** is the correct controller.
+  The earlier classic-USBD hypothesis (IRQ 19/20, `0x40005C00`) is ruled out.
+  The v1.32 vendor USBFS stack was the right peripheral; the failure is in
+  attach/init or the board's VBUS path, not the core selection.
+- 4-pin header labeled `JTAG`: almost certainly the SWD programming header
+  (SWDIO/SWCLK/GND plus 3.3 V reference). Pinout to be confirmed with a meter.
+- `CC6903SO ELC-20A` (8-pin): Hall-effect current sensor, 20 A class.
+- `HYG210P06` (8-pin): P-channel MOSFET, power-switching device.
+- Board marking: `26132 TC22 20240708`.
+- Neither the current sensor nor the P-MOSFET is a USB controller; they are
+  power/heater-path parts and should not be disturbed for USB work.
+
 ## Result
 
 With the station running the application and AC power on, connecting **USB
@@ -20,6 +35,13 @@ enumerates `0484:5722` (`GEEBOON Upgrade Tool`). This happens:
 The VBUS-only test is decisive: the reset is caused by the board's USB
 power/boot path, not by the CDC stack, descriptors, polling, or an inherited
 USB interrupt.
+
+A **data-only cable** (VBUS blocked, D+/D-/GND/CC passed) does **not** reset
+the station; the app keeps running. With the USB-disabled diagnostic image,
+Linux then saw a full-speed device attach but no enumeration (expected: no USB
+code). With the v1.32 USBFS CDC image, Linux saw **no attach at all** while the
+app stayed healthy. That points at the USBFS init/D+ pull-up (VBUS-dependent
+PHY or a connect-sequence issue), not at a CPU reset.
 
 ## What was tried
 
@@ -53,14 +75,12 @@ hardware/reset level. The application cannot veto it from firmware: even with
 no USB code and no USB IRQ enabled, VBUS resets the MCU, the bootloader runs,
 sees USB, and stays in MSD mode.
 
-This also means the exact USB controller is still unconfirmed:
-
-- The GD32F10x/F30x **USBFS** is at `0x50000000` with IRQ 67.
-- The classic **USBD** (STM32F103-style) is at `0x40005C00` with IRQ 20.
-- The board docs say GD32F103/STM32F103-compatible, which favors the classic
-  USBD. The vendor USBFS stack used in Phase 1 may therefore target the wrong
-  core. It is not the cause of the reset, but it would need to be replaced or
-  revalidated if the VBUS block is ever removed.
+The MCU is now confirmed as **GD32F303RET6**, so the USBFS controller at
+`0x50000000`/IRQ 67 is the correct one. The app-side no-attach needs to be
+debugged at the USBFS/PHY level (clock, `GCCFG`/VBUS sensing, D+ pull-up,
+`usbd_connect`, PA11/PA12), not by replacing the core. The data-only result
+also suggests the USBFS PHY or pull-up may require VBUS; confirm this with SWD
+before deciding whether a data-only cable can ever carry app USB.
 
 ## Next steps (hardware/SWD)
 

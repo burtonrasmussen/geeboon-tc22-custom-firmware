@@ -16,10 +16,11 @@ duty, setpoint, error state and commands).
 
 | Fact | Evidence |
 |---|---|
+| MCU is **GD32F303RET6** (Cortex-M4F, 512 KB flash, 64 KB SRAM) | board marking, 2026-11-15 |
 | Bootloader lives at `0x08000000..0x0800BFFF` (48 KB), app at `0x0800C000` | `docs/memory_map_and_addresses.md` |
 | Bootloader enumerates as USB MSD `0484:5722`, 512 KiB | `docs/flashing_on_linux.md`, `lsusb` |
 | App clock is **120 MHz** (SysTick LOAD 119999) | stock boot in Unicorn |
-| USBFS peripheral base **`0x50000000`**, IRQ **67** (vector 83), on GD32F10x/F30x | GD32 device headers |
+| USBFS peripheral base **`0x50000000`**, IRQ **67** (vector 83), confirmed for GD32F303RET6 | GD32F30x device headers + board marking |
 | USB clock prescaler: `RCU_CFG0_USBFSPSC` bits 22:23; `/2.5` = 48 MHz | GD32F10x `gd32f10x_rcu.h` |
 | USBFS clock enable: `RCU_AHBEN_USBFSEN` bit 12 | same |
 | App currently has **no USB code** (no USBFS base references, no CDC strings) | stock binary scan |
@@ -143,8 +144,8 @@ udev rule.
 
 ### Phase 0 — Confirm the hardware facts (0.5 day)
 
-- Read the MCU part marking; confirm GD32F10x/F30x USBFS (`0x50000000`, IRQ 67)
-  and PA11/PA12.
+- MCU confirmed **GD32F303RET6**: USBFS at `0x50000000`, IRQ 67, PA11/PA12.
+  The remaining Phase 0 item is the VBUS/reset and USBFS attach behavior.
 - If a SWD probe is available, dump the 48 KB bootloader and disassemble its USB
   init/descriptors to confirm clock, PMA layout and attach behavior. Otherwise
   use the GD32F10x/F30x USBFS library/reference manual.
@@ -250,7 +251,10 @@ unit tests can be developed in parallel without hardware.
 
 ## 11. Open questions
 
-- Exact MCU part (GD32F103 vs F303) and whether the board uses VBUS sensing.
+- Whether the board's USB VBUS path resets the MCU/BOOT0; a data-only cable
+  avoids the reset, but the USBFS PHY then does not attach.
+- Whether the USBFS PHY/D+ pull-up needs VBUS, or the attach sequence is
+  failing for a clock/`GCCFG`/`usbd_connect` reason; SWD required.
 - Whether the bootloader's `0xEEEE` magic is checked on every reset or only on
   power-on; test on hardware.
 - Whether the app's 120 MHz clock can be kept while USB runs at 48 MHz (`/2.5`)
