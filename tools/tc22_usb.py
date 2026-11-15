@@ -123,6 +123,18 @@ class Link:
         termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
         self.seq = 1
         self.buf = bytearray()
+        # The app starts USBD lazily on VBUS and sends a text banner on
+        # configuration. Let the first configuration settle, then discard any
+        # banner bytes already queued.
+        time.sleep(0.35)
+        try:
+            while True:
+                r, _, _ = select.select([self.fd], [], [], 0)
+                if not r:
+                    break
+                os.read(self.fd, 4096)
+        except BlockingIOError:
+            pass
 
     def close(self):
         os.close(self.fd)
@@ -186,10 +198,20 @@ class Link:
                 "max_frame": max_frame, "tx_ring": tx, "rx_ring": rx, "uid": uid}
 
     def hello(self):
-        p = self.request(MSG_HELLO, struct.pack("<HH", 1, FRAME_MAX), MSG_HELLO_ACK)
-        fw, proto, max_frame, caps, tx, rx = struct.unpack_from("<HHHIHH", p, 0)
-        return {"fw": fw, "protocol": proto, "max_frame": max_frame,
-                "caps": caps, "tx_ring": tx, "rx_ring": rx}
+        # The first HELLO can race the lazy USBD configuration; it is
+        # idempotent, so retry once rather than failing the first command.
+        last = None
+        for _ in range(2):
+            try:
+                p = self.request(MSG_HELLO, struct.pack("<HH", 1, FRAME_MAX),
+                                 MSG_HELLO_ACK)
+                fw, proto, max_frame, caps, tx, rx = struct.unpack_from("<HHHIHH", p, 0)
+                return {"fw": fw, "protocol": proto, "max_frame": max_frame,
+                        "caps": caps, "tx_ring": tx, "rx_ring": rx}
+            except TimeoutError as exc:
+                last = exc
+                time.sleep(0.25)
+        raise last
 
     def snapshot(self):
         return parse_snapshot(self.request(MSG_GET_SNAPSHOT, b"", MSG_SNAPSHOT))
