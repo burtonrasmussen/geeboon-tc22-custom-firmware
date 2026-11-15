@@ -16,6 +16,7 @@
 
 #include "tc22_hw.h"
 #include "usb_debug.h"
+#include "usb_protocol.h"
 
 #define GPIOC_IDR (*(volatile uint32_t *)0x40011008U)
 
@@ -173,6 +174,7 @@ void Task_Comm(void *arg)
     for (;;) {
         UART_PollComm();
         usb_debug_poll();
+        usb_protocol_poll();
         vTaskDelay(1U);
     }
 }

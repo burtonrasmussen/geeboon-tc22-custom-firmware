@@ -87,6 +87,7 @@ read "reconstruction complete" as "safe on every cartridge".
   - [V132_USB_DEBUG_PLAN.md](docs/V132_USB_DEBUG_PLAN.md): v1.32 USB CDC debug-channel plan, bootloader/recovery model, memory constraints, phased milestones and open decisions.
   - [V132_USB_BRINGUP_FINDINGS.md](docs/V132_USB_BRINGUP_FINDINGS.md): bring-up result — USB VBUS raises PC13, whose firmware boot/reset path resets into the bootloader; the F303 USBFS core is correct and the remaining issue is USBFS attach.
   - [GD32F303RET6_PINOUT.md](docs/GD32F303RET6_PINOUT.md): LQFP64 pinout diagram and full used/unused pin audit with alternate functions.
+  - [V132_USB_PROTOCOL.md](docs/V132_USB_PROTOCOL.md): COBS-framed USB debug protocol, snapshot/stream/CMD/BOOT messages and host tool.
   - [flashing_on_linux.md](docs/flashing_on_linux.md): How `GEEBOON-MSD` (`0484:5722`) behaves on Linux, why `cp` / `dd oflag=sync` fail, and the verified `mcopy` procedure.
   - [memory_map_and_addresses.md](docs/memory_map_and_addresses.md): MCU architecture, flash layout, verified function addresses, RAM globals, and patch offsets.
   - [HANDOFF_1FOR1_PARITY.md](docs/HANDOFF_1FOR1_PARITY.md): Live agent handoff guide, build/test matrix, and step-by-step instructions to finish 1-for-1 `v1.28` C parity.

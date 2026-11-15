@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Host-side checks for the v1.32 USB protocol framing and snapshot layout."""
+
+import struct
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import tc22_usb as proto  # noqa: E402
+
+
+class UsbProtocol(unittest.TestCase):
+    def test_crc_ccitt_vector(self):
+        self.assertEqual(proto.crc16(b"123456789"), 0x29B1)
+
+    def test_cobs_roundtrip(self):
+        for data in (b"", b"\x00", b"\x00\x00", b"abc", bytes(range(256)) * 2):
+            enc = proto.cobs_encode(data)
+            self.assertNotIn(b"\x00", enc, "COBS payload must not contain a delimiter")
+            self.assertEqual(proto.cobs_decode(enc), data)
+
+    def test_frame_roundtrip_and_crc_reject(self):
+        frame = proto.build_frame(proto.MSG_PING, 0x1234, b"\x00abc\x00")
+        self.assertTrue(frame.endswith(b"\x00"))
+        enc = frame[:-1]
+        body = proto.cobs_decode(enc)
+        msg_type, seq, length = struct.unpack_from("<BHH", body, 1)
+        self.assertEqual((msg_type, seq, length), (proto.MSG_PING, 0x1234, 5))
+        self.assertEqual(body[6:11], b"\x00abc\x00")
+        crc = struct.unpack_from("<H", body, 6 + length)[0]
+        self.assertEqual(crc, proto.crc16(body[:6 + length]))
+        bad = bytearray(body)
+        bad[-1] ^= 0xFF
+        self.assertNotEqual(proto.crc16(bad[:-2]), struct.unpack_from("<H", bad, len(bad) - 2)[0])
+
+    def test_snapshot_layout(self):
+        self.assertEqual(proto.SNAP.size, 36)
+        values = list(range(1, 20))
+        s = proto.parse_snapshot(proto.SNAP.pack(*values))
+        self.assertEqual(s["ms"], 1)
+        self.assertEqual(s["flags"], 19)
+        self.assertEqual(len(s), 19)
+
+    def test_constants_match_firmware_contract(self):
+        self.assertEqual(proto.FRAME_MAGIC, 1)
+        self.assertEqual(proto.FRAME_MAX, 512)
+        self.assertEqual(proto.MSG_HELLO, 0x01)
+        self.assertEqual(proto.MSG_STREAM, 0x85)
+        self.assertEqual(proto.MSG_BOOT, 0x08)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -30,10 +30,19 @@ void usb_debug_poll(void);
  *  Single-producer: call from the communication task only. */
 void usb_debug_write(const char *text);
 
-/** Bytes dropped because the TX ring was full. */
-uint32_t usb_debug_tx_dropped(void);
+/** Enqueue raw bytes. Returns 1 if the whole block fit, 0 if dropped.
+ *  Non-blocking; single-producer (communication task). */
+int usb_debug_write_bytes(const uint8_t *data, uint16_t len);
 
-/** Received bytes dropped because the echo path found the TX ring full. */
+/** Free bytes in the TX ring. */
+uint16_t usb_debug_tx_free(void);
+
+/** Copy received bulk-OUT bytes out of the RX ring. Returns the count copied.
+ *  Single-consumer (communication task). */
+uint16_t usb_debug_read_bytes(uint8_t *dst, uint16_t max);
+
+/** Bytes dropped because the TX/RX ring was full. */
+uint32_t usb_debug_tx_dropped(void);
 uint32_t usb_debug_rx_dropped(void);
 
 /** Non-zero once usb_debug_init() has completed. */

@@ -24,6 +24,7 @@
 #include "usbd_core.h"
 #include "usbd_lld_int.h"
 #include "cdc_acm_core.h"
+#include "usb_protocol.h"
 
 /* ------------------------------------------------------------------------- */
 /* Direct register definitions (no GD32 SPL)                                 */
@@ -72,15 +73,21 @@ static usb_dev g_usbd;
 /* Zero-initialised by the stock startup code, so safe before usb_debug_init. */
 static uint8_t g_usb_initialized;
 
-/* TX ring plus bookkeeping. Lives in the 120-byte linker gap at 0x20003B08;
- * usb_debug_init() clears the whole .usb_bss region before use. */
-#define USB_DEBUG_TX_RING_SIZE 40U
+/* Protocol rings live in the 8 KB USBRAM region at 0x20004000, above the
+ * stock MSP; usb_debug_init() clears the whole .usb_bss region before use. */
+#define USB_DEBUG_TX_RING_SIZE 4096U
+#define USB_DEBUG_RX_RING_SIZE 1024U
+#define USB_DEBUG_TX_MASK      (USB_DEBUG_TX_RING_SIZE - 1U)
+#define USB_DEBUG_RX_MASK      (USB_DEBUG_RX_RING_SIZE - 1U)
 
 typedef struct {
     uint8_t  tx_ring[USB_DEBUG_TX_RING_SIZE];
+    uint8_t  rx_ring[USB_DEBUG_RX_RING_SIZE];
     uint16_t tx_head;
     uint16_t tx_tail;
     uint16_t tx_inflight;   /* bytes inside tx_ring reserved by an IN transfer */
+    uint16_t rx_head;
+    uint16_t rx_tail;
     volatile uint8_t  in_complete;
     volatile uint8_t  out_complete;
     volatile uint16_t out_len;
@@ -308,6 +315,7 @@ void usb_debug_init(void)
 
     g_usb.ready = 1U;
     g_usb_initialized = 1U;
+    usb_protocol_init();
 }
 
 /**
@@ -328,10 +336,9 @@ void usb_debug_write(const char *text)
     }
 
     while (*text != '\0') {
-        uint16_t next = (uint16_t)((g_usb.tx_head + 1U) % USB_DEBUG_TX_RING_SIZE);
+        uint16_t next = (uint16_t)((g_usb.tx_head + 1U) & USB_DEBUG_TX_MASK);
 
         if (next == g_usb.tx_tail) {
-            /* Ring full: drop this byte without blocking the caller. */
             g_usb.tx_dropped++;
             text++;
             continue;
@@ -342,20 +349,54 @@ void usb_debug_write(const char *text)
     }
 }
 
-/**
- * @brief Push one received byte into the echo path without blocking.
- */
-static void usb_debug_echo_byte(uint8_t byte)
+uint16_t usb_debug_tx_free(void)
 {
-    uint16_t next = (uint16_t)((g_usb.tx_head + 1U) % USB_DEBUG_TX_RING_SIZE);
+    uint16_t used;
 
-    if (next == g_usb.tx_tail) {
-        g_usb.rx_dropped++;
-        return;
+    if (g_usb_initialized == 0U) {
+        return 0U;
+    }
+    used = (uint16_t)((g_usb.tx_head - g_usb.tx_tail) & USB_DEBUG_TX_MASK);
+    return (uint16_t)((USB_DEBUG_TX_RING_SIZE - 1U) - used);
+}
+
+int usb_debug_write_bytes(const uint8_t *data, uint16_t len)
+{
+    uint16_t i;
+
+    if ((g_usb_initialized == 0U) || (data == NULL) || (len == 0U)) {
+        return 0;
+    }
+    if (len > usb_debug_tx_free()) {
+        g_usb.tx_dropped += len;
+        return 0;
     }
 
-    g_usb.tx_ring[g_usb.tx_head] = byte;
-    g_usb.tx_head = next;
+    for (i = 0U; i < len; i++) {
+        uint16_t next = (uint16_t)((g_usb.tx_head + 1U) & USB_DEBUG_TX_MASK);
+        g_usb.tx_ring[g_usb.tx_head] = data[i];
+        g_usb.tx_head = next;
+    }
+    return 1;
+}
+
+uint16_t usb_debug_read_bytes(uint8_t *dst, uint16_t max)
+{
+    uint16_t used;
+    uint16_t i;
+
+    if ((g_usb_initialized == 0U) || (dst == NULL) || (max == 0U)) {
+        return 0U;
+    }
+    used = (uint16_t)((g_usb.rx_head - g_usb.rx_tail) & USB_DEBUG_RX_MASK);
+    if (used > max) {
+        used = max;
+    }
+    for (i = 0U; i < used; i++) {
+        dst[i] = g_usb.rx_ring[g_usb.rx_tail];
+        g_usb.rx_tail = (uint16_t)((g_usb.rx_tail + 1U) & USB_DEBUG_RX_MASK);
+    }
+    return used;
 }
 
 void usb_debug_poll(void)
@@ -379,11 +420,12 @@ void usb_debug_poll(void)
     }
 
     if (g_usb.configured == 0U) {
-        /* SET_CONFIGURATION just completed. */
         g_usb.configured = 1U;
         g_usb.tx_head = 0U;
         g_usb.tx_tail = 0U;
         g_usb.tx_inflight = 0U;
+        g_usb.rx_head = 0U;
+        g_usb.rx_tail = 0U;
         g_usb.out_armed = 0U;
         g_usb.in_complete = 0U;
         g_usb.out_complete = 0U;
@@ -391,23 +433,22 @@ void usb_debug_poll(void)
         g_usb.tx_dropped = 0U;
         g_usb.rx_dropped = 0U;
 
-        /* The class installed its own callbacks in cdc_acm_init(); replace
-         * the data-endpoint callbacks with the flag-only versions. */
         g_usbd.ep_transc[EP_ID(CDC_DATA_IN_EP)][TRANSC_IN] = usb_debug_data_in;
         g_usbd.ep_transc[EP_ID(CDC_DATA_OUT_EP)][TRANSC_OUT] = usb_debug_data_out;
 
         usb_debug_write("TC22 v1.32 USB debug\r\n");
+        /* Terminate the human banner with a frame delimiter so a binary host
+         * discards it instead of trying to COBS-decode it with the first frame. */
+        (void)usb_debug_write_bytes((const uint8_t *)"\0", 1U);
     }
 
-    /* Retire the previous bulk IN transfer once the USB ISR reports it done. */
     if ((g_usb.tx_inflight != 0U) && (g_usb.in_complete != 0U)) {
-        g_usb.tx_tail = (uint16_t)((g_usb.tx_tail + g_usb.tx_inflight) %
-                                   USB_DEBUG_TX_RING_SIZE);
+        g_usb.tx_tail = (uint16_t)((g_usb.tx_tail + g_usb.tx_inflight) &
+                                   USB_DEBUG_TX_MASK);
         g_usb.tx_inflight = 0U;
         g_usb.in_complete = 0U;
     }
 
-    /* Consume a completed bulk OUT packet. */
     if (g_usb.out_complete != 0U) {
         uint16_t received = g_usb.out_len;
         uint16_t i;
@@ -416,14 +457,18 @@ void usb_debug_poll(void)
             received = USB_CDC_DATA_PACKET_SIZE;
         }
         for (i = 0U; i < received; i++) {
-            usb_debug_echo_byte(cdc->data[i]);
+            uint16_t next = (uint16_t)((g_usb.rx_head + 1U) & USB_DEBUG_RX_MASK);
+            if (next == g_usb.rx_tail) {
+                g_usb.rx_dropped++;
+                break;
+            }
+            g_usb.rx_ring[g_usb.rx_head] = cdc->data[i];
+            g_usb.rx_head = next;
         }
-
         g_usb.out_complete = 0U;
         g_usb.out_armed = 0U;
     }
 
-    /* Re-arm the bulk OUT endpoint. */
     if (g_usb.out_armed == 0U) {
         uint32_t primask = usb_irq_save();
 
@@ -435,7 +480,6 @@ void usb_debug_poll(void)
         usb_irq_restore(primask);
     }
 
-    /* Start the next bulk IN packet when the previous one has completed. */
     if ((g_usb.tx_inflight == 0U) && (g_usb.in_complete == 0U) &&
         (g_usb.tx_head != g_usb.tx_tail)) {
         uint16_t count;

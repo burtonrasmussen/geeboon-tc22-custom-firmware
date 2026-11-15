@@ -80,6 +80,8 @@ class V132Usb(unittest.TestCase):
                     self.assertIn(name, syms, f"missing preserved API symbol {name}")
                 self.assertIn("usbd_isr", syms)
                 self.assertIn("USB_LP_CAN1_RX0_IRQHandler", syms)
+                for name in ("usb_protocol_init", "usb_protocol_poll", "usb_protocol_log"):
+                    self.assertIn(name, syms, f"missing protocol symbol {name}")
 
     def test_ram_and_flash_budget(self):
         for stem in ("tc22_fw", "tc22_fw_dryrun"):
@@ -91,7 +93,7 @@ class V132Usb(unittest.TestCase):
                 self.assertLessEqual(syms["_ebss"] + 0x200, syms["_estack"],
                                      "less than 512 B reserved for MSP")
                 self.assertLessEqual(syms["_usb_bss_end"] - syms["_usb_bss_start"],
-                                     0x78, "USB state exceeds the 120-byte SRAM gap")
+                                     0x2000, "USB state exceeds the 8 KB USBRAM region")
                 self.assertLessEqual(syms["_etext"], 0x08040900,
                                      "reconstructed code overlaps style assets")
 
