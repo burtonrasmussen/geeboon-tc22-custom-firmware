@@ -70,5 +70,21 @@ V131_INIT_BYTE_DELTAS = {
     0x20001C90: (ord("M"), ord("m")),   # Shutdown Delay unit Min -> min
 }
 
+# v1.31 conditional-visibility callbacks installed into otherwise-NULL stock
+# menu_item_t.vis words. Address -> (C symbol, stock value). These are function
+# pointers in the initialized data block, so the reset/relocation audit must
+# normalize them explicitly just like the stock relocation records.
+V131_ITEM_VIS_DELTAS = {
+    0x20000230: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[1]
+    0x20000254: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[2]
+    0x20000278: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[3]
+    0x2000029C: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[4]
+    0x200017D8: ("Menu_Vis_StandSleepMode", 0),    # g_station_items[5]
+    0x20001B8C: ("Menu_Vis_PresetsEnabled", 0),    # g_temp_level_items[0]
+    0x20001BB0: ("Menu_Vis_PresetsEnabled", 0),    # g_temp_level_items[1]
+    0x20001BD4: ("Menu_Vis_PresetsEnabled", 0),    # g_temp_level_items[2]
+    0x20001DA4: ("Menu_Vis_PowerDropMode", 0),     # g_tools_items[10]
+}
+
 # 1.28 version literals that must be reviewed when bumping the displayed version.
 V131_VERSION_LITERALS = ("APP:1.28", "AppVER:1.28")

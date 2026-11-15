@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
 from v131_deltas import (  # noqa: E402
     V131_INIT_BYTE_DELTAS,
+    V131_ITEM_VIS_DELTAS,
     V131_SETTINGS_DELTAS,
     V131_STRING_DELTAS,
     V131_VERSION_LITERALS,
@@ -94,6 +95,7 @@ def main():
     print("Intentional v1.31 deltas (tests/v131_deltas.py)")
     print(f"  relocated menu strings : {len(V131_STRING_DELTAS)}")
     print(f"  inline unit bytes      : {len(V131_INIT_BYTE_DELTAS)}")
+    print(f"  menu vis pointers      : {len(V131_ITEM_VIS_DELTAS)}")
     settings = ", ".join(
         f"+{off:#04x} {stock if stock is None else hex(stock)} -> {new:#x}"
         for off, (stock, new) in sorted(V131_SETTINGS_DELTAS.items())

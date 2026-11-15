@@ -84,8 +84,9 @@ still suppresses all flash writes.
 Stock-parity coverage retained on this branch:
 
 - `tests/v131_deltas.py` is the single source of truth for the intentional
-  deltas: 34 relocated English menu strings plus three inline unit-label bytes
-  (`S`→`s`, `Min`→`min`, `℃/w`→`℃/W`) and the two settings bytes.
+  deltas: 34 relocated English menu strings, three inline unit-label bytes
+  (`S`→`s`, `Min`→`min`, `℃/w`→`℃/W`), nine `menu_item_t.vis` callbacks
+  installed where stock has NULL, and the two settings bytes.
   `tests/test_data_relocations.py` / `test_reset_images.py` fail if that table
   goes stale, so a future wording change cannot silently weaken the audit.
 - `tests/test_differential.py` passes in full, except that the two documented
