@@ -12,7 +12,7 @@ deltas from stock v1.28:
   * right-header Scalding Protection / fault cards that consume zero permanent
     screen space;
   * in-dialog setting descriptions;
-  * AppVER 1.31 on the boot splash and About screen.
+  * AppVER 1.32 on the boot splash and About screen.
 
 Nothing here energizes the heater: the UI entry points are called directly and
 the control loop is not scheduled. Physical safety verification is separate.
@@ -230,18 +230,18 @@ def test_upgrade_migration_preserves_calibration():
 # 2. Version strings and first-boot theme selection
 # --------------------------------------------------------------------------- #
 
-def test_appver_131_strings():
+def test_appver_132_strings():
     uc, syms, lcd = create_vm(True)
     draws = capture_draws(uc, syms)
 
     call_fn(uc, syms["Splash_DrawBootLogo"])
-    assert any("APP:1.31" in d[1] for d in draws), f"boot splash AppVER: {[d[1] for d in draws]}"
+    assert any("APP:1.32" in d[1] for d in draws), f"boot splash AppVER: {[d[1] for d in draws]}"
 
     draws.clear()
     uc.mem_write(0x2000F100, struct.pack("<i", 0))
     call_fn(uc, syms["Dlg_AboutDraw"], 0x2000F100, 0x200016D4)
-    assert any("AppVER:1.31" in d[1] for d in draws), f"About AppVER: {[d[1] for d in draws]}"
-    print("  PASS: boot splash and About dialog display APP/AppVER 1.31")
+    assert any("AppVER:1.32" in d[1] for d in draws), f"About AppVER: {[d[1] for d in draws]}"
+    print("  PASS: boot splash and About dialog display APP/AppVER 1.32")
 
 
 def test_first_boot_language_selects_graph_theme():
@@ -601,7 +601,7 @@ def main():
     require_correct_thumb_execution()
     test_defaults_and_reset()
     test_upgrade_migration_preserves_calibration()
-    test_appver_131_strings()
+    test_appver_132_strings()
     test_first_boot_language_selects_graph_theme()
     test_theme_switch_cycles_both_directions()
     test_graph_header_and_scroll()

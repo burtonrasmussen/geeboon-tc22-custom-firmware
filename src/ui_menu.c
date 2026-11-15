@@ -978,7 +978,7 @@ static void Dlg_AboutDraw(int32_t *val_ptr, menu_item_t *item)
         tc22_sprintf(buf, "BootVER:%d.%02d HardVER:%d.%02d AppVER:%d.%02d",
                      bver / 100U, bver % 100U,
                      hver / 100U, hver % 100U,
-                     1, 31);
+                     1, 32);
         LCD_ShowString_std(buf, 0U, 160U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 1U, 0U);
     }
 

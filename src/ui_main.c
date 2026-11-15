@@ -721,7 +721,7 @@ void Splash_DrawBootLogo(void)
                  (int)(boot_ver / 100U),
                  (int)(boot_ver % 100U),
                  1,
-                 31);
+                 32);
     LCD_ShowString_big(buf, 0U, 0U, 240U, 12U, 12U, 0x7D7CU, 0U, 0U);
     vTaskDelay(1000U);
 }
