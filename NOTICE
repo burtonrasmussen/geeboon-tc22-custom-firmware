@@ -4,7 +4,7 @@ This repository is **unofficial**. It is not affiliated with, endorsed by, or
 supported by GEEBOON. "GEEBOON", "TC22", "HC24", "TA305" and "HA310" are used
 only to identify the hardware this work targets.
 
-The repository mixes three kinds of material that do **not** share one license.
+The repository mixes several kinds of material that do **not** share one license.
 `LICENSE` (MIT) applies only to Tier 1.
 
 ## Tier 1 — original work: MIT (see LICENSE)
@@ -12,6 +12,10 @@ The repository mixes three kinds of material that do **not** share one license.
 Everything authored for this project:
 
 - `src/`, `reconstruction/`, `tc22_app.ld`, `Makefile`
+  (except the vendored GD32 USBFS files under `src/usb/gd32/` and the adapted
+  `src/usb/include/usb_conf.h` / `usbd_conf.h`, see Tier 5; the TC22 glue in
+  `src/usb/usb_debug.c`, `src/usb/usb_debug.h`, `src/usb/README.md` and
+  `tc22_app.ld` remains Tier 1)
 - `tools/` scripts (`patch_v128.py`, `flash_tc22.sh`, `extract_assets.py`,
   `stock_reference.py`, `scatter_reference.py`, `image_diff.py`,
   `verify_stamp.py`, `audit_test_deltas.py`, `deepseek_worker.py`,
@@ -49,6 +53,20 @@ of GEEBOON's image (glyph, icon, font and background data). They are committed
 so the reconstruction links, not as a claim of authorship. Some of the glyph
 data may originate from a third-party type foundry. They can be regenerated
 from a user-supplied image with `tools/extract_assets.py`.
+
+## Tier 5 — vendored GD32F10x USBFS library: BSD-3-Clause
+
+`src/usb/gd32/` is the GigaDevice GD32F10x USBFS device library (V2.2.2) and
+CDC ACM class driver, taken from the CommunityGD32Cores mirror of GigaDevice's
+firmware and documentation repository (commit
+`293867ee9d8ae49f47a7c08892e126480fa8c00e`). The GigaDevice copyright headers
+are retained in every file and the BSD-3-Clause text is in
+`src/usb/gd32/LICENSE.BSD-3`. `src/usb/include/usb_conf.h` and
+`src/usb/include/usbd_conf.h` are adapted from the same library under the same
+license. Local modifications are limited to RAM trimming, descriptor values,
+the SPL-free hardware glue and the removal of unused host/low-power paths;
+they are marked with `TC22` comments and summarised in `src/usb/README.md`.
+BSD-3-Clause is compatible with this repository's MIT-licensed original work.
 
 ## Reverse engineering statement
 

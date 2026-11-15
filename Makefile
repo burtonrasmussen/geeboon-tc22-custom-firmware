@@ -9,10 +9,13 @@ OBJCOPY := $(TOOLCHAIN)/arm-none-eabi-objcopy
 NM      := $(TOOLCHAIN)/arm-none-eabi-nm
 SIZE    := $(TOOLCHAIN)/arm-none-eabi-size
 
-CFLAGS  := -mcpu=cortex-m3 -mthumb -O2 -Wall -Wextra -ffreestanding -Isrc
+CFLAGS  := -mcpu=cortex-m3 -mthumb -O2 -Wall -Wextra -ffreestanding \
+           -Isrc -Isrc/usb -Isrc/usb/include -Isrc/usb/gd32
 LDFLAGS := -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw.map
 
-SRCS    := $(wildcard src/*.c) reconstruction/heater_irq128.c reconstruction/temperature128.c reconstruction/tip_gate128.c reconstruction/control128.c
+SRCS    := $(wildcard src/*.c) $(wildcard src/usb/*.c) $(wildcard src/usb/gd32/*.c) \
+           reconstruction/heater_irq128.c reconstruction/temperature128.c reconstruction/tip_gate128.c reconstruction/control128.c
+USB_HDRS := $(wildcard src/usb/*.h) $(wildcard src/usb/include/*.h) $(wildcard src/usb/gd32/*.h)
 ASMS    :=
 ASSETS  :=
 OBJS    := $(SRCS:.c=.o)
@@ -50,7 +53,7 @@ build/reset128_entry.o: reconstruction/reset128_entry.S
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DTC22_RUNTIME_APPLICATION -c $< -o $@
 
-build/tc22_fw.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(RECOVERY_OBJS) tc22_app.ld
+build/tc22_fw.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(RECOVERY_OBJS) tc22_app.ld
 	@mkdir -p build
 	$(CC) $(CFLAGS) $(SRCS) $(ASMS) $(RECOVERY_OBJS) $(LDFLAGS) -lm -lgcc -o build/tc22_fw.elf
 	$(OBJCOPY) -O binary build/tc22_fw.elf $@
@@ -59,7 +62,7 @@ build/tc22_fw.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(RECOVERY_OBJS
 
 dry-run: build/tc22_fw_dryrun.bin
 
-build/tc22_fw_dryrun.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(RECOVERY_OBJS) tc22_app.ld
+build/tc22_fw_dryrun.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(RECOVERY_OBJS) tc22_app.ld
 	@mkdir -p build
 	$(CC) $(CFLAGS) -DTC22_DRY_RUN_HEATER_DISABLED $(SRCS) $(ASMS) $(RECOVERY_OBJS) -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw_dryrun.map -lm -lgcc -o build/tc22_fw_dryrun.elf
 	$(OBJCOPY) -O binary build/tc22_fw_dryrun.elf $@

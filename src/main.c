@@ -15,6 +15,7 @@
  */
 
 #include "tc22_hw.h"
+#include "usb_debug.h"
 
 #define g_ui_tick_cnt       (*(volatile uint32_t *)0x20003ACCU)
 #define g_fan_state         ((volatile uint16_t  *)0x20003ADCU) /* [0]=hold_ticks, [1]=duty_pct */
@@ -158,8 +159,15 @@ void Task_Comm(void *arg)
 {
     (void)arg;
     UART_Init(115200U);
+
+    /* USBFS is polled, not interrupt-driven: IRQ 67 is absent from the
+     * 76-entry app vector table. usb_debug_init() yields while the PHY
+     * settles, so the heater/UI tasks keep running. */
+    usb_debug_init();
+
     for (;;) {
         UART_PollComm();
+        usb_debug_poll();
         vTaskDelay(1U);
     }
 }

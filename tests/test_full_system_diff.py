@@ -134,6 +134,11 @@ class TC22BoardSim:
         # Peripherals + Bit-Band alias (0x42000000..0x42800000 covers 0x40000000..0x40040000) + SCS
         self.uc.mem_map(0x40000000, 0x00100000, UC_PROT_ALL)
         self.uc.mem_map(0x42000000, 0x00800000, UC_PROT_ALL)
+        # GD32 USBFS (0x50000000): read-as-zero window for the polled USB
+        # debug stack. Full-system tests do not enumerate; they only need the
+        # init/poll path to complete without faulting or waiting on a set bit.
+        self.uc.mem_map(0x50000000, 0x00010000, UC_PROT_ALL)
+        self.uc.mem_write(0x50000000, b"\x00" * 0x10000)
         self.uc.mem_map(0xE0000000, 0x00100000, UC_PROT_ALL)
 
         # Fill blank flash & option bytes
@@ -391,6 +396,11 @@ class TC22BoardSim:
             self.w32(addr, cur)
 
     def _on_mem_read(self, uc, access, addr, size, value, user_data):
+        if 0x50000000 <= addr < 0x50100000:
+            # rc_w0/self-clearing USBFS model: present zero before the CPU read
+            # so reset/flush wait loops terminate.
+            self.uc.mem_write(addr & ~0x3, b"\x00\x00\x00\x00")
+            return
         if 0x42000000 <= addr < 0x42800000:
             delta = addr - 0x42000000
             word_addr = 0x40000000 + ((delta >> 5) & ~3)
@@ -1340,11 +1350,25 @@ class NormalBuildControlParityTests(unittest.TestCase):
             c = AwdParityBoard(NORMAL_FW_BIN, dr5)
             s.boot(1200)
             c.boot(1200)
+            # v1.32 USB debug deliberately adds the USBFS clock: CFGR
+            # USBFSPSC=2 (PLL/2.5 = 48 MHz) and AHBENR.USBFSEN. Mask only those
+            # two fields; every other RCC bit must still match stock.
+            usb_masks = {0x40021004: ~(3 << 22) & 0xFFFFFFFF,
+                         0x40021014: ~(1 << 12) & 0xFFFFFFFF}
             for name, addr in regs:
+                mask = usb_masks.get(addr, 0xFFFFFFFF)
                 self.assertEqual(
-                    c.r32(addr), s.r32(addr),
+                    c.r32(addr) & mask, s.r32(addr) & mask,
                     f"DR5=0x{dr5:04X} {name} mismatch: c=0x{c.r32(addr):08X} stock=0x{s.r32(addr):08X}",
                 )
+            self.assertEqual((c.r32(0x40021004) >> 22) & 3, 2,
+                             "USB clock prescaler must be PLL/2.5")
+            self.assertEqual(c.r32(0x40021014) & (1 << 12), 1 << 12,
+                             "USBFS clock must be enabled")
+            self.assertEqual((s.r32(0x40021004) >> 22) & 3, 0,
+                             "stock v1.28 has no USB clock prescaler")
+            self.assertEqual(s.r32(0x40021014) & (1 << 12), 0,
+                             "stock v1.28 does not enable USBFS")
             self.assertEqual(c.r32(0x40013C24), exp_htr)
             self.assertEqual(c.r32(0x40013C28), exp_ltr)
 

@@ -12,6 +12,11 @@ MEMORY
 {
     FLASH (rx)  : ORIGIN = 0x0800C000, LENGTH = 0x5A200
     RAM   (rwx) : ORIGIN = 0x20003B80, LENGTH = 0x388
+    /* Stock firmware leaves 0x20003B08..0x20003B80 unused.  The USB debug
+     * state lives here so .data/.bss addresses, the initial MSP and the
+     * stock reset-image audits all stay bit-for-bit unchanged.  The section is
+     * NOLOAD: usb_debug_init() clears it at runtime. */
+    USBRAM (rw) : ORIGIN = 0x20003B08, LENGTH = 0x78
 }
 
 _estack = ORIGIN(RAM) + LENGTH(RAM);
@@ -55,6 +60,16 @@ SECTIONS
         KEEP(*(.bg_image))
     } > FLASH
 
+    .usb_bss (NOLOAD) :
+    {
+        . = ALIGN(4);
+        _usb_bss_start = .;
+        KEEP(*(.usb_bss))
+        KEEP(*(.usb_bss*))
+        . = ALIGN(4);
+        _usb_bss_end = .;
+    } > USBRAM
+
     .data :
     {
         . = ALIGN(4);
@@ -85,4 +100,6 @@ SECTIONS
         *(.ARM.extab*)
     }
     ASSERT(_ebss + 0x200 <= _estack, "Less than 512 bytes reserved for MSP")
+    ASSERT(_usb_bss_end - _usb_bss_start <= 0x78, "USB debug state exceeds the 120-byte SRAM gap")
+    ASSERT(SIZEOF(.data) == 0, ".data must remain zero-sized (image load ends at the background asset)")
 }
