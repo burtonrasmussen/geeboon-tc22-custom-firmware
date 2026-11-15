@@ -211,32 +211,17 @@ void Encoder_Init(void)
 }
 
 /**
- * @brief Check PC13 (boot/reset pin); trigger NVIC system reset if held >= 101 ticks.
- * Address: 0x0802C8D8
+ * @brief PC13 boot/reset input is ignored in v1.32.
+ *
+ * PC13 is driven by USB VBUS on the TC22.  The stock firmware treated a
+ * 101-tick high as a bootloader reset request, which made every USB insertion
+ * force GEEBOON-MSD mode.  v1.32 intentionally disables that auto-reset so the
+ * application can own the USBD port.  Bootloader recovery remains power-off +
+ * USB (the bootloader runs before the app) and the UART `sys+update;` command.
  */
 void Input_DispatchEncoder(void)
 {
-#ifdef TC22_USB_DEBUG
-    /* v1.32 USB test: PC13 is driven by USB VBUS. Treating that as a
-     * boot/reset request forces the bootloader whenever USB is plugged in.
-     * The stock PC13 auto-reset is intentionally bypassed for this build;
-     * bootloader recovery remains power-off + USB and the sys+update; path. */
     g_pc13_hold_cnt = 0U;
-    return;
-#else
-    if (GPIO_ReadInputDataBit(GPIOC_BASE, 0x2000U) != 0U) {
-        g_pc13_hold_cnt++;
-        if (g_pc13_hold_cnt >= 101U) {
-            __asm volatile ("dsb sy");
-            SCB_AIRCR = (SCB_AIRCR & 0x00000700U) | 0x05FA0004U;
-            __asm volatile ("dsb sy");
-            for (;;) {
-            }
-        }
-    } else {
-        g_pc13_hold_cnt = 0U;
-    }
-#endif
 }
 
 /* =========================================================================
