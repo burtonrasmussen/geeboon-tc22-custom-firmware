@@ -30,7 +30,7 @@ and how to check progress (`make status`):
 
 | Mode | Command | Typical time | Use when |
 |---|---|---|---|
-| **Short** | `make verify-fast` + `make test-one T=...` for affected files | **3–5 min** | UI, wording, docs, test-only, tooling |
+| **Short** | `make verify-fast` (build, verify_build, reset/relocation, differential, e2e, v131 UI) + `make test-one T=...` for affected files | **3–5 min** | UI, wording, docs, test-only, tooling |
 | **Long** | `make verify` | **25–30 min** (`full_system` ~8.5 min + `screens_parity` ~15 min) | before flashing/tagging; startup, linker, SRAM, settings/migration, flash persistence, shared control/UI drawing, libc/printf, parser |
 
 Do not start a long run silently; say what is running and when to come back.
@@ -38,7 +38,7 @@ Do not start a long run silently; say what is running and when to come back.
 ## 1. Loop with `make verify-fast`, finish with `make verify`
 
 ```bash
-make verify-fast      # short: build + verify_build + differential + e2e + v131 UI (~3-5 min)
+make verify-fast      # short: build + verify_build + reset/relocation + differential + e2e + v131 UI (~3-5 min)
 make verify           # long: full matrix; writes build/verify.stamp on success
 make verify-check     # images/firmware inputs vs. the last full verify
 make status           # lock + newest log + last line, while a suite runs

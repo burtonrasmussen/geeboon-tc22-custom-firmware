@@ -105,6 +105,8 @@ verify: all dry-run syntax-check verify-reconstruction
 verify-fast: all dry-run syntax-check
 	@$(PYTHON) tools/verify_stamp.py --check --brief || true
 	@$(RUN) --name verify_build -- $(PYTHON) tests/verify_build.py
+	@$(RUN) --name reset_images -- $(PYTHON) tests/test_reset_images.py
+	@$(RUN) --name data_relocations -- $(PYTHON) tests/test_data_relocations.py
 	@$(RUN) --name differential -- $(PYTHON) tests/test_differential.py
 	@$(RUN) --name e2e_unicorn -- $(PYTHON) tests/test_e2e_unicorn.py
 	@$(RUN) --name v131_ui -- $(PYTHON) tests/test_v131_ui.py
