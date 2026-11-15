@@ -17,6 +17,7 @@ intentional. Every other recovered behavior remains the v1.28 source baseline.
 | Settings migration marker | none | byte `+0x13` = `0x31` (stock never writes it) |
 | First-boot language confirm | always `UI_EnterTheme0()` | `UI_SelectTheme()` (configured theme) |
 | Theme 1 header | power bar, 54 px temp, SET/TMP, 3x4 telemetry grid | 80 px Temp `C` + 80 px Power `W`; telemetry grid removed |
+| Theme 1 no-tip dashes | `---`/`///` erased and redrawn every frame (v1.30) | drawn once per state; no per-frame blank/dash erase |
 | Theme 1 strip chart | drawn right-to-left (`x = 299 - col`) | newest at `x = 299`, scrolls left (`x = 20 + col`) |
 | Theme 1 state 3 / faults | silent (`0 W` only, plus stock text for E:01) | right-header amber SCALD LOCK card or red fault card; zero permanent pixels |
 | Theme 0 scald/fault text | stock wording | `Scald Protection` / `Dock iron on stand to heat.` |
@@ -68,6 +69,8 @@ still suppresses all flash writes.
 - Theme 1 <-> Theme 0 cycling and the `UI_EnterTheme1_Reset` index;
 - decluttered Theme 1 header (no `0x630C` telemetry bands), newest graph sample
   at `x = 299`, one-sample shift to `x = 298` on the next tick;
+- no-tip `---` / `///` block (and `C`) is cached and not repainted on an
+  unchanged frame, eliminating the v1.30 dash flicker;
 - Scalding Protection card in state 3 with the live tip temperature still
   visible, then a clean erase and power restore after docking;
 - non-bit0 fault cards (e.g. `VOLTAGE ERR`) and their clean removal;

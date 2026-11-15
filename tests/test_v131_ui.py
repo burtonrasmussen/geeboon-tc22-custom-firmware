@@ -461,6 +461,43 @@ def test_menu_wording_updates():
     print("  PASS: v1.31 menu wording/typos verified (root + Station page)")
 
 
+def test_no_tip_dash_is_not_repainted():
+    """The 80 px no-tip dashes must be drawn once, not erased/redrawn per frame."""
+    uc, syms, lcd = create_vm(True)
+    draws = capture_draws(uc, syms)
+    uc.mem_write(SETTINGS + 0x10, b"\xB1")
+    uc.mem_write(SETTINGS + 0x12, b"\x01")     # English
+    uc.mem_write(TOOL_STATE, b"\x00")
+    uc.mem_write(ERROR_FLAGS, b"\x01")         # no tip
+    uc.mem_write(LIVE_TEMP, struct.pack("<f", 27.0))
+    uc.mem_write(POWER_W, struct.pack("<H", 0))
+
+    call_fn(uc, syms["UI_EnterTheme1"])
+    call_fn(uc, syms["UI_Theme1Draw"])
+    first = [d[1] for d in draws]
+    assert "---" in first and "///" in first and "C" in first, \
+        f"first no-tip frame missing dash/unit: {first}"
+
+    # Identical second frame: cached -> no header text at all (no erase cycle).
+    draws.clear()
+    call_fn(uc, syms["UI_Theme1Draw"])
+    repeated = [d[1] for d in draws]
+    assert "---" not in repeated and "///" not in repeated and "C" not in repeated, \
+        f"no-tip dash block repainted on an unchanged frame: {repeated}"
+    assert count_color(lcd, WHITE, 26, 21, 133, 74) > 50, \
+        "dash pixels disappeared after the cached frame"
+
+    # Tip/fault cleared -> numeric block and unit must be redrawn once.
+    draws.clear()
+    uc.mem_write(ERROR_FLAGS, b"\x00")
+    uc.mem_write(LIVE_TEMP, struct.pack("<f", 350.0))
+    call_fn(uc, syms["UI_Theme1Draw"])
+    texts = [d[1] for d in draws]
+    assert "350" in texts and "C" in texts, f"numeric block not redrawn: {texts}"
+    assert count_color(lcd, WHITE, 128, 52, 143, 83) > 20, "unit C missing after transition"
+    print("  PASS: no-tip dashes are cached (no per-frame erase/repaint) and recover cleanly")
+
+
 def test_shutdown_wake_help_text():
     """The Shutdown Wake help must use the same option names as the dialog."""
     uc, syms, lcd = create_vm(True)
@@ -495,6 +532,7 @@ def main():
     test_scalding_prompt_and_clean_clear()
     test_fault_card_visibility()
     test_dialog_descriptions_dynamic_and_lightweight()
+    test_no_tip_dash_is_not_repainted()
     test_shutdown_wake_help_text()
     test_menu_wording_updates()
     print("V1.31 UI/DEFAULTS ACCEPTANCE PASS "

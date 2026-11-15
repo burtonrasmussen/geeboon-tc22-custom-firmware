@@ -87,10 +87,71 @@ typedef struct {
  * .data byte would overflow the linker region. UI_EnterTheme1() seeds it. */
 static uint8_t s_t1_prev_mode;
 
+/* Left-block (live temperature) and power render caches. The 80 px no-tip
+ * dashes are drawn as blank 80 px glyph cells followed by 54 px dash glyphs;
+ * repainting that ~15k-pixel erase/redraw every frame made the "---" blink.
+ * Draw each state only when it changes, and only redraw a numeric value when
+ * the displayed degree changes. All three live in .bss (the FLASH image is
+ * exactly full). */
+#define T1_LEFT_UNKNOWN  0xFFU
+#define T1_LEFT_NUMERIC  0U
+#define T1_LEFT_DASH     1U
+static uint8_t  s_t1_left_mode;
+static int16_t  s_t1_left_value;
+static uint16_t s_t1_prev_power;
+
 /** @brief Clear the right-header quadrant above the waveform (x = 150..319, y = 0..95). */
 static void T1_ClearRightHeader(void)
 {
     LCD_Fill(150U, 0U, 319U, 95U, 0x0000U);
+}
+
+/**
+ * @brief Draw the 80 px live-temperature block once per state/value change.
+ * Keeps the unit "C" static and avoids the per-frame blank+dash erase cycle.
+ */
+static void T1_DrawLeftBlock(uint8_t err, uint8_t state)
+{
+    char buf[8];
+    float live = g_live_temp_f;
+    uint8_t dash = ((err & 0x01U) != 0U || (state == 2U && live < 60.0f))
+                 ? T1_LEFT_DASH : T1_LEFT_NUMERIC;
+
+    if (dash == T1_LEFT_DASH) {
+        if (s_t1_left_mode == T1_LEFT_DASH) {
+            return;
+        }
+        s_t1_left_mode = T1_LEFT_DASH;
+        s_t1_left_value = -1;
+        /* Clear the whole left header once; the 54 px dash tail reaches x=133,
+         * slightly beyond the 80 px blank glyph cells. */
+        LCD_Fill(0U, 0U, 147U, 95U, 0x0000U);
+        tc22_memcpy(buf, "---", 4U);
+        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
+        tc22_memcpy(buf, "///", 4U);
+        LCD_ShowString_big(buf, 26U, 21U, 240U, 54U, 54U, 0xFFFFU, 0x0000U, 0);
+    } else {
+        uint16_t shown = (live >= 999.0f)
+                       ? 999U
+                       : (uint16_t)(int32_t)((double)live + 0.5);
+        if (s_t1_left_mode != T1_LEFT_NUMERIC) {
+            s_t1_left_mode = T1_LEFT_NUMERIC;
+            s_t1_left_value = -1;
+            LCD_Fill(0U, 0U, 147U, 95U, 0x0000U);
+        }
+        if ((int16_t)shown == s_t1_left_value) {
+            return;
+        }
+        s_t1_left_value = (int16_t)shown;
+        if (shown >= 999U) {
+            tc22_sprintf(buf, "999");
+        } else {
+            tc22_sprintf(buf, "%3d", (int)shown);
+        }
+        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
+    }
+
+    LCD_ShowString_big("C", 128U, 52U, 32U, 32U, 32U, 0xFFFFU, 0x0000U, 0);
 }
 
 /** @brief Right-header card shown while Scalding Protection holds heating (state 3). */
@@ -154,32 +215,22 @@ static void T1_DrawHeaderV131(void)
     }
 
     /* Left block: always show the live tip temperature, including while
-     * Scalding Protection or a fault is holding the heater off. */
-    float live = g_live_temp_f;
-    if ((err & 0x01U) || (state == 2U && live < 60.0f)) {
-        tc22_memcpy(buf, "---", 4U);
-        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
-        tc22_memcpy(buf, "///", 4U);
-        LCD_ShowString_big(buf, 26U, 21U, 240U, 54U, 54U, 0xFFFFU, 0x0000U, 0);
-    } else {
-        if (live >= 999.0f) {
-            tc22_sprintf(buf, "999");
-        } else {
-            uint16_t lt = (uint16_t)(int32_t)((double)live + 0.5);
-            tc22_sprintf(buf, "%3d", lt);
-        }
-        LCD_ShowString_big(buf, 6U, 8U, 240U, 80U, 80U, 0xFFFFU, 0x0000U, 0);
-    }
-    LCD_ShowString_big("C", 128U, 52U, 32U, 32U, 32U, 0xFFFFU, 0x0000U, 0);
+     * Scalding Protection or a fault is holding the heater off. Cached so the
+     * no-tip dashes do not erase/repaint themselves every frame. */
+    T1_DrawLeftBlock(err, state);
 
     /* Right block: live power in normal operation, otherwise an entry-drawn card. */
     if (mode == T1_MODE_NORMAL) {
         if (s_t1_prev_mode != T1_MODE_NORMAL) {
             T1_ClearRightHeader();
+            LCD_ShowString_big("W", 294U, 52U, 32U, 32U, 32U, 0x07E0U, 0x0000U, 0);
+            s_t1_prev_power = 0xFFFFU;
         }
-        tc22_sprintf(buf, "%3d", (int)g_power_w);
-        LCD_ShowString_big(buf, 172U, 8U, 240U, 80U, 80U, 0x07E0U, 0x0000U, 0);
-        LCD_ShowString_big("W", 294U, 52U, 32U, 32U, 32U, 0x07E0U, 0x0000U, 0);
+        if (g_power_w != s_t1_prev_power) {
+            s_t1_prev_power = g_power_w;
+            tc22_sprintf(buf, "%3d", (int)g_power_w);
+            LCD_ShowString_big(buf, 172U, 8U, 240U, 80U, 80U, 0x07E0U, 0x0000U, 0);
+        }
     } else if (mode == T1_MODE_SCALD) {
         if (s_t1_prev_mode != mode) {
             T1_DrawScaldCard();
@@ -238,6 +289,9 @@ void UI_Theme1Draw(void)
         g_t1_prev_set = 0U;
         g_t1_banner_drawn = 0U;
         s_t1_prev_mode = 0xFFU;
+        s_t1_left_mode = T1_LEFT_UNKNOWN;
+        s_t1_left_value = -1;
+        s_t1_prev_power = 0xFFFFU;
         LCD_Fill(0, 0, 320, 240, 0x0000U);
 
         for (int32_t i = 0; i <= 5; i++) {
@@ -474,4 +528,7 @@ void UI_EnterTheme1(void)
     g_ui_draw_cb = (uint32_t)UI_Theme1Draw;
     g_t1_first_draw = 1U;
     s_t1_prev_mode = 0xFFU;
+    s_t1_left_mode = T1_LEFT_UNKNOWN;
+    s_t1_left_value = -1;
+    s_t1_prev_power = 0xFFFFU;
 }
