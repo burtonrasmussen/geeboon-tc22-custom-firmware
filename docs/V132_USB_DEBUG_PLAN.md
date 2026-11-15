@@ -217,19 +217,36 @@ Estimated total: **~6–9 working days**, dominated by hardware iteration.
 | App crashes while USB attached | Power-cycle with USB connected enters bootloader; document; consider a watchdog later |
 | CDC PID collides with bootloader | Use a different VID/PID (e.g. `0x1209:0x0001` for development) |
 
-## 10. Decisions needed before Phase 1
+## 10. Decisions (approved 2026-11-14)
 
-1. **CDC ACM vs vendor bulk/HID.** Recommendation: CDC ACM (serial port, no
-   custom host driver on Linux/macOS; Windows 10+ uses usbser).
-2. **Polled first vs interrupt first.** Recommendation: polled Phase 1; move to
-   the extended vector table only if measurements show NAK/latency problems.
-3. **VID/PID.** Recommendation: `0x1209:0x0001` (pid.codes) for development;
-   use a product VID/PID for release.
-4. **v1.32 command scope.** Recommendation: read-only telemetry + `dbg boot` +
-   `dbg help`; PID tuning commands in the next version.
-5. **Bootloader dump.** If an SWD probe is available, dump the 48 KB bootloader
-   for exact USB init; otherwise proceed from the GD32 reference manual.
-6. **Host OS targets.** Linux first; Windows/macOS if required.
+1. **CDC ACM.** Serial port; Linux `cdc_acm` driver, no custom host driver.
+2. **Polled USBFS first.** 1 ms service; move to the extended vector table only
+   if enumeration/throughput measurements require it.
+3. **VID/PID:** `0x1209:0x0001` (pid.codes) for development.
+4. **v1.32 scope:** read-only telemetry + `dbg boot` + `dbg help`. **PID tuning
+   is explicitly out of scope for v1.32.**
+5. **Bootloader dump:** not available without SWD disassembly, and the USB MSD
+   interface exposes only the virtual FAT (`READY.TXT`), not flash. **Do not
+   touch the bootloader.** Proceed from the GD32F10x USBFS library/reference;
+   the power-off USB recovery path remains independent.
+6. **Host OS:** Linux only (`/dev/ttyACM*`).
+
+### Bootloader question
+
+There is no documented USB flash-read path in the bootloader: it enumerates as a
+mass-storage device with a virtual FAT and does not expose raw flash. The `0x5555`
+`iapmenu` magic used by the app is undocumented and must not be treated as a
+read primitive. Without SWD, the bootloader stays untouched; Phase 0 uses the
+GD32 USBFS reference instead.
+
+### Immediate next step
+
+Implement the USBFS DWC2 device transport (clock/reset/PA11-PA12/descriptors/
+polled `usbd_isr`) on the `feat/v132` branch, using the GD32F10x
+`Firmware/GD32F10x_usbfs_library` (DWC2 register model) as the reference. The
+first build will be tested with the **heater-disabled dry-run image**; hardware
+flashing will be requested separately. The host-side protocol tool and protocol
+unit tests can be developed in parallel without hardware.
 
 ## 11. Open questions
 
