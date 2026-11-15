@@ -20,8 +20,9 @@ The GD32F30x_CL-only **USBFS** core at `0x50000000` / IRQ 67 is not used.
 
 | Function | Context |
 |---|---|
-| `usb_debug_init()` | task context, after `Clock_Init()` and scheduler start |
+| `usb_debug_init()` | input task, lazily when PC13/VBUS is high |
 | `usb_debug_poll()` | communication task, once per 1 ms (CDC bulk data only) |
+| `usb_debug_is_initialized()` | any task |
 | `usb_debug_write(const char *)` | communication task, non-blocking |
 | `usb_debug_tx_dropped()` / `usb_debug_rx_dropped()` | any task |
 | `usb_debug_is_configured()` | any task |
@@ -35,7 +36,6 @@ USB configuration is wired in `src/main.c`:
 ```c
 void Task_Comm(void *arg) {
     UART_Init(115200U);
-    usb_debug_init();
     for (;;) {
         UART_PollComm();
         usb_debug_poll();
@@ -43,6 +43,10 @@ void Task_Comm(void *arg) {
     }
 }
 ```
+
+USBD startup is lazy: `Task_InputAndFan` checks PC13/VBUS every 10 ms and calls
+`usb_debug_init()` only when USB is present. This avoids a boot delay and keeps
+the emulator/UI tests free of an unmodelled USB host.
 
 On `SET_CONFIGURATION` the device queues `TC22 v1.32 USB debug\r\n`; every bulk
 OUT packet is echoed back on bulk IN (Phase 1 bring-up test).

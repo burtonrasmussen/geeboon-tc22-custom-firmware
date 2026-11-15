@@ -2,7 +2,7 @@
 
 Date: 2026-11-14
 Branch: `feat/v132` (`f4fc30f` at the time of this record)
-Status: **blocked by board/boot-path behavior; no v1.32 USB release.**
+Status: **USBD CDC validated on hardware; v1.32 release packaging pending.**
 
 > **Hardware correction (2026-11-15):** The F303RET6 is a **GD32F30x HD**
 > part, not CL. Its device USB is the classic **USBD at `0x40005C00`, IRQ 20**,
@@ -11,6 +11,28 @@ Status: **blocked by board/boot-path behavior; no v1.32 USB release.**
 > below is kept as a failed path; app USB must use USBD. The PC13/VBUS finding
 > and data-only result remain valid.
 
+
+## Final hardware result (2026-11-15)
+
+The correct GD32F30x **USBD** stack is now running in the normal v1.32 image.
+
+- Image: `build/tc22_fw.bin`, 369,152 B, SHA-256
+  `744e142691569437f760a4fdeee238f8b7fa5d12a61e5dde8ad5da5583c45b75`.
+- Flashed through `GEEBOON-MSD` (`MCOPY_OK`), full `make verify` passed before
+  the flash (9/9 full-system, 45/45 screen parity, all audits).
+- On a normal USB cable the host enumerates **`1209:0001`**, creates
+  **`/dev/ttyACM0`**, and a `V132OK` echo returns exactly.
+- PC13 is ignored for auto-reset (the VBUS/bootloader trigger); USBD is
+  started lazily by the 10 ms input task when PC13/VBUS is high, so boot has no
+  USB delay.
+- **Bootloader entry is now power-off + USB (or `sys+update;` over UART).**
+  Plugging USB into the running app no longer resets it.
+- The chip remains **RDP level 1**; the bootloader/app flash is not readable
+  via SWD. Leave RDP and the bootloader untouched. The stock update path still
+  works.
+
+The former USBFS path is retained in history as a failed experiment; it was a
+CL-only peripheral. The 48 KB bootloader dump attempt and SWD work are closed.
 
 ## Confirmed hardware (2026-11-15)
 

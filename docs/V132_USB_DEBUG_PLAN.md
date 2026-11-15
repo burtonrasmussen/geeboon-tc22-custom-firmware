@@ -1,6 +1,6 @@
 # TC22 v1.32 — USB debug channel plan
 
-Status: **Phase 1 implemented; hardware bring-up found the PC13 boot/reset path and an open USBFS attach issue. See [V132_USB_BRINGUP_FINDINGS.md](V132_USB_BRINGUP_FINDINGS.md).**
+Status: **USBD CDC implemented and hardware-validated (1209:0001 + ttyACM0 + echo); full verify passed. See [V132_USB_BRINGUP_FINDINGS.md](V132_USB_BRINGUP_FINDINGS.md).**
 
 > **Hardware correction (2026-11-15):** The F303RET6 is **GD32F30x HD**, so
 > the device USB is the classic **USBD at `0x40005C00`, IRQ 20**, not USBFS.
