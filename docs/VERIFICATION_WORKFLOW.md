@@ -23,9 +23,9 @@ make test-one T=tests/test_reset_images.py
 ## 2. Logs live in `build/logs/`, never `/tmp`
 
 `tools/run_logged.sh` writes full output to `build/logs/<name>.log` and prints a
-short tail. The Makefile targets use it. Sandboxed shells get an isolated `/tmp`,
-so logs written there cannot be inspected afterwards; `build/` is workspace
-visible and git-ignored.
+`RUN` line plus a one-line `PASS` (or a tail on failure). The Makefile targets use
+it. Sandboxed shells get an isolated `/tmp`, so logs written there cannot be
+inspected afterwards; `build/` is workspace visible and git-ignored.
 
 ## 3. One emulator suite at a time
 

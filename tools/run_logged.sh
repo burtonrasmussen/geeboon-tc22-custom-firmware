@@ -58,14 +58,17 @@ if command -v flock >/dev/null 2>&1; then
 fi
 
 start=$(date +%s)
+echo "RUN  ${name}  (log: ${log#"$root"/})"
 "$@" >"$log" 2>&1
 status=$?
 elapsed=$(( $(date +%s) - start ))
 
 if [ "$status" -eq 0 ]; then
-    echo "PASS ${name} (${elapsed}s)  log: ${log#"$root"/}"
+    # Success: one line only. Full output stays in build/logs/<name>.log.
+    echo "PASS ${name} (${elapsed}s)"
 else
+    # Failure: show the tail so the error is visible without opening the log.
     echo "FAIL ${name} (exit $status, ${elapsed}s)  log: ${log#"$root"/}" >&2
+    tail -n "$tail_lines" "$log" >&2 || true
 fi
-tail -n "$tail_lines" "$log" || true
 exit "$status"
