@@ -1,9 +1,9 @@
 # TC22 custom firmware `v1.31` — implementation record
 
-Status: **implemented and emulator-verified; not yet flashed or bench-tested.**
-Branch `feat/v131`, based on the frozen `v1.28` reconstruction tag (`935d45a`).
-Physical heater/scalding behavior still requires the authorized bench checklist
-below; nothing in this branch was run on hardware.
+Status: **implemented, emulator-verified, and flashed on 2026-11-14; hardware
+bench confirmation pending.** Branch `feat/v131`, based on the frozen `v1.28`
+reconstruction tag (`935d45a`). Physical heater/scalding behavior still requires
+the authorized bench checklist below.
 
 ## Deliberate deltas from stock v1.28
 
@@ -111,10 +111,30 @@ make status                            # lock + newest logs + stamp, while a sui
 See `docs/VERIFICATION_WORKFLOW.md` for the test-log, serialization and
 skip-list rules used on this branch.
 
+## Flash record (2026-11-14)
+
+User-authorized write of the heater-enabled image:
+
+| Field | Value |
+| :--- | :--- |
+| Time | 2026-11-14 17:35 MST |
+| Image | `build/tc22_fw.bin` |
+| Size | 369,152 bytes |
+| SHA-256 | `7d5389f94b91edd5b8f36138a58e95006e4708f8f85b752f7841b37207c9e07d` |
+| Target | `/dev/sdb`, 512 KiB, `GEEBOON-MSD` / `Upgrade Tool`, USB `0484:5722` |
+| Method | `sudo` + Zenity askpass, `MTOOLS_SKIP_CHECK=1 mcopy -o -i /dev/sdb ... ::TC22_131.BIN` |
+| Result | `MCOPY_OK`; the bootloader disconnected immediately afterwards (post-write `mdir` could not reopen it) |
+
+The station must still be visually confirmed: `UPDATA SUCCESS! PLEASE UNPLUG
+USB.`, then unplug USB-C and boot to `APP:1.31` with the Graph theme. The
+heater-enabled image is installed; Scalding Protection is on by default and
+blocks heating until the iron is docked once.
+
 ## Limits and open items
 
-- No physical TC22 flash, no energized heater, and no scalding-protection bench
-  run has been performed for `v1.31`. Emulator results do not prove real-time
+- The 2026-11-14 flash is not yet bench-confirmed: no visual check of the
+  boot screen, Graph header, scalding release, strip-chart direction or menu
+  wording has been recorded. Emulator results do not prove real-time
   scheduling, LCD legibility, or the state-3 release path on hardware.
 - The right-header card text (`SCALD LOCK`, docking instructions) and the
   English wording are proposals verified only for font fit and pixel bounds.
