@@ -19,6 +19,31 @@ Status: **blocked by board/boot-path behavior; no v1.32 USB release.**
 - Neither the current sensor nor the P-MOSFET is a USB controller; they are
   power/heater-path parts and should not be disturbed for USB work.
 
+## Critical finding: PC13 is the boot/reset trigger (firmware)
+
+`Encoder_Init()` configures **PC13** as an input with pull-down.
+`Input_DispatchEncoder()` (called from the 10 ms input task) counts while PC13
+is high; at **101 ticks (~1.01 s)** it writes `SCB->AIRCR = SYSRESETREQ` and
+resets the MCU. The bootloader then runs and, with USB present, stays in
+`GEEBOON-MSD`.
+
+This is almost certainly the USB VBUS/bootloader path: the board couples
+VBUS to PC13 (directly or through a divider), and the **application resets
+itself**. It is not a hardware reset. Trace PC13 (pin 2) to the USB VBUS/5 V
+node or boot button to confirm the net. The wall-charger test (VBUS only → reset) and the data-only test
+(no VBUS → no reset) both fit this exactly.
+
+Consequences:
+
+- App-mode USB is feasible by **conditioning or disabling this PC13 reset**
+  (or requiring a long deliberate button hold), while keeping the power-off +
+  USB bootloader recovery path and `sys+update;`.
+- The F303's **USBFS** controller is the correct peripheral; no USBD rewrite or
+  hardware VBUS mod is required to get past the reset.
+- The remaining app-side issue is the USBFS attach/init (the v1.32 stack did
+  not attach over data-only), which is a separate USBFS library/clock/pull-up
+  problem.
+
 ## Result
 
 With the station running the application and AC power on, connecting **USB
@@ -32,9 +57,9 @@ enumerates `0484:5722` (`GEEBOON Upgrade Tool`). This happens:
   USBD IRQs 19/20 in the NVIC,
 - with a charger that provides no USB data at all.
 
-The VBUS-only test is decisive: the reset is caused by the board's USB
-power/boot path, not by the CDC stack, descriptors, polling, or an inherited
-USB interrupt.
+The VBUS-only test is decisive: VBUS raises PC13, and the app's own
+`Input_DispatchEncoder()` resets the MCU after ~1.01 s. The CDC stack,
+descriptors, polling and inherited USB interrupts are not the trigger.
 
 A **data-only cable** (VBUS blocked, D+/D-/GND/CC passed) does **not** reset
 the station; the app keeps running. With the USB-disabled diagnostic image,
@@ -70,10 +95,11 @@ PHY or a connect-sequence issue), not at a CPU reset.
 
 ## Interpretation
 
-The station appears to treat USB VBUS as a bootloader-entry condition at the
-hardware/reset level. The application cannot veto it from firmware: even with
-no USB code and no USB IRQ enabled, VBUS resets the MCU, the bootloader runs,
-sees USB, and stays in MSD mode.
+The station treats PC13 high for ~1 s as a bootloader-entry request. VBUS is
+coupled to PC13, so the application resets itself; this is firmware behavior
+that can be changed. With the PC13 reset conditioned, normal USB (VBUS present)
+can be used without entering the bootloader. The power-off + USB recovery path
+is independent: the bootloader runs before the app and still sees VBUS.
 
 The MCU is now confirmed as **GD32F303RET6**, so the USBFS controller at
 `0x50000000`/IRQ 67 is the correct one. The app-side no-attach needs to be
@@ -82,29 +108,33 @@ debugged at the USBFS/PHY level (clock, `GCCFG`/VBUS sensing, D+ pull-up,
 also suggests the USBFS PHY or pull-up may require VBUS; confirm this with SWD
 before deciding whether a data-only cable can ever carry app USB.
 
-## Next steps (hardware/SWD)
+## Next steps
 
-1. **Non-invasive checks before disassembly**
-   - Continuity/voltage: USB VBUS to NRST, BOOT0, the 3.3 V rail, and any reset
-     supervisor/transistor. Look for a diode-OR or a VBUS-detect reset circuit.
-   - Try a **data-only cable / USB power blocker** (VBUS cut, D+/D- passed)
-     from the PC. The station is self-powered; if it then enumerates, that is a
-     hardware workaround. Some hosts will not enumerate without VBUS, so a
-     negative result is not conclusive.
-   - Try a USB isolator only if it does not pass VBUS to the device side.
-2. **SWD**
+1. **Confirm the PC13 net**: with the case open, check continuity from PC13
+   (pin 2) to the USB VBUS/5 V node (directly or through a divider) and to any
+   boot button. This confirms the trigger and whether a long-press button
+   exists.
+2. **Condition the reset**: in a v1.32 test build, ignore PC13 while USB is
+   present, or require a much longer deliberate hold. Keep the power-off + USB
+   bootloader entry and the `sys+update;` path. Then test normal USB (VBUS
+   present) and confirm the app no longer resets.
+3. **Fix USBFS attach**: replace the GD32F10x USBFS library with the
+   GD32F30x USBFS library and re-test; the MCU is F303. SWD can inspect
+   `DCTL`, `GCCFG`, `GUSBCFG`, `GRSTCTL` and PA11/PA12 if it still does not
+   attach.
+4. **SWD (optional but useful)**
    - Read and back up the 48 KB bootloader at `0x08000000..0x0800BFFF` before
      any erase; never overwrite it.
    - Inspect the bootloader's vector table, USB peripheral base/clock/IRQ,
      descriptor strings, and the VBUS/boot decision.
    - Halt at reset after a USB insertion and read RCC_CSR and the USB/GPIO
      state to confirm whether the reset is NRST/POR or a software reset.
-   - Confirm the MCU part marking and USB core (USBD vs USBFS).
-3. **Options**
-   - Hardware mod to remove the VBUS→reset/boot coupling (cut trace, add a
-     diode/switch), then bring up the correct USBD/USBFS CDC stack.
+   - Confirm the USBFS register state and the PC13/VBUS net; the MCU is
+     confirmed GD32F303RET6, so USBFS is the correct core.
+5. **Options**
+   - Ship the PC13-conditioned app + USBFS CDC if attach is fixed.
    - Or accept bootloader-only USB and use UART/SWD for debug.
-   - Do not ship the Phase 1 USBFS CDC image as-is.
+   - Do not ship the Phase 1 image as-is.
 
 ## Repository state
 

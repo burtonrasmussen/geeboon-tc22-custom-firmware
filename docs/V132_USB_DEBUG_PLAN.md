@@ -1,6 +1,6 @@
 # TC22 v1.32 — USB debug channel plan
 
-Status: **planning only; no v1.32 code changes yet.**
+Status: **Phase 1 implemented; hardware bring-up found the PC13 boot/reset path and an open USBFS attach issue. See [V132_USB_BRINGUP_FINDINGS.md](V132_USB_BRINGUP_FINDINGS.md).**
 Base: `v1.31` tag (`c42c6e8`), 369,152-byte image, emulator-verified and flashed.
 Out of scope for v1.32: PID auto-tuning, new UI features, bootloader changes.
 

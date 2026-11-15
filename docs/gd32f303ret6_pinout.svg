@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3000" height="2800" viewBox="0 0 3000 2800">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="1500" y="72" text-anchor="middle" font-family="DejaVu Sans" font-size="48" font-weight="bold">GD32F303RET6 — LQFP64 pinout / TC22 usage</text>
+<text x="1500" y="112" text-anchor="middle" font-family="DejaVu Sans" font-size="21" fill="#444">Top view · pin numbers per GD32F303xx datasheet Rev2.0 Table 2-6 · TC22 26132 (20240708) · v1.31 audit</text>
+<rect x="1000" y="1000" width="1000" height="1000" rx="16" fill="#fafafa" stroke="#111" stroke-width="4"/>
+<text x="1500" y="1100" text-anchor="middle" font-family="DejaVu Sans" font-size="30" font-weight="bold">GD32F303RET6</text>
+<text x="1500" y="1132" text-anchor="middle" font-family="DejaVu Sans" font-size="17" fill="#555">LQFP64 · Cortex-M4F · 512 KB flash · 64 KB SRAM · USBFS OTG</text>
+<text x="1500" y="1160" text-anchor="middle" font-family="DejaVu Sans" font-size="16" fill="#555">37 used · 4 reserved · 3 clean free · 1 configured · 11 power · 2 system</text>
+<rect x="920.0" y="1031.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1046.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">1</text>
+<text x="1014" y="1045.0" font-family="DejaVu Sans" font-size="16" fill="#111">VBAT</text>
+<rect x="920.0" y="1086.0" width="80.0" height="18.0" fill="#d35400" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1101.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">2</text>
+<text x="1014" y="1100.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC13</text>
+<rect x="920.0" y="1141.0" width="80.0" height="18.0" fill="#16a085" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1156.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">3</text>
+<text x="1014" y="1155.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC14</text>
+<rect x="920.0" y="1196.0" width="80.0" height="18.0" fill="#16a085" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1211.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">4</text>
+<text x="1014" y="1210.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC15</text>
+<rect x="920.0" y="1251.0" width="80.0" height="18.0" fill="#16a085" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1266.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">5</text>
+<text x="1014" y="1265.0" font-family="DejaVu Sans" font-size="16" fill="#111">PD0</text>
+<rect x="920.0" y="1306.0" width="80.0" height="18.0" fill="#16a085" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1321.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">6</text>
+<text x="1014" y="1320.0" font-family="DejaVu Sans" font-size="16" fill="#111">PD1</text>
+<rect x="920.0" y="1361.0" width="80.0" height="18.0" fill="#8d6e63" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1376.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">7</text>
+<text x="1014" y="1375.0" font-family="DejaVu Sans" font-size="16" fill="#111">NRST</text>
+<rect x="920.0" y="1416.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1431.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">8</text>
+<text x="1014" y="1430.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC0</text>
+<rect x="920.0" y="1471.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1486.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">9</text>
+<text x="1014" y="1485.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC1</text>
+<rect x="920.0" y="1526.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1541.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">10</text>
+<text x="1014" y="1540.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC2</text>
+<rect x="920.0" y="1581.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1596.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">11</text>
+<text x="1014" y="1595.0" font-family="DejaVu Sans" font-size="16" fill="#111">PC3</text>
+<rect x="920.0" y="1636.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1651.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">12</text>
+<text x="1014" y="1650.0" font-family="DejaVu Sans" font-size="16" fill="#111">VSSA</text>
+<rect x="920.0" y="1691.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1706.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">13</text>
+<text x="1014" y="1705.0" font-family="DejaVu Sans" font-size="16" fill="#111">VDDA</text>
+<rect x="920.0" y="1746.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1761.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">14</text>
+<text x="1014" y="1760.0" font-family="DejaVu Sans" font-size="16" fill="#111">PA0</text>
+<rect x="920.0" y="1801.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1816.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">15</text>
+<text x="1014" y="1815.0" font-family="DejaVu Sans" font-size="16" fill="#111">PA1</text>
+<rect x="920.0" y="1856.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="908" y="1871.0" text-anchor="end" font-family="DejaVu Sans" font-size="19" font-weight="bold">16</text>
+<text x="1014" y="1870.0" font-family="DejaVu Sans" font-size="16" fill="#111">PA2</text>
+<rect x="2000.0" y="1951.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1966.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">33</text>
+<text x="1986" y="1965.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PB12</text>
+<rect x="2000.0" y="1896.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1911.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">34</text>
+<text x="1986" y="1910.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PB13</text>
+<rect x="2000.0" y="1841.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1856.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">35</text>
+<text x="1986" y="1855.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PB14</text>
+<rect x="2000.0" y="1786.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1801.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">36</text>
+<text x="1986" y="1800.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PB15</text>
+<rect x="2000.0" y="1731.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1746.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">37</text>
+<text x="1986" y="1745.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PC6</text>
+<rect x="2000.0" y="1676.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1691.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">38</text>
+<text x="1986" y="1690.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PC7</text>
+<rect x="2000.0" y="1621.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1636.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">39</text>
+<text x="1986" y="1635.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PC8</text>
+<rect x="2000.0" y="1566.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1581.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">40</text>
+<text x="1986" y="1580.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PC9</text>
+<rect x="2000.0" y="1511.0" width="80.0" height="18.0" fill="#27ae60" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1526.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">41</text>
+<text x="1986" y="1525.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA8</text>
+<rect x="2000.0" y="1456.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1471.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">42</text>
+<text x="1986" y="1470.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA9</text>
+<rect x="2000.0" y="1401.0" width="80.0" height="18.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1416.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">43</text>
+<text x="1986" y="1415.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA10</text>
+<rect x="2000.0" y="1346.0" width="80.0" height="18.0" fill="#e67e22" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1361.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">44</text>
+<text x="1986" y="1360.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA11</text>
+<rect x="2000.0" y="1291.0" width="80.0" height="18.0" fill="#e67e22" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1306.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">45</text>
+<text x="1986" y="1305.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA12</text>
+<rect x="2000.0" y="1236.0" width="80.0" height="18.0" fill="#e67e22" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1251.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">46</text>
+<text x="1986" y="1250.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">PA13</text>
+<rect x="2000.0" y="1181.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1196.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">47</text>
+<text x="1986" y="1195.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">VSS_2</text>
+<rect x="2000.0" y="1126.0" width="80.0" height="18.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="2092" y="1141.0" text-anchor="start" font-family="DejaVu Sans" font-size="19" font-weight="bold">48</text>
+<text x="1986" y="1140.0" text-anchor="end" font-family="DejaVu Sans" font-size="16" fill="#111">VDD_2</text>
+<rect x="1031.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1040.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">17</text>
+<text x="1040.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA3</text>
+<rect x="1086.0" y="2000.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1095.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">18</text>
+<text x="1095.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VSS_4</text>
+<rect x="1141.0" y="2000.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1150.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">19</text>
+<text x="1150.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VDD_4</text>
+<rect x="1196.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1205.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">20</text>
+<text x="1205.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA4</text>
+<rect x="1251.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1260.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">21</text>
+<text x="1260.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA5</text>
+<rect x="1306.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1315.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">22</text>
+<text x="1315.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA6</text>
+<rect x="1361.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1370.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">23</text>
+<text x="1370.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA7</text>
+<rect x="1416.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1425.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">24</text>
+<text x="1425.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PC4</text>
+<rect x="1471.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1480.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">25</text>
+<text x="1480.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PC5</text>
+<rect x="1526.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1535.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">26</text>
+<text x="1535.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB0</text>
+<rect x="1581.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1590.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">27</text>
+<text x="1590.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB1</text>
+<rect x="1636.0" y="2000.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1645.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">28</text>
+<text x="1645.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB2</text>
+<rect x="1691.0" y="2000.0" width="18.0" height="80.0" fill="#27ae60" stroke="#222" stroke-width="0.8"/>
+<text x="1700.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">29</text>
+<text x="1700.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB10</text>
+<rect x="1746.0" y="2000.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1755.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">30</text>
+<text x="1755.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB11</text>
+<rect x="1801.0" y="2000.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1810.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">31</text>
+<text x="1810.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VSS_1</text>
+<rect x="1856.0" y="2000.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1865.0" y="2104" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">32</text>
+<text x="1865.0" y="1986" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VDD_1</text>
+<rect x="1951.0" y="920.0" width="18.0" height="80.0" fill="#e67e22" stroke="#222" stroke-width="0.8"/>
+<text x="1960.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">49</text>
+<text x="1960.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA14</text>
+<rect x="1896.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1905.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">50</text>
+<text x="1905.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PA15</text>
+<rect x="1841.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1850.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">51</text>
+<text x="1850.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PC10</text>
+<rect x="1786.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1795.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">52</text>
+<text x="1795.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PC11</text>
+<rect x="1731.0" y="920.0" width="18.0" height="80.0" fill="#27ae60" stroke="#222" stroke-width="0.8"/>
+<text x="1740.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">53</text>
+<text x="1740.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PC12</text>
+<rect x="1676.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1685.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">54</text>
+<text x="1685.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PD2</text>
+<rect x="1621.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1630.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">55</text>
+<text x="1630.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB3</text>
+<rect x="1566.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1575.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">56</text>
+<text x="1575.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB4</text>
+<rect x="1511.0" y="920.0" width="18.0" height="80.0" fill="#8e44ad" stroke="#222" stroke-width="0.8"/>
+<text x="1520.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">57</text>
+<text x="1520.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB5</text>
+<rect x="1456.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1465.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">58</text>
+<text x="1465.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB6</text>
+<rect x="1401.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1410.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">59</text>
+<text x="1410.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB7</text>
+<rect x="1346.0" y="920.0" width="18.0" height="80.0" fill="#8d6e63" stroke="#222" stroke-width="0.8"/>
+<text x="1355.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">60</text>
+<text x="1355.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">BOOT0</text>
+<rect x="1291.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1300.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">61</text>
+<text x="1300.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB8</text>
+<rect x="1236.0" y="920.0" width="18.0" height="80.0" fill="#c0392b" stroke="#222" stroke-width="0.8"/>
+<text x="1245.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">62</text>
+<text x="1245.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">PB9</text>
+<rect x="1181.0" y="920.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1190.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">63</text>
+<text x="1190.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VSS_3</text>
+<rect x="1126.0" y="920.0" width="18.0" height="80.0" fill="#7f8c8d" stroke="#222" stroke-width="0.8"/>
+<text x="1135.0" y="908" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold">64</text>
+<text x="1135.0" y="1022" text-anchor="middle" font-family="DejaVu Sans" font-size="15" fill="#111">VDD_3</text>
+<text x="1130" y="1225" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">LCD</text>
+<text x="1320" y="1225" font-family="DejaVu Sans" font-size="15" fill="#333">PC0–PC7 D0–D7 · PB3 RS · PB4 CS · PD2 WR</text>
+<text x="1130" y="1258" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">ADC</text>
+<text x="1320" y="1258" font-family="DejaVu Sans" font-size="15" fill="#333">PA0–PA7 analog</text>
+<text x="1130" y="1291" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">UART</text>
+<text x="1320" y="1291" font-family="DejaVu Sans" font-size="15" fill="#333">PA9 TX · PA10 RX</text>
+<text x="1130" y="1324" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">USBFS</text>
+<text x="1320" y="1324" font-family="DejaVu Sans" font-size="15" fill="#333">PA11 D− · PA12 D+ (v1.32 parked)</text>
+<text x="1130" y="1357" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">SWD</text>
+<text x="1320" y="1357" font-family="DejaVu Sans" font-size="15" fill="#333">PA13 SWDIO · PA14 SWCLK</text>
+<text x="1130" y="1390" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">Keys</text>
+<text x="1320" y="1390" font-family="DejaVu Sans" font-size="15" fill="#333">PA15 · PB12 · PB13 · PB14</text>
+<text x="1130" y="1423" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">Encoder</text>
+<text x="1320" y="1423" font-family="DejaVu Sans" font-size="15" fill="#333">PC10 · PC11</text>
+<text x="1130" y="1456" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">Heater/power</text>
+<text x="1320" y="1456" font-family="DejaVu Sans" font-size="15" fill="#333">PB1 gate · PB0 tip-ID · PB15 aux</text>
+<text x="1130" y="1489" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">Fan / buzzer / light</text>
+<text x="1320" y="1489" font-family="DejaVu Sans" font-size="15" fill="#333">PB11 fan · PC9 buzzer · PB9 backlight</text>
+<text x="1130" y="1522" font-family="DejaVu Sans" font-size="16" font-weight="bold" fill="#222">Sensors</text>
+<text x="1320" y="1522" font-family="DejaVu Sans" font-size="15" fill="#333">PB6 tilt · PB7 stand</text>
+<rect x="1130" y="1605" width="840" height="110" rx="8" fill="#eaf7ee" stroke="#27ae60" stroke-width="2"/>
+<text x="1150" y="1635" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#1e8449">Clean free: PA8 · PB10 · PC12</text>
+<text x="1150" y="1660" font-family="DejaVu Sans" font-size="15" fill="#222">Conditional: PB5 (configured input) · PB2/BOOT1 · PC14/15 · PD0/1 (crystal?)</text>
+<text x="1150" y="1683" font-family="DejaVu Sans" font-size="15" fill="#222">Reserved: PA11/12 USB · PA13/14 SWD · PC13 boot/reset</text>
+<rect x="1130" y="1740" width="840" height="95" rx="8" fill="#fff2e8" stroke="#d35400" stroke-width="2"/>
+<text x="1150" y="1770" font-family="DejaVu Sans" font-size="18" font-weight="bold" fill="#b34700">PC13 = boot/reset detect (firmware)</text>
+<text x="1150" y="1796" font-family="DejaVu Sans" font-size="15" fill="#222">High for 101 × 10 ms → NVIC_SystemReset. USB VBUS triggers it.</text>
+<text x="1150" y="1819" font-family="DejaVu Sans" font-size="15" fill="#222">Condition/remove this path to let the app own USBFS.</text>
+<text x="120" y="2240" font-family="DejaVu Sans" font-size="26" font-weight="bold">Legend</text>
+<rect x="120" y="2245" width="42" height="21" fill="#c0392b" stroke="#222"/>
+<text x="176" y="2260" font-family="DejaVu Sans" font-size="17">Used by TC22 app (GPIO/peripheral)</text>
+<rect x="120" y="2279" width="42" height="21" fill="#d35400" stroke="#222"/>
+<text x="176" y="2294" font-family="DejaVu Sans" font-size="17">PC13 boot/reset detect (firmware reset path)</text>
+<rect x="120" y="2313" width="42" height="21" fill="#e67e22" stroke="#222"/>
+<text x="176" y="2328" font-family="DejaVu Sans" font-size="17">Reserved: USB FS (PA11/12) or SWD (PA13/14)</text>
+<rect x="120" y="2347" width="42" height="21" fill="#27ae60" stroke="#222"/>
+<text x="176" y="2362" font-family="DejaVu Sans" font-size="17">Free / no app use</text>
+<rect x="120" y="2381" width="42" height="21" fill="#8e44ad" stroke="#222"/>
+<text x="176" y="2396" font-family="DejaVu Sans" font-size="17">Configured input, no consumer found (PB5)</text>
+<rect x="120" y="2415" width="42" height="21" fill="#16a085" stroke="#222"/>
+<text x="176" y="2430" font-family="DejaVu Sans" font-size="17">Oscillator pins; free only if no crystal fitted</text>
+<rect x="120" y="2449" width="42" height="21" fill="#7f8c8d" stroke="#222"/>
+<text x="176" y="2464" font-family="DejaVu Sans" font-size="17">BOOT1 strap (PB2)</text>
+<rect x="120" y="2483" width="42" height="21" fill="#7f8c8d" stroke="#222"/>
+<text x="176" y="2498" font-family="DejaVu Sans" font-size="17">Power / ground</text>
+<rect x="120" y="2517" width="42" height="21" fill="#8d6e63" stroke="#222"/>
+<text x="176" y="2532" font-family="DejaVu Sans" font-size="17">NRST / BOOT0</text>
+<text x="1650" y="2230" font-family="DejaVu Sans" font-size="26" font-weight="bold">Notes</text>
+<text x="1650" y="2250" font-family="DejaVu Sans" font-size="15" fill="#222">• Pin numbers are LQFP64 top view; names inside the body.</text>
+<text x="1650" y="2279" font-family="DejaVu Sans" font-size="15" fill="#222">• Used = configured/read by the reconstructed app.</text>
+<text x="1650" y="2308" font-family="DejaVu Sans" font-size="15" fill="#222">• PB5 is configured floating but no reader was found.</text>
+<text x="1650" y="2337" font-family="DejaVu Sans" font-size="15" fill="#222">• PB8/PC8 nets are undocumented in the source.</text>
+<text x="1650" y="2366" font-family="DejaVu Sans" font-size="15" fill="#222">• PA11/12 = USB FS; stock has no USB; v1.32 is parked.</text>
+<text x="1650" y="2395" font-family="DejaVu Sans" font-size="15" fill="#222">• HSE disabled (HSI→PLL 120 MHz); LSE disabled.</text>
+<text x="1650" y="2424" font-family="DejaVu Sans" font-size="15" fill="#222">• PC14/15 and PD0/1 free only if no crystal is fitted.</text>
+<text x="1650" y="2453" font-family="DejaVu Sans" font-size="15" fill="#222">• PB2 is the BOOT1 strap; avoid repurposing.</text>
+<text x="1650" y="2482" font-family="DejaVu Sans" font-size="15" fill="#222">• Source: datasheet Table 2-6 + v1.31 app audit.</text>
+</svg>
