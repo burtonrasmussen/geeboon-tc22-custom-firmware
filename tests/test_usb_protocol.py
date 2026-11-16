@@ -43,6 +43,22 @@ class UsbProtocol(unittest.TestCase):
         self.assertEqual(s["flags"], 19)
         self.assertEqual(len(s), 19)
 
+    def test_experiment_sample_layout(self):
+        self.assertEqual(proto.EXP.size, 38)
+        values = list(range(1, 21))
+        s = proto.parse_exp(proto.EXP.pack(*values))
+        self.assertEqual(s["ms"], 1)
+        self.assertEqual(s["raw_c_x10"], 3)
+        self.assertEqual(s["display_c_x10"], 4)
+        self.assertEqual(s["pid_freq_hz"], 12)
+        self.assertEqual(s["pid_band_x10"], 20)
+        self.assertEqual(len(s), 20)
+
+    def test_experiment_constants(self):
+        self.assertEqual(proto.MSG_EXP_SAMPLE, 0x8A)
+        self.assertEqual(proto.STREAM_MASK_EXP, 0x0001)
+        self.assertEqual(proto.CMD_SET_LOOP, 0x30)
+
     def test_constants_match_firmware_contract(self):
         self.assertEqual(proto.FRAME_MAGIC, 1)
         self.assertEqual(proto.FRAME_MAX, 512)

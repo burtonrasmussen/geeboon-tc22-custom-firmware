@@ -37,7 +37,9 @@ enum {
     USB_MSG_PONG        = 0x87,
     USB_MSG_BOOT        = 0x08,
     USB_MSG_BOOT_ACK    = 0x88,
+    USB_MSG_EXP_SAMPLE  = 0x8A,
     USB_MSG_LOG         = 0x09,
+    USB_MSG_MARK        = 0x0A,
     USB_MSG_ERROR       = 0xFF
 };
 
@@ -49,12 +51,20 @@ enum {
 #define USB_CAP_SETTINGS        (1UL << 3)
 #define USB_CAP_PID             (1UL << 4)
 #define USB_CAP_TIP_ID          (1UL << 5)
+#define USB_CAP_EXPERIMENT      (1UL << 6)
 
 /* Reserved CMD IDs. */
 #define USB_CMD_BOOT            0x01U
 #define USB_CMD_SAVE_SETTINGS   0x02U
 #define USB_CMD_PID_BASE        0x10U
 #define USB_CMD_TIP_BASE        0x20U
+#define USB_CMD_SET_LOOP        0x30U
+#define USB_CMD_MARK            0x31U
+
+#define USB_STREAM_MAX_HZ      373U
+#define USB_STREAM_MASK_EXP    0x0001U
+#define USB_LOOP_MAX_HZ        373U
+#define USB_LOOP_MIN_HZ        50U
 
 typedef struct __attribute__((packed)) {
     uint32_t ms;
@@ -77,6 +87,29 @@ typedef struct __attribute__((packed)) {
     uint8_t  tool;
     uint8_t  flags;
 } usb_snapshot_t;
+
+typedef struct __attribute__((packed)) {
+    uint32_t ms;
+    int16_t  set_c_x10;
+    int16_t  raw_c_x10;       /* PID feedback (unfiltered combined TC) */
+    int16_t  display_c_x10;   /* filtered UI/graph temperature */
+    int16_t  ambient_c_x10;   /* cold-junction NTC */
+    uint16_t power_w_x10;     /* filtered effective power */
+    uint16_t duty_permille;
+    uint16_t current_ma;
+    uint16_t vin_mv;
+    uint16_t tip_mohm;
+    int16_t  mos_c_x10;
+    uint16_t pid_freq_hz;
+    uint8_t  state;
+    uint8_t  error;
+    uint8_t  tool;
+    uint8_t  flags;
+    int16_t  pid_p_x1000;
+    int16_t  pid_i_x1000;
+    int16_t  pid_d_x1000;
+    uint16_t pid_band_x10;
+} usb_exp_sample_t;
 
 void usb_protocol_init(void);
 void usb_protocol_poll(void);

@@ -17,6 +17,7 @@ extern void Flash_MarkDirty(void);
 #define BOOT_MAGIC 0xEEEEU
 
 _Static_assert(sizeof(usb_snapshot_t) == 36U, "snapshot wire size");
+_Static_assert(sizeof(usb_exp_sample_t) == 38U, "experiment sample wire size");
 
 typedef struct {
     uint16_t rx_enc_len;
@@ -31,6 +32,12 @@ typedef struct {
     uint32_t rx_frames;
     uint32_t tx_frames;
     uint32_t bad_frames;
+    uint16_t loop_saved_hz;
+    uint16_t loop_saved_active;
+    uint16_t loop_override_hz;
+    uint32_t loop_until_ms;
+    uint8_t  loop_override;
+    uint8_t  loop_pad[3];
     uint8_t  rx_enc[USB_FRAME_MAX + 2U];
     uint8_t  rx_frame[USB_FRAME_MAX];
     uint8_t  tx_frame[USB_FRAME_MAX];
@@ -154,6 +161,37 @@ static void snapshot_fill(usb_snapshot_t *s)
     s->flags = 0U;
 }
 
+static void exp_sample_fill(usb_exp_sample_t *s)
+{
+    const volatile tc22_preset_cfg_t *cfg = *(&g_preset_cfg);
+
+    memset((void *)s, 0, sizeof(*s));
+    s->ms = g_proto.ms;
+    s->set_c_x10 = clamp_i16(g_master.set_temp_c, 10.0f, 0, 6000);
+    s->raw_c_x10 = clamp_i16(*(volatile float *)0x20000EC4U, 10.0f, -400, 6000);
+    s->display_c_x10 = clamp_i16(g_master.live_temp_c, 10.0f, -400, 6000);
+    s->ambient_c_x10 = g_amb_temp_dc;
+    if (g_eff_power_watts > 6553U) {
+        s->power_w_x10 = 65535U;
+    } else {
+        s->power_w_x10 = (uint16_t)(g_eff_power_watts * 10U);
+    }
+    s->duty_permille = (uint16_t)((g_master.power_permille > 1000U) ? 1000U : g_master.power_permille);
+    s->current_ma = g_pulse_curr_ma;
+    s->vin_mv = g_vin_off_mv;
+    s->tip_mohm = g_tip_res_mohm;
+    s->mos_c_x10 = g_mos_temp_dc;
+    s->pid_freq_hz = (cfg != NULL) ? cfg->pid_freq_hz : 0U;
+    s->state = Tool_GetState();
+    s->error = g_error_flags;
+    s->tool = g_tip_model_idx;
+    s->flags = 0U;
+    s->pid_p_x1000 = clamp_i16(g_pid.kp, 1000.0f, -30000, 30000);
+    s->pid_i_x1000 = clamp_i16(g_pid.ki, 1000.0f, -30000, 30000);
+    s->pid_d_x1000 = clamp_i16(g_pid.kd, 1000.0f, -30000, 30000);
+    s->pid_band_x10 = (uint16_t)clamp_i16(g_pid.pid_band, 10.0f, 0, 3000);
+}
+
 static int proto_send(uint8_t type, const uint8_t *payload, uint16_t len)
 {
     uint16_t frame_len;
@@ -208,12 +246,70 @@ static void send_error(uint8_t code, const char *text)
     }
 }
 
+static void restore_loop(void)
+{
+    tc22_preset_cfg_t *cfg = (tc22_preset_cfg_t *)*(&g_preset_cfg);
+
+    if (g_proto.loop_override == 0U) {
+        return;
+    }
+    if (cfg != NULL) {
+        cfg->pid_freq_hz = g_proto.loop_saved_hz;
+    }
+    *(volatile uint16_t *)0x20001A74U = g_proto.loop_saved_active;
+    g_proto.loop_override = 0U;
+    g_proto.stream_rate = 0U;
+    g_proto.loop_override_hz = 0U;
+}
+
+static int apply_loop(uint16_t hz, uint16_t seconds)
+{
+    tc22_preset_cfg_t *cfg = (tc22_preset_cfg_t *)*(&g_preset_cfg);
+
+    if (hz == 0U) {
+        restore_loop();
+        return 1;
+    }
+    if ((cfg == NULL) || (hz < USB_LOOP_MIN_HZ) || (hz > USB_LOOP_MAX_HZ)) {
+        return 0;
+    }
+    if (g_proto.loop_override == 0U) {
+        g_proto.loop_saved_hz = cfg->pid_freq_hz;
+        g_proto.loop_saved_active = *(volatile uint16_t *)0x20001A74U;
+    }
+    cfg->pid_freq_hz = hz;
+    *(volatile uint16_t *)0x20001A74U = hz;
+    g_proto.loop_override = 1U;
+    g_proto.loop_override_hz = hz;
+    if ((seconds == 0U) || (seconds > 300U)) {
+        seconds = 300U;
+    }
+    g_proto.loop_until_ms = g_proto.ms + ((uint32_t)seconds * 1000U);
+    return 1;
+}
+
+static void send_mark(const uint8_t *p, uint16_t len)
+{
+    uint8_t out[80];
+    uint16_t n = 0U;
+    uint16_t i;
+
+    out[n++] = (uint8_t)(g_proto.ms & 0xFFU);
+    out[n++] = (uint8_t)(g_proto.ms >> 8U);
+    out[n++] = (uint8_t)(g_proto.ms >> 16U);
+    out[n++] = (uint8_t)(g_proto.ms >> 24U);
+    for (i = 0U; (i < len) && (n < sizeof(out)); i++) {
+        out[n++] = p[i];
+    }
+    (void)proto_send(USB_MSG_MARK, out, n);
+}
+
 static void send_hello_ack(void)
 {
     uint8_t p[16];
     uint16_t n = 0U;
     uint32_t caps = USB_CAP_SNAPSHOT | USB_CAP_STREAM | USB_CAP_BOOT |
-                    USB_CAP_SETTINGS;
+                    USB_CAP_SETTINGS | USB_CAP_EXPERIMENT;
     uint16_t v;
 
     v = 0x0132U; p[n++] = (uint8_t)v; p[n++] = (uint8_t)(v >> 8U);
@@ -257,6 +353,14 @@ static void send_snapshot(uint8_t type)
     (void)proto_send(type, (const uint8_t *)&s, (uint16_t)sizeof(s));
 }
 
+static void send_exp_sample(void)
+{
+    usb_exp_sample_t s;
+    exp_sample_fill(&s);
+    (void)proto_send(USB_MSG_EXP_SAMPLE, (const uint8_t *)&s,
+                     (uint16_t)sizeof(s));
+}
+
 static void do_boot(uint8_t reply)
 {
     if (reply != 0U) {
@@ -281,8 +385,8 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
     case USB_MSG_SET_STREAM:
         if (len >= 2U) {
             uint16_t rate = (uint16_t)(p[0] | ((uint16_t)p[1] << 8U));
-            if (rate > 50U) {
-                rate = 50U;
+            if (rate > USB_STREAM_MAX_HZ) {
+                rate = USB_STREAM_MAX_HZ;
             }
             g_proto.stream_rate = rate;
             if (len >= 4U) {
@@ -307,6 +411,24 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
         } else if (p[0] == USB_CMD_SAVE_SETTINGS) {
             Flash_MarkDirty();
             (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
+        } else if (p[0] == USB_CMD_SET_LOOP) {
+            if (len < 2U) {
+                send_error(1U, "SET_LOOP length");
+            } else {
+                uint16_t hz = (uint16_t)(p[1] | ((uint16_t)p[2] << 8U));
+                uint16_t sec = (len >= 5U) ? (uint16_t)(p[3] | ((uint16_t)p[4] << 8U)) : 300U;
+                if (apply_loop(hz, sec) != 0) {
+                    uint8_t ack[3];
+                    ack[0] = USB_CMD_SET_LOOP;
+                    ack[1] = (uint8_t)(hz & 0xFFU);
+                    ack[2] = (uint8_t)(hz >> 8U);
+                    (void)proto_send(USB_MSG_CMD_ACK, ack, 3U);
+                } else {
+                    send_error(4U, "loop rate unsupported");
+                }
+            }
+        } else if (p[0] == USB_CMD_MARK) {
+            send_mark(&p[1], (uint16_t)(len - 1U));
         } else {
             send_error(2U, "CMD unsupported");
         }
@@ -370,10 +492,17 @@ void usb_protocol_poll(void)
     uint16_t i;
 
     if (usb_debug_is_configured() == 0) {
+        if (g_proto.loop_override != 0U) {
+            restore_loop();
+        }
         return;
     }
 
     g_proto.ms++;
+
+    if ((g_proto.loop_override != 0U) && (g_proto.ms >= g_proto.loop_until_ms)) {
+        restore_loop();
+    }
 
     n = usb_debug_read_bytes(buf, sizeof(buf));
     for (i = 0U; i < n; i++) {
@@ -395,7 +524,11 @@ void usb_protocol_poll(void)
 
     if ((g_proto.stream_rate != 0U) &&
         (g_proto.ms >= g_proto.next_stream_ms)) {
-        send_snapshot(USB_MSG_STREAM);
+        if ((g_proto.stream_mask & USB_STREAM_MASK_EXP) != 0U) {
+            send_exp_sample();
+        } else {
+            send_snapshot(USB_MSG_STREAM);
+        }
         g_proto.next_stream_ms = g_proto.ms + (1000U / g_proto.stream_rate);
         if (g_proto.next_stream_ms <= g_proto.ms) {
             g_proto.next_stream_ms = g_proto.ms + 1U;

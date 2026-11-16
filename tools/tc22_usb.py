@@ -33,12 +33,18 @@ MSG_PING = 0x07
 MSG_PONG = 0x87
 MSG_BOOT = 0x08
 MSG_BOOT_ACK = 0x88
+MSG_EXP_SAMPLE = 0x8A
+MSG_MARK = 0x0A
 MSG_ERROR = 0xFF
 
 CMD_BOOT = 0x01
 CMD_SAVE_SETTINGS = 0x02
+CMD_SET_LOOP = 0x30
+CMD_MARK = 0x31
+STREAM_MASK_EXP = 0x0001
 
 SNAP = struct.Struct("<IhhHHHHHhhhhhHHBBBB")
+EXP = struct.Struct("<IhhhhHHHHHhHBBBBhhhH")
 
 
 def crc16(data: bytes) -> int:
@@ -96,6 +102,16 @@ def build_frame(msg_type: int, seq: int, payload: bytes = b"") -> bytes:
     head = struct.pack("<BBHH", FRAME_MAGIC, msg_type, seq & 0xFFFF, len(payload))
     body = head + payload
     return cobs_encode(body + struct.pack("<H", crc16(body))) + b"\x00"
+
+
+def parse_exp(payload: bytes):
+    if len(payload) != EXP.size:
+        raise ValueError(f"exp sample length {len(payload)} != {EXP.size}")
+    keys = ("ms", "set_c_x10", "raw_c_x10", "display_c_x10", "ambient_c_x10",
+            "power_w_x10", "duty_permille", "current_ma", "vin_mv", "tip_mohm",
+            "mos_c_x10", "pid_freq_hz", "state", "error", "tool", "flags",
+            "pid_p_x1000", "pid_i_x1000", "pid_d_x1000", "pid_band_x10")
+    return dict(zip(keys, EXP.unpack(payload)))
 
 
 def parse_snapshot(payload: bytes):
@@ -213,11 +229,22 @@ class Link:
                 time.sleep(0.25)
         raise last
 
+    def set_loop(self, hz, seconds=300):
+        """Temporarily override PID/PWM frequency; hz=0 restores the preset."""
+        p = self.request(MSG_CMD, bytes([CMD_SET_LOOP]) + struct.pack("<HH", hz, seconds),
+                         MSG_CMD_ACK)
+        if len(p) < 3 or p[0] != CMD_SET_LOOP:
+            raise RuntimeError(f"bad SET_LOOP ack {p!r}")
+        return struct.unpack_from("<H", p, 1)[0]
+
+    def mark(self, label):
+        self.send(MSG_CMD, bytes([CMD_MARK]) + label.encode("ascii", "replace")[:16])
+
     def snapshot(self):
         return parse_snapshot(self.request(MSG_GET_SNAPSHOT, b"", MSG_SNAPSHOT))
 
     def stream(self, rate, count=0, csv_path=None):
-        self.send(MSG_SET_STREAM, struct.pack("<HH", rate, 0xFFFF))
+        self.send(MSG_SET_STREAM, struct.pack("<HH", rate, 0))
         deadline = time.monotonic() + self.timeout
         ack = None
         for t, p in self._frames(deadline):
@@ -255,6 +282,96 @@ class Link:
             if f:
                 f.close()
 
+    def capture(self, loop_hz, rate, seconds, csv_path, events_path=None):
+        """High-rate experiment capture with single-key event markers.
+
+        Keys: p=pin, g=ground plane, a=air, m=mark, q=stop. Events are written
+        with the host wall time and the most recent device ms timestamp.
+        """
+        events_path = events_path or (csv_path + ".events.csv")
+        self.set_loop(loop_hz, seconds + 10 if seconds else 300)
+        self.send(MSG_SET_STREAM, struct.pack("<HH", rate, STREAM_MASK_EXP))
+        deadline = time.monotonic() + self.timeout
+        ack = None
+        for t, p in self._frames(deadline):
+            if t == MSG_STREAM_ACK:
+                ack = struct.unpack("<H", p)[0]
+                break
+        if ack is None:
+            raise TimeoutError("no STREAM_ACK")
+        print(f"capture: loop={loop_hz} Hz stream_ack={ack} Hz -> {csv_path}", file=sys.stderr)
+        print("keys: p=pin g=ground a=air m=mark q=stop", file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        stdin_fd = sys.stdin.fileno()
+        stdin_tty = sys.stdin.isatty()
+        old_term = None
+        if stdin_tty:
+            old_term = termios.tcgetattr(stdin_fd)
+            new_term = termios.tcgetattr(stdin_fd)
+            new_term[3] &= ~(termios.ICANON | termios.ECHO)
+            new_term[6][termios.VMIN] = 0
+            new_term[6][termios.VTIME] = 0
+            termios.tcsetattr(stdin_fd, termios.TCSANOW, new_term)
+
+        labels = {"p": "pin", "g": "ground", "a": "air", "m": "mark"}
+        last_ms = 0
+        started = time.monotonic()
+        last_print = 0.0
+        n = 0
+        try:
+            while True:
+                if seconds and (time.monotonic() - started) >= seconds:
+                    break
+                if stdin_tty:
+                    r, _, _ = select.select([stdin_fd], [], [], 0)
+                    if r:
+                        ch = os.read(stdin_fd, 1).decode(errors="ignore").lower()
+                        if ch == "q":
+                            break
+                        if ch in labels:
+                            ev = labels[ch]
+                            self.mark(ev)
+                            ew.writerow([time.time(), last_ms, ev])
+                            ef.flush()
+                            print(f"mark {ev} @ device_ms={last_ms}", file=sys.stderr)
+                for t, p in self._frames(time.monotonic() + 0.05):
+                    if t == MSG_EXP_SAMPLE:
+                        row = {"host_time": time.time(), **parse_exp(p)}
+                        writer.writerow(row)
+                        last_ms = row["ms"]
+                        n += 1
+                        now = time.monotonic()
+                        if now - last_print >= 1.0:
+                            print(f"  {row['ms']} ms  raw={row['raw_c_x10']/10:6.1f}C "
+                                  f"disp={row['display_c_x10']/10:6.1f}C "
+                                  f"pwr={row['power_w_x10']/10:5.1f}W duty={row['duty_permille']/10:5.1f}%",
+                                  file=sys.stderr)
+                            last_print = now
+                    elif t == MSG_MARK:
+                        # Device timestamped marker; local events already record it.
+                        pass
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            try:
+                self.set_loop(0, 0)
+            except Exception:
+                pass
+            if old_term is not None:
+                termios.tcsetattr(stdin_fd, termios.TCSANOW, old_term)
+            f.close()
+            ef.close()
+            print(f"captured {n} samples -> {csv_path}", file=sys.stderr)
+
 
 def main():
     ap = argparse.ArgumentParser(description="TC22 v1.32 USB debug protocol")
@@ -268,6 +385,12 @@ def main():
     p.add_argument("rate", type=int, default=10, nargs="?")
     p.add_argument("--count", type=int, default=0)
     p.add_argument("--csv")
+    c = sub.add_parser("capture")
+    c.add_argument("--loop", type=int, default=373)
+    c.add_argument("--rate", type=int, default=373)
+    c.add_argument("--seconds", type=int, default=120)
+    c.add_argument("--csv", required=True)
+    c.add_argument("--events")
     sub.add_parser("boot")
     args = ap.parse_args()
 
@@ -281,6 +404,8 @@ def main():
             print(link.snapshot())
         elif args.cmd == "stream":
             link.stream(args.rate, args.count, args.csv)
+        elif args.cmd == "capture":
+            link.capture(args.loop, args.rate, args.seconds, args.csv, args.events)
         elif args.cmd == "boot":
             link.send(MSG_BOOT)
             try:

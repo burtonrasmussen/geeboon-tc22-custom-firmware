@@ -13,6 +13,21 @@ Test the concept of PID autotune on the real station, safely and reversibly.
 The first version should characterize the thermal response and report candidate
 gains; it should not silently overwrite validated presets.
 
+## Step 0 — capture the current response
+
+Before any autotune algorithm, use [V133_DATA_CAPTURE.md](V133_DATA_CAPTURE.md)
+to record room-temperature heat-up, air steady state, 0.1" THT pin, large
+ground plane and return-to-air responses. Capture both the stock 50 Hz loop and
+the temporary 373 Hz loop override. Analyze:
+
+- transport delay from duty/power step to raw temperature change;
+- rise time, overshoot and settling at each transition;
+- effect of the cold-junction/auxiliary filter and loop rate;
+- whether the observed delay matches the 50–100 ms heat-flux estimate.
+
+The data decides whether to keep PID, add feed-forward, raise the loop/ADC
+rate, or change the sensor filtering.
+
 ## Candidate methods
 
 | Method | What it measures | Pros | Cons |

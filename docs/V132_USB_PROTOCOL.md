@@ -104,6 +104,19 @@ app; to flash, power off, plug USB, power on.
 - The protocol is app-level; RDP level 1 still blocks SWD flash reads and the
   bootloader remains untouched.
 
+## v1.33 experiment extension
+
+The v1.33 capture firmware adds:
+
+- temporary `CMD 0x30 SET_LOOP` (50–373 Hz, max 300 s, not persisted);
+- `EXP_SAMPLE` (`0x8A`) with raw PID temperature, display temperature, cold
+  junction, duty, power, loop frequency and PID gains;
+- `CMD 0x31 MARK` / `MSG 0x0A` event markers;
+- `SET_STREAM` mask bit 0 selects `EXP_SAMPLE`; mask 0 keeps the v1.32
+  snapshot.
+
+See [V133_DATA_CAPTURE.md](V133_DATA_CAPTURE.md) for the full capture workflow.
+
 ## Future bandwidth path (recorded, not enabled)
 
 The current ~64 KB/s is the 1 ms task poll, not the USB controller. If a future
