@@ -96,7 +96,9 @@ Outputs:
 `--loop 50 --rate 50` gives the stock 20 ms control response. `--loop 373
 --rate 373` gives ~2–3 ms samples (the stream scheduler can emit every 2 ms).
 The device stream is capped at 373 Hz; the UI/display filter is not used for
-the `raw_c_x10` column.
+the `raw_c_x10` column. The stock 20-float display window is clamped at 20
+samples for loop rates above 200 Hz, so 373 Hz does not overflow the display
+state (raw PID feedback was already correct).
 
 ## Suggested first experiment set
 

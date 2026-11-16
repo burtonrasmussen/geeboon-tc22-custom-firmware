@@ -321,6 +321,12 @@ void Graph_SampleAndFilter(void)
     uint8_t *m = (uint8_t *)&g_master;
     uint16_t freq = g_active_preset->pid_freq_hz;
     int32_t win_n = (freq <= 10U) ? 1 : (int32_t)(uint8_t)(freq / 10U);
+    /* Stock temp window at g_master+0x00 is only 0x52 bytes (20 floats).
+     * At 373 Hz freq/10 is 37; clamp it instead of overflowing into the
+     * error flags / live-temperature fields. */
+    if (win_n > 20) {
+        win_n = 20;
+    }
     if (win_n == 0) {
         *(volatile float *)(m + 0x70) = *(volatile float *)(m + 0x78);
         return;

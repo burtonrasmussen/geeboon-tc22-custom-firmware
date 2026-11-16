@@ -313,9 +313,9 @@ void usb_debug_init(void)
     __asm volatile ("dsb sy" ::: "memory");
     __asm volatile ("isb sy" ::: "memory");
 
+    usb_protocol_init();
     g_usb.ready = 1U;
     g_usb_initialized = 1U;
-    usb_protocol_init();
 }
 
 /**

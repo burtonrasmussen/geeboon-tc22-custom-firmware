@@ -491,6 +491,11 @@ void usb_protocol_poll(void)
     uint16_t n;
     uint16_t i;
 
+    /* Before USB init, .usb_bss contains dirty SRAM. Never inspect the
+     * override state until usb_protocol_init() has cleared it. */
+    if (usb_debug_is_initialized() == 0) {
+        return;
+    }
     if (usb_debug_is_configured() == 0) {
         if (g_proto.loop_override != 0U) {
             restore_loop();
