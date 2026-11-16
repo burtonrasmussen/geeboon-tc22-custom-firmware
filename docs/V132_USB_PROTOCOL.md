@@ -103,3 +103,30 @@ app; to flash, power off, plug USB, power on.
   sends `save`.
 - The protocol is app-level; RDP level 1 still blocks SWD flash reads and the
   bootloader remains untouched.
+
+## Future bandwidth path (recorded, not enabled)
+
+The current ~64 KB/s is the 1 ms task poll, not the USB controller. If a future
+feature needs more, these are the known steps, in order:
+
+1. **Re-arm bulk IN from the USBD data-in ISR** instead of waiting for
+   `usb_debug_poll()`. Advance the ring tail and load the next 64-byte chunk
+   into a static staging buffer in the callback. This allows multiple bulk
+   packets per 1 ms frame.
+2. **Grow the TX ring** from 4 KB to 16–32 KB. The upper SRAM has ~48 KB free;
+   expand `USBRAM` in `tc22_app.ld` and `.usb_bss`. 4 KB is only ~4 ms at
+   1 MB/s.
+3. **Keep the ISR short and measure CPU load.** 19 packets/frame at 1 MB/s is
+   ~19k interrupts/s. Heater/ADC interrupts must stay above USB; consider
+   moving USBD from priority 0xF0 to ~0x80 only after measurement.
+4. **Optional PMA double-buffering** for EP1 IN (the PMA is 512 B; EP1 uses
+   64 B). Useful above ~0.5 MB/s, not required for the first jump.
+5. **Host-side tuning:** raw termios, large reads, binary/CSV output, no
+   per-frame printing. Python is fine at a few hundred KB/s; use C for ~1 MB/s.
+6. **Add throughput counters** to INFO/protocol stats to measure rather than
+   estimate.
+
+Effort: ~1–2 days for 256–512 KB/s; ~3–5 days for 0.8–1 MB/s. Above
+~1.2 MB/s is not possible on the F303's full-speed USBD; that would require
+different USB hardware. For v1.32 PID/tip-ID work (2–40 KB/s) the current link
+is already sufficient, so this path is intentionally deferred.
