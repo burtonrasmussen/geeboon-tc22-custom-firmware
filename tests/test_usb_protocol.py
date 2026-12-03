@@ -58,6 +58,21 @@ class UsbProtocol(unittest.TestCase):
         self.assertEqual(proto.MSG_EXP_SAMPLE, 0x8A)
         self.assertEqual(proto.STREAM_MASK_EXP, 0x0001)
         self.assertEqual(proto.CMD_SET_LOOP, 0x30)
+        self.assertEqual(proto.CMD_PID_STEP, 0x10)
+        self.assertEqual(proto.CMD_PID_RELAY, 0x11)
+        self.assertEqual(proto.CMD_TIP_PING, 0x20)
+        self.assertEqual(proto.CMD_BENCH_ABORT, 0x32)
+        self.assertEqual(proto.CMD_BENCH_DOCK, 0x33)
+
+    def test_bench_payload_packing(self):
+        ping = struct.pack("<BHHHHH", proto.CMD_TIP_PING, 900, 100, 2000, 650, 300)
+        self.assertEqual(len(ping), 11)
+        step = struct.pack("<BHH", proto.CMD_PID_STEP, 250, 20)
+        self.assertEqual(len(step), 5)
+        relay = struct.pack("<BHHHBH", proto.CMD_PID_RELAY, 250, 30, 500, 5, 320)
+        self.assertEqual(len(relay), 10)
+        dock = struct.pack("<BBH", proto.CMD_BENCH_DOCK, 1, 180)
+        self.assertEqual(len(dock), 4)
 
     def test_constants_match_firmware_contract(self):
         self.assertEqual(proto.FRAME_MAGIC, 1)

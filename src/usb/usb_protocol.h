@@ -57,9 +57,33 @@ enum {
 #define USB_CMD_BOOT            0x01U
 #define USB_CMD_SAVE_SETTINGS   0x02U
 #define USB_CMD_PID_BASE        0x10U
+#define USB_CMD_PID_STEP        0x10U
+#define USB_CMD_PID_RELAY       0x11U
 #define USB_CMD_TIP_BASE        0x20U
+#define USB_CMD_TIP_PING        0x20U
 #define USB_CMD_SET_LOOP        0x30U
 #define USB_CMD_MARK            0x31U
+#define USB_CMD_BENCH_ABORT     0x32U
+#define USB_CMD_BENCH_DOCK      0x33U
+
+/* Experiment sample flags byte (usb_exp_sample_t.flags). */
+#define USB_BENCH_FLAG_MODE_MASK  0x0FU
+#define USB_BENCH_MODE_IDLE       0U
+#define USB_BENCH_MODE_HOLD_ZERO  1U
+#define USB_BENCH_MODE_PING_PRE   2U
+#define USB_BENCH_MODE_PING_HEAT  3U
+#define USB_BENCH_MODE_PING_COOL  4U
+#define USB_BENCH_MODE_PID_STEP   5U
+#define USB_BENCH_MODE_PID_RELAY  6U
+#define USB_BENCH_FLAG_DOCK_OVR   (1U << 4)
+#define USB_BENCH_FLAG_ABORTED    (1U << 7)
+
+/* Hard firmware safety limits for USB bench routines. */
+#define USB_BENCH_PING_MAX_START_C_X10  450   /* 45.0 C max starting temp */
+#define USB_BENCH_PING_HARD_CAP_C_X10   650   /* 65.0 C hard cutoff during ping */
+#define USB_BENCH_PID_HARD_CAP_C        320U  /* 320 C max bench setpoint / relay cap */
+#define USB_BENCH_PID_OVERHEAT_C        335.0f
+#define USB_BENCH_MAX_TIMEOUT_S         300U
 
 #define USB_STREAM_MAX_HZ      373U
 #define USB_STREAM_MASK_EXP    0x0001U
@@ -113,6 +137,13 @@ typedef struct __attribute__((packed)) {
 
 void usb_protocol_init(void);
 void usb_protocol_poll(void);
+
+/* Called from Task_ControlLoop immediately before Tool_StateMachine(). */
+void usb_bench_pre_state_machine(void);
+
+/* Called from TIM1 CC3 ISR (Heater_SetPWM). Returns non-zero if *duty_out
+ * was overridden by an active bench routine. */
+int usb_bench_control_hook(uint16_t *duty_out);
 
 /* Optional application log line (type LOG). Not used by the base transport. */
 void usb_protocol_log(uint8_t level, const char *text);

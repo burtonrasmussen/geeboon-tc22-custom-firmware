@@ -31,6 +31,7 @@ extern void TIM_SetCCR3(uint32_t tim_base, uint16_t ccr3);       /* 0x080318CC *
 extern void TIM_SetCCR4(uint32_t tim_base, uint16_t ccr4);       /* 0x080318D0 */
 extern void TIM_Cmd(uint32_t tim_base, uint8_t enable);          /* 0x08031832 */
 extern void NVIC_Init(const void *nvic_struct);                  /* 0x0803210E */
+extern int  usb_bench_control_hook(uint16_t *duty_out) __attribute__((weak));
 void Heater_SetPWM(uint16_t duty_permille);                      /* 0x0802E660 */
 
 /* Interrupt dispatch is recovered in reconstruction/heater_irq128.c. */
@@ -52,6 +53,9 @@ void TIM1_SetDuty(uint16_t duty_pct)
  */
 void Heater_SetPWM(uint16_t duty_permille)
 {
+    if (usb_bench_control_hook != 0 && usb_bench_control_hook(&duty_permille) != 0) {
+        *(volatile uint32_t *)0x20000EB4U = duty_permille;
+    }
     uint16_t lim = g_power_limit_pct;
     uint32_t arr_minus_1 = (uint32_t)g_tim0_arr - 1U;
     if (duty_permille > 1000U) {

@@ -39,9 +39,24 @@ MSG_ERROR = 0xFF
 
 CMD_BOOT = 0x01
 CMD_SAVE_SETTINGS = 0x02
+CMD_PID_STEP = 0x10
+CMD_PID_RELAY = 0x11
+CMD_TIP_PING = 0x20
 CMD_SET_LOOP = 0x30
 CMD_MARK = 0x31
+CMD_BENCH_ABORT = 0x32
+CMD_BENCH_DOCK = 0x33
 STREAM_MASK_EXP = 0x0001
+
+BENCH_MODE_NAMES = {
+    0: "idle",
+    1: "hold_zero",
+    2: "ping_pre",
+    3: "ping_heat",
+    4: "ping_cool",
+    5: "pid_step",
+    6: "pid_relay",
+}
 
 SNAP = struct.Struct("<IhhHHHHHhhhhhHHBBBB")
 EXP = struct.Struct("<IhhhhHHHHHhHBBBBhhhH")
@@ -282,14 +297,15 @@ class Link:
             if f:
                 f.close()
 
-    def capture(self, loop_hz, rate, seconds, csv_path, events_path=None):
+    def capture(self, loop_hz, rate, seconds, csv_path, events_path=None, control_path=None):
         """High-rate experiment capture with single-key event markers.
 
         Keys: p=pin, g=ground plane, a=air, m=mark, q=stop. Events are written
         with the host wall time and the most recent device ms timestamp.
         """
         events_path = events_path or (csv_path + ".events.csv")
-        self.set_loop(loop_hz, seconds + 10 if seconds else 300)
+        if loop_hz:
+            self.set_loop(loop_hz, seconds + 10 if seconds else 300)
         self.send(MSG_SET_STREAM, struct.pack("<HH", rate, STREAM_MASK_EXP))
         deadline = time.monotonic() + self.timeout
         ack = None
@@ -309,6 +325,9 @@ class Link:
         ef = open(events_path, "w", newline="")
         ew = csv.writer(ef)
         ew.writerow(["host_time", "device_ms", "event"])
+        control_pos = 0
+        if control_path:
+            open(control_path, "w").close()
 
         stdin_fd = sys.stdin.fileno()
         stdin_tty = sys.stdin.isatty()
@@ -326,9 +345,37 @@ class Link:
         started = time.monotonic()
         last_print = 0.0
         n = 0
+
+        def poll_control():
+            nonlocal control_pos
+            if not control_path:
+                return None
+            try:
+                if os.path.getsize(control_path) < control_pos:
+                    control_pos = 0
+                with open(control_path, "r") as cf:
+                    cf.seek(control_pos)
+                    data = cf.read()
+                    control_pos = cf.tell()
+            except FileNotFoundError:
+                return None
+            for line in data.splitlines():
+                label = line.strip()
+                if not label:
+                    continue
+                if label == "q":
+                    return "q"
+                self.mark(label[:16])
+                ew.writerow([time.time(), last_ms, label[:16]])
+                ef.flush()
+                print(f"mark {label} @ device_ms={last_ms}", file=sys.stderr)
+            return None
+
         try:
             while True:
                 if seconds and (time.monotonic() - started) >= seconds:
+                    break
+                if poll_control() == "q":
                     break
                 if stdin_tty:
                     r, _, _ = select.select([stdin_fd], [], [], 0)
@@ -362,15 +409,283 @@ class Link:
             pass
         finally:
             self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
-            try:
-                self.set_loop(0, 0)
-            except Exception:
-                pass
+            if loop_hz:
+                try:
+                    self.set_loop(0, 0)
+                except Exception:
+                    pass
             if old_term is not None:
                 termios.tcsetattr(stdin_fd, termios.TCSANOW, old_term)
             f.close()
             ef.close()
             print(f"captured {n} samples -> {csv_path}", file=sys.stderr)
+
+    def _start_exp_stream(self, rate):
+        self.send(MSG_SET_STREAM, struct.pack("<HH", rate, STREAM_MASK_EXP))
+        deadline = time.monotonic() + self.timeout
+        for t, p in self._frames(deadline):
+            if t == MSG_STREAM_ACK:
+                return struct.unpack("<H", p)[0]
+        raise TimeoutError("no STREAM_ACK")
+
+    def bench_abort(self):
+        return self.request(MSG_CMD, struct.pack("<B", CMD_BENCH_ABORT), MSG_CMD_ACK)
+
+    def bench_dock(self, enable: bool, timeout_s: int = 180):
+        payload = struct.pack("<BBH", CMD_BENCH_DOCK, 1 if enable else 0, timeout_s)
+        return self.request(MSG_CMD, payload, MSG_CMD_ACK)
+
+    def _parse_mark(self, payload: bytes):
+        if len(payload) < 4:
+            return 0, ""
+        ms = struct.unpack_from("<I", payload, 0)[0]
+        label = payload[4:].decode(errors="replace").rstrip("\x00")
+        return ms, label
+
+    def run_ping(self, csv_path, duty=900, pulse_ms=100, cool_ms=2000,
+                 max_c=65.0, pre_ms=300, loop_hz=373, rate=373, events_path=None):
+        """Run a firmware-sequenced cold thermal ping while docked."""
+        events_path = events_path or (csv_path + ".events.csv")
+        max_c_x10 = int(round(max_c * 10.0))
+        total_s = int((pre_ms + pulse_ms + cool_ms) / 1000.0) + 15
+        self.set_loop(loop_hz, total_s + 10)
+        ack = self._start_exp_stream(rate)
+        print(f"ping: loop={loop_hz} Hz stream={ack} Hz duty={duty}/1000 "
+              f"pulse={pulse_ms}ms cool={cool_ms}ms cap={max_c:.1f}C -> {csv_path}",
+              file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        done = False
+        err_msg = None
+        try:
+            payload = struct.pack("<BHHHHH", CMD_TIP_PING, duty, pulse_ms,
+                                  cool_ms, max_c_x10, pre_ms)
+            self.send(MSG_CMD, payload)
+            deadline = time.monotonic() + (pre_ms + pulse_ms + cool_ms) / 1000.0 + 6.0
+            while time.monotonic() < deadline and not done:
+                for t, p in self._frames(time.monotonic() + 0.05):
+                    if t == MSG_EXP_SAMPLE:
+                        row = {"host_time": time.time(), **parse_exp(p)}
+                        writer.writerow(row)
+                        n += 1
+                    elif t == MSG_MARK:
+                        ms, label = self._parse_mark(p)
+                        ew.writerow([time.time(), ms, label])
+                        ef.flush()
+                        print(f"  [MARK] {label} @ {ms} ms", file=sys.stderr)
+                        if label in ("ping_done", "ping_err", "bench_abort"):
+                            done = True
+                            break
+                    elif t == MSG_ERROR:
+                        code = p[0] if p else 0
+                        err_msg = p[1:].decode(errors="replace") if len(p) > 1 else ""
+                        print(f"  [ERROR {code}] {err_msg}", file=sys.stderr)
+                        done = True
+                        break
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                self.bench_abort()
+            except Exception:
+                pass
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"ping captured {n} samples -> {csv_path}", file=sys.stderr)
+        if err_msg is not None:
+            raise RuntimeError(f"device rejected ping: {err_msg}")
+
+    def run_pid_steps(self, csv_path, steps, hold_s=20, loop_hz=373, rate=373, events_path=None):
+        """Run a docked automated PID setpoint-step sequence."""
+        events_path = events_path or (csv_path + ".events.csv")
+        total_s = len(steps) * hold_s + 20
+        if loop_hz:
+            self.set_loop(loop_hz, min(total_s + 20, 300))
+        ack = self._start_exp_stream(rate)
+        self.bench_dock(True, min(total_s + 20, 300))
+        print(f"pid-steps: loop={loop_hz} Hz stream={ack} Hz steps={steps} "
+              f"hold={hold_s}s -> {csv_path}", file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        aborted = False
+        try:
+            for set_c in steps:
+                if aborted:
+                    break
+                self.send(MSG_CMD, struct.pack("<BHH", CMD_PID_STEP, int(set_c), hold_s + 5))
+                step_end = time.monotonic() + hold_s
+                last_print = 0.0
+                while time.monotonic() < step_end and not aborted:
+                    for t, p in self._frames(time.monotonic() + 0.05):
+                        if t == MSG_EXP_SAMPLE:
+                            row = {"host_time": time.time(), **parse_exp(p)}
+                            writer.writerow(row)
+                            n += 1
+                            now = time.monotonic()
+                            if now - last_print >= 1.0:
+                                print(f"  {row['ms']} ms  set={row['set_c_x10']/10:5.1f}C "
+                                      f"raw={row['raw_c_x10']/10:6.1f}C "
+                                      f"pwr={row['power_w_x10']/10:5.1f}W duty={row['duty_permille']/10:5.1f}%",
+                                      file=sys.stderr)
+                                last_print = now
+                        elif t == MSG_MARK:
+                            ms, label = self._parse_mark(p)
+                            ew.writerow([time.time(), ms, label])
+                            ef.flush()
+                            print(f"  [MARK] {label} @ {ms} ms", file=sys.stderr)
+                            if label in ("step_abort", "bench_abort"):
+                                aborted = True
+                                break
+                        elif t == MSG_ERROR:
+                            err = p[1:].decode(errors="replace") if len(p) > 1 else ""
+                            print(f"  [ERROR] {err}", file=sys.stderr)
+                            aborted = True
+                            break
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                self.bench_abort()
+            except Exception:
+                pass
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"pid-steps captured {n} samples -> {csv_path}", file=sys.stderr)
+
+    def run_pid_relay(self, csv_path, target_c=250, hyst_c=3.0, duty_high=500,
+                      cycles=5, max_c=320, loop_hz=373, rate=373, events_path=None):
+        """Run a docked firmware relay-feedback test to measure Ku/Pu."""
+        events_path = events_path or (csv_path + ".events.csv")
+        if loop_hz:
+            self.set_loop(loop_hz, 160)
+        self.bench_dock(True, 160)
+        ack = self._start_exp_stream(rate)
+        print(f"pid-relay: loop={loop_hz} Hz stream={ack} Hz target={target_c}C "
+              f"hyst=+/-{hyst_c:.1f}C duty_hi={duty_high}/1000 cycles={cycles} -> {csv_path}",
+              file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        done = False
+        try:
+            payload = struct.pack("<BHHHBH", CMD_PID_RELAY, int(target_c),
+                                  int(round(hyst_c * 10.0)), int(duty_high),
+                                  int(cycles), int(max_c))
+            self.send(MSG_CMD, payload)
+            deadline = time.monotonic() + 135.0
+            last_print = 0.0
+            while time.monotonic() < deadline and not done:
+                for t, p in self._frames(time.monotonic() + 0.05):
+                    if t == MSG_EXP_SAMPLE:
+                        row = {"host_time": time.time(), **parse_exp(p)}
+                        writer.writerow(row)
+                        n += 1
+                        now = time.monotonic()
+                        if now - last_print >= 1.0:
+                            print(f"  {row['ms']} ms  raw={row['raw_c_x10']/10:6.1f}C "
+                                  f"pwr={row['power_w_x10']/10:5.1f}W duty={row['duty_permille']/10:5.1f}%",
+                                  file=sys.stderr)
+                            last_print = now
+                    elif t == MSG_MARK:
+                        ms, label = self._parse_mark(p)
+                        ew.writerow([time.time(), ms, label])
+                        ef.flush()
+                        print(f"  [MARK] {label} @ {ms} ms", file=sys.stderr)
+                        if label in ("relay_done", "relay_cap", "relay_err",
+                                     "relay_timeout", "bench_abort"):
+                            done = True
+                            break
+                    elif t == MSG_ERROR:
+                        err = p[1:].decode(errors="replace") if len(p) > 1 else ""
+                        print(f"  [ERROR] {err}", file=sys.stderr)
+                        done = True
+                        break
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                self.bench_abort()
+            except Exception:
+                pass
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"pid-relay captured {n} samples -> {csv_path}", file=sys.stderr)
+
+    def run_cooldown(self, csv_path, stop_c=60.0, rate=20, max_s=300, events_path=None):
+        """Record passive docked cooldown (duty=0) until raw_c <= stop_c."""
+        events_path = events_path or (csv_path + ".events.csv")
+        self.bench_abort()
+        ack = self._start_exp_stream(rate)
+        print(f"cooldown: stream={ack} Hz until raw <= {stop_c:.1f}C (max {max_s}s) -> {csv_path}",
+              file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        below_cnt = 0
+        deadline = time.monotonic() + max_s
+        last_print = 0.0
+        try:
+            while time.monotonic() < deadline:
+                for t, p in self._frames(time.monotonic() + 0.1):
+                    if t == MSG_EXP_SAMPLE:
+                        row = {"host_time": time.time(), **parse_exp(p)}
+                        writer.writerow(row)
+                        n += 1
+                        raw_c = row["raw_c_x10"] / 10.0
+                        now = time.monotonic()
+                        if now - last_print >= 2.0:
+                            print(f"  {row['ms']} ms  raw={raw_c:6.1f}C "
+                                  f"amb={row['ambient_c_x10']/10:5.1f}C state={row['state']}",
+                                  file=sys.stderr)
+                            last_print = now
+                        if raw_c <= stop_c:
+                            below_cnt += 1
+                            if below_cnt >= 5:
+                                ew.writerow([time.time(), row["ms"], f"cool_{int(stop_c)}c"])
+                                ef.flush()
+                                return
+                        else:
+                            below_cnt = 0
+        except KeyboardInterrupt:
+            pass
+        finally:
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"cooldown captured {n} samples -> {csv_path}", file=sys.stderr)
 
 
 def main():
@@ -391,6 +706,44 @@ def main():
     c.add_argument("--seconds", type=int, default=120)
     c.add_argument("--csv", required=True)
     c.add_argument("--events")
+    c.add_argument("--control")
+    sub.add_parser("abort")
+    dk = sub.add_parser("dock")
+    dk.add_argument("state", choices=["on", "off"])
+    dk.add_argument("--timeout", type=int, default=180)
+    pg = sub.add_parser("ping")
+    pg.add_argument("--csv", required=True)
+    pg.add_argument("--events")
+    pg.add_argument("--duty", type=int, default=900)
+    pg.add_argument("--pulse-ms", type=int, default=100)
+    pg.add_argument("--cool-ms", type=int, default=2000)
+    pg.add_argument("--pre-ms", type=int, default=300)
+    pg.add_argument("--max-c", type=float, default=65.0)
+    pg.add_argument("--loop", type=int, default=373)
+    pg.add_argument("--rate", type=int, default=373)
+    st = sub.add_parser("steps")
+    st.add_argument("--csv", required=True)
+    st.add_argument("--events")
+    st.add_argument("--setpoints", default="150,250,300,200")
+    st.add_argument("--hold", type=int, default=20)
+    st.add_argument("--loop", type=int, default=373)
+    st.add_argument("--rate", type=int, default=373)
+    rl = sub.add_parser("relay")
+    rl.add_argument("--csv", required=True)
+    rl.add_argument("--events")
+    rl.add_argument("--target", type=int, default=250)
+    rl.add_argument("--hyst", type=float, default=3.0)
+    rl.add_argument("--duty", type=int, default=500)
+    rl.add_argument("--cycles", type=int, default=5)
+    rl.add_argument("--max-c", type=int, default=320)
+    rl.add_argument("--loop", type=int, default=373)
+    rl.add_argument("--rate", type=int, default=373)
+    cd = sub.add_parser("cooldown")
+    cd.add_argument("--csv", required=True)
+    cd.add_argument("--events")
+    cd.add_argument("--stop-c", type=float, default=60.0)
+    cd.add_argument("--rate", type=int, default=20)
+    cd.add_argument("--max-s", type=int, default=300)
     sub.add_parser("boot")
     args = ap.parse_args()
 
@@ -405,7 +758,28 @@ def main():
         elif args.cmd == "stream":
             link.stream(args.rate, args.count, args.csv)
         elif args.cmd == "capture":
-            link.capture(args.loop, args.rate, args.seconds, args.csv, args.events)
+            link.capture(args.loop, args.rate, args.seconds, args.csv, args.events, args.control)
+        elif args.cmd == "abort":
+            link.bench_abort()
+            print("bench aborted and restored")
+        elif args.cmd == "dock":
+            link.bench_dock(args.state == "on", args.timeout)
+            print(f"dock override {args.state}")
+        elif args.cmd == "ping":
+            link.run_ping(args.csv, duty=args.duty, pulse_ms=args.pulse_ms,
+                          cool_ms=args.cool_ms, max_c=args.max_c, pre_ms=args.pre_ms,
+                          loop_hz=args.loop, rate=args.rate, events_path=args.events)
+        elif args.cmd == "steps":
+            pts = [int(x.strip()) for x in args.setpoints.split(",") if x.strip()]
+            link.run_pid_steps(args.csv, pts, hold_s=args.hold, loop_hz=args.loop,
+                               rate=args.rate, events_path=args.events)
+        elif args.cmd == "relay":
+            link.run_pid_relay(args.csv, target_c=args.target, hyst_c=args.hyst,
+                               duty_high=args.duty, cycles=args.cycles, max_c=args.max_c,
+                               loop_hz=args.loop, rate=args.rate, events_path=args.events)
+        elif args.cmd == "cooldown":
+            link.run_cooldown(args.csv, stop_c=args.stop_c, rate=args.rate,
+                              max_s=args.max_s, events_path=args.events)
         elif args.cmd == "boot":
             link.send(MSG_BOOT)
             try:

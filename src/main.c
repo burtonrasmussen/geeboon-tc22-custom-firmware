@@ -113,6 +113,7 @@ void Task_ControlLoop(void *arg)
 
     for (;;) {
         Flash_SaveIfDirty();
+        usb_bench_pre_state_machine();
         Tool_StateMachine();
         vTaskDelay(2U);
     }
