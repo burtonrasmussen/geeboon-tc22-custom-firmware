@@ -59,6 +59,7 @@ enum {
 #define USB_CMD_PID_BASE        0x10U
 #define USB_CMD_PID_STEP        0x10U
 #define USB_CMD_PID_RELAY       0x11U
+#define USB_CMD_PID_GAINS       0x12U
 #define USB_CMD_TIP_BASE        0x20U
 #define USB_CMD_TIP_PING        0x20U
 #define USB_CMD_SET_LOOP        0x30U

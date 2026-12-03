@@ -54,8 +54,11 @@ typedef struct {
     uint8_t           relay_cycles_done;
     uint8_t           relay_cycles_target;
     uint8_t           overheat_cnt;
-    uint8_t           bench_pad;
+    uint8_t           gains_saved;
     uint32_t          relay_ticks_rem;
+    float             saved_p;
+    float             saved_i;
+    float             saved_d;
     /* Lock-free SPSC ISR -> Task_Comm event ring */
     volatile uint8_t  ev_head;
     volatile uint8_t  ev_tail;
@@ -401,6 +404,49 @@ static void bench_restore_setpoint(void)
     g_bench.set_saved = 0U;
 }
 
+static void bench_restore_gains(void)
+{
+    tc22_preset_cfg_t *cfg = (tc22_preset_cfg_t *)*(&g_preset_cfg);
+    if (g_bench.gains_saved == 0U) {
+        return;
+    }
+    if (cfg != NULL) {
+        cfg->pid_p = g_bench.saved_p;
+        cfg->pid_i = g_bench.saved_i;
+        cfg->pid_d = g_bench.saved_d;
+    }
+    g_bench.gains_saved = 0U;
+}
+
+static int bench_set_gains(uint16_t p_x10, uint16_t i_x10, uint16_t d_x10)
+{
+    tc22_preset_cfg_t *cfg = (tc22_preset_cfg_t *)*(&g_preset_cfg);
+    if (cfg == NULL) {
+        send_error(5U, "no preset");
+        return 0;
+    }
+    if ((p_x10 == 0U) && (i_x10 == 0U) && (d_x10 == 0U)) {
+        bench_restore_gains();
+        send_mark_str(g_proto.ms, "gains_restore");
+        return 1;
+    }
+    if (p_x10 < 10U) p_x10 = 10U;
+    if (p_x10 > 1000U) p_x10 = 1000U;
+    if (i_x10 > 500U) i_x10 = 500U;
+    if (d_x10 > 500U) d_x10 = 500U;
+    if (g_bench.gains_saved == 0U) {
+        g_bench.saved_p = cfg->pid_p;
+        g_bench.saved_i = cfg->pid_i;
+        g_bench.saved_d = cfg->pid_d;
+        g_bench.gains_saved = 1U;
+    }
+    cfg->pid_p = (float)p_x10 * 0.1f;
+    cfg->pid_i = (float)i_x10 * 0.1f;
+    cfg->pid_d = (float)d_x10 * 0.1f;
+    send_mark_str(g_proto.ms, "gains_set");
+    return 1;
+}
+
 static void bench_abort_all(uint8_t emit_mark)
 {
     g_bench.mode = USB_BENCH_MODE_IDLE;
@@ -409,6 +455,7 @@ static void bench_abort_all(uint8_t emit_mark)
     g_bench.step_mark_pending = 0U;
     g_bench.aborted = 0U;
     bench_restore_setpoint();
+    bench_restore_gains();
     if (emit_mark != 0U) {
         send_mark_str(g_proto.ms, "bench_abort");
     }
@@ -986,6 +1033,17 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
             if (bench_start_relay(target_c, hyst_c10, duty_high, cycles, max_c) != 0) {
                 (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
             }
+        } else if (p[0] == USB_CMD_PID_GAINS) {
+            if (len < 7U) {
+                send_error(1U, "PID_GAINS length");
+            } else {
+                uint16_t px10 = (uint16_t)(p[1] | ((uint16_t)p[2] << 8U));
+                uint16_t ix10 = (uint16_t)(p[3] | ((uint16_t)p[4] << 8U));
+                uint16_t dx10 = (uint16_t)(p[5] | ((uint16_t)p[6] << 8U));
+                if (bench_set_gains(px10, ix10, dx10) != 0) {
+                    (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
+                }
+            }
         } else {
             send_error(2U, "CMD unsupported");
         }
@@ -1056,7 +1114,7 @@ void usb_protocol_poll(void)
     }
     if (usb_debug_is_configured() == 0) {
         if ((g_bench.mode != USB_BENCH_MODE_IDLE) || (g_bench.dock_override != 0U) ||
-            (g_bench.set_saved != 0U)) {
+            (g_bench.set_saved != 0U) || (g_bench.gains_saved != 0U)) {
             bench_abort_all(0U);
         }
         if (g_proto.loop_override != 0U) {

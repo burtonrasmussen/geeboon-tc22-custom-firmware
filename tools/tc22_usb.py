@@ -41,6 +41,7 @@ CMD_BOOT = 0x01
 CMD_SAVE_SETTINGS = 0x02
 CMD_PID_STEP = 0x10
 CMD_PID_RELAY = 0x11
+CMD_PID_GAINS = 0x12
 CMD_TIP_PING = 0x20
 CMD_SET_LOOP = 0x30
 CMD_MARK = 0x31
@@ -435,6 +436,16 @@ class Link:
         payload = struct.pack("<BBH", CMD_BENCH_DOCK, 1 if enable else 0, timeout_s)
         return self.request(MSG_CMD, payload, MSG_CMD_ACK)
 
+    def bench_gains(self, p=None, i=None, d=None):
+        if p is None:
+            payload = struct.pack("<BHHH", CMD_PID_GAINS, 0, 0, 0)
+        else:
+            payload = struct.pack("<BHHH", CMD_PID_GAINS,
+                                  int(round(p * 10.0)),
+                                  int(round(i * 10.0)),
+                                  int(round(d * 10.0)))
+        return self.request(MSG_CMD, payload, MSG_CMD_ACK)
+
     def _parse_mark(self, payload: bytes):
         if len(payload) < 4:
             return 0, ""
@@ -504,16 +515,19 @@ class Link:
         if err_msg is not None:
             raise RuntimeError(f"device rejected ping: {err_msg}")
 
-    def run_pid_steps(self, csv_path, steps, hold_s=20, loop_hz=373, rate=373, events_path=None):
+    def run_pid_steps(self, csv_path, steps, hold_s=20, loop_hz=373, rate=373, events_path=None, pid=None):
         """Run a docked automated PID setpoint-step sequence."""
         events_path = events_path or (csv_path + ".events.csv")
         total_s = len(steps) * hold_s + 20
         if loop_hz:
             self.set_loop(loop_hz, min(total_s + 20, 300))
+        if pid is not None:
+            self.bench_gains(pid[0], pid[1], pid[2])
         ack = self._start_exp_stream(rate)
         self.bench_dock(True, min(total_s + 20, 300))
+        pid_str = f" pid={pid}" if pid is not None else ""
         print(f"pid-steps: loop={loop_hz} Hz stream={ack} Hz steps={steps} "
-              f"hold={hold_s}s -> {csv_path}", file=sys.stderr)
+              f"hold={hold_s}s{pid_str} -> {csv_path}", file=sys.stderr)
 
         fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
         f = open(csv_path, "w", newline="")
@@ -728,6 +742,7 @@ def main():
     st.add_argument("--hold", type=int, default=20)
     st.add_argument("--loop", type=int, default=373)
     st.add_argument("--rate", type=int, default=373)
+    st.add_argument("--pid", help="Temporary RAM-only PID gains P,I,D (e.g. 25,8,2)")
     rl = sub.add_parser("relay")
     rl.add_argument("--csv", required=True)
     rl.add_argument("--events")
@@ -771,8 +786,9 @@ def main():
                           loop_hz=args.loop, rate=args.rate, events_path=args.events)
         elif args.cmd == "steps":
             pts = [int(x.strip()) for x in args.setpoints.split(",") if x.strip()]
+            pid = tuple(float(x.strip()) for x in args.pid.split(",")) if args.pid else None
             link.run_pid_steps(args.csv, pts, hold_s=args.hold, loop_hz=args.loop,
-                               rate=args.rate, events_path=args.events)
+                               rate=args.rate, events_path=args.events, pid=pid)
         elif args.cmd == "relay":
             link.run_pid_relay(args.csv, target_c=args.target, hyst_c=args.hyst,
                                duty_high=args.duty, cycles=args.cycles, max_c=args.max_c,
