@@ -42,6 +42,7 @@ CMD_SAVE_SETTINGS = 0x02
 CMD_PID_STEP = 0x10
 CMD_PID_RELAY = 0x11
 CMD_PID_GAINS = 0x12
+CMD_PID_FAST = 0x13
 CMD_TIP_PING = 0x20
 CMD_SET_LOOP = 0x30
 CMD_MARK = 0x31
@@ -57,6 +58,7 @@ BENCH_MODE_NAMES = {
     4: "ping_cool",
     5: "pid_step",
     6: "pid_relay",
+    7: "fast_pid",
 }
 
 SNAP = struct.Struct("<IhhHHHHHhhhhhHHBBBB")
@@ -701,6 +703,78 @@ class Link:
             ef.close()
             print(f"cooldown captured {n} samples -> {csv_path}", file=sys.stderr)
 
+    def run_fast_pid(self, csv_path, steps, hold_s=15, kp=30.0, ki=5.0, kd=6.0,
+                     tau_d_ms=80, rate=50, dock=True, events_path=None):
+        """Run the v1.33 Fast PID (no target ramp, D-on-measurement, clamping AW)."""
+        events_path = events_path or (csv_path + ".events.csv")
+        total_s = len(steps) * hold_s + 20
+        ack = self._start_exp_stream(rate)
+        if dock:
+            self.bench_dock(True, min(total_s + 20, 300))
+        print(f"fast-pid: stream={ack} Hz steps={steps} hold={hold_s}s "
+              f"Kp={kp} Ki={ki} Kd={kd} tau_d={tau_d_ms}ms dock={dock} -> {csv_path}",
+              file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        aborted = False
+        try:
+            for set_c in steps:
+                if aborted:
+                    break
+                payload = struct.pack(
+                    "<BHHHHHH", CMD_PID_FAST, int(set_c),
+                    int(round(kp * 10.0)), int(round(ki * 10.0)),
+                    int(round(kd * 10.0)), int(tau_d_ms), int(hold_s + 5),
+                )
+                self.send(MSG_CMD, payload)
+                step_end = time.monotonic() + hold_s
+                last_print = 0.0
+                while time.monotonic() < step_end and not aborted:
+                    for t, p in self._frames(time.monotonic() + 0.05):
+                        if t == MSG_EXP_SAMPLE:
+                            row = {"host_time": time.time(), **parse_exp(p)}
+                            writer.writerow(row)
+                            n += 1
+                            now = time.monotonic()
+                            if now - last_print >= 1.0:
+                                print(f"  {row['ms']} ms  set={row['set_c_x10']/10:5.1f}C "
+                                      f"raw={row['raw_c_x10']/10:6.1f}C "
+                                      f"pwr={row['power_w_x10']/10:5.1f}W duty={row['duty_permille']/10:5.1f}%",
+                                      file=sys.stderr)
+                                last_print = now
+                        elif t == MSG_MARK:
+                            ms, label = self._parse_mark(p)
+                            ew.writerow([time.time(), ms, label])
+                            ef.flush()
+                            print(f"  [MARK] {label} @ {ms} ms", file=sys.stderr)
+                            if label in ("fast_abort", "bench_abort"):
+                                aborted = True
+                                break
+                        elif t == MSG_ERROR:
+                            err = p[1:].decode(errors="replace") if len(p) > 1 else ""
+                            print(f"  [ERROR] {err}", file=sys.stderr)
+                            aborted = True
+                            break
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                self.bench_abort()
+            except Exception:
+                pass
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"fast-pid captured {n} samples -> {csv_path}", file=sys.stderr)
+
 
 def main():
     ap = argparse.ArgumentParser(description="TC22 v1.32 USB debug protocol")
@@ -759,6 +833,17 @@ def main():
     cd.add_argument("--stop-c", type=float, default=60.0)
     cd.add_argument("--rate", type=int, default=20)
     cd.add_argument("--max-s", type=int, default=300)
+    fp = sub.add_parser("fast")
+    fp.add_argument("--csv", required=True)
+    fp.add_argument("--events")
+    fp.add_argument("--setpoints", default="250,310")
+    fp.add_argument("--hold", type=int, default=15)
+    fp.add_argument("--kp", type=float, default=30.0)
+    fp.add_argument("--ki", type=float, default=5.0)
+    fp.add_argument("--kd", type=float, default=6.0)
+    fp.add_argument("--tau-d", type=int, default=80)
+    fp.add_argument("--rate", type=int, default=50)
+    fp.add_argument("--no-dock", action="store_true")
     sub.add_parser("boot")
     args = ap.parse_args()
 
@@ -796,6 +881,12 @@ def main():
         elif args.cmd == "cooldown":
             link.run_cooldown(args.csv, stop_c=args.stop_c, rate=args.rate,
                               max_s=args.max_s, events_path=args.events)
+        elif args.cmd == "fast":
+            pts = [int(x.strip()) for x in args.setpoints.split(",") if x.strip()]
+            link.run_fast_pid(args.csv, pts, hold_s=args.hold, kp=args.kp,
+                              ki=args.ki, kd=args.kd, tau_d_ms=args.tau_d,
+                              rate=args.rate, dock=not args.no_dock,
+                              events_path=args.events)
         elif args.cmd == "boot":
             link.send(MSG_BOOT)
             try:

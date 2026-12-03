@@ -60,6 +60,7 @@ enum {
 #define USB_CMD_PID_STEP        0x10U
 #define USB_CMD_PID_RELAY       0x11U
 #define USB_CMD_PID_GAINS       0x12U
+#define USB_CMD_PID_FAST        0x13U
 #define USB_CMD_TIP_BASE        0x20U
 #define USB_CMD_TIP_PING        0x20U
 #define USB_CMD_SET_LOOP        0x30U
@@ -76,6 +77,7 @@ enum {
 #define USB_BENCH_MODE_PING_COOL  4U
 #define USB_BENCH_MODE_PID_STEP   5U
 #define USB_BENCH_MODE_PID_RELAY  6U
+#define USB_BENCH_MODE_FAST_PID   7U
 #define USB_BENCH_FLAG_DOCK_OVR   (1U << 4)
 #define USB_BENCH_FLAG_ABORTED    (1U << 7)
 
