@@ -70,8 +70,21 @@ typedef struct {
     float             fast_dTdt_filt;
     uint16_t          fast_last_duty;
     uint8_t           fast_inited;
-    uint8_t           fast_pad;
+    uint8_t           dob_p_idx;
     uint32_t          fast_until_ms;
+    /* v1.33 2-state Luenberger DOB + Feedforward (T_hat, q_hat) */
+    float             dob_set_c;
+    float             dob_c_th;
+    float             dob_r_th;
+    float             dob_p_max;
+    float             dob_g1;
+    float             dob_g2;
+    float             dob_kp;
+    float             dob_t_hat;
+    float             dob_q_hat;
+    float             dob_p_hist[3];
+    uint8_t           dob_inited;
+    uint8_t           dob_pad[3];
     /* Lock-free SPSC ISR -> Task_Comm event ring */
     volatile uint8_t  ev_head;
     volatile uint8_t  ev_tail;
@@ -522,6 +535,84 @@ static int bench_start_fast_pid(uint16_t set_c, uint16_t kp_x10, uint16_t ki_x10
     g_bench.step_mark_pending = 1U;
     __asm volatile ("" ::: "memory");
     g_bench.mode = USB_BENCH_MODE_FAST_PID;
+    return 1;
+}
+
+static int bench_start_dob(uint16_t set_c, uint16_t c_th_x100, uint16_t r_th_x10,
+                           uint16_t p_max_w, uint16_t wn_x10, uint16_t kp_x10,
+                           uint16_t hold_s)
+{
+    uint8_t was_dob = (g_bench.mode == USB_BENCH_MODE_DOB_FF) ? 1U : 0U;
+    uint16_t v;
+    char lbl[16];
+    uint8_t n = 0U;
+    float wn, c_th;
+
+    if (set_c == 0U) {
+        g_bench.mode = USB_BENCH_MODE_IDLE;
+        g_bench.dob_inited = 0U;
+        g_bench.dob_q_hat = 0.0f;
+        send_mark_str(g_proto.ms, "dob_off");
+        return 1;
+    }
+    if ((g_error_flags & 0x05U) != 0U) {
+        send_error(5U, "fault active");
+        return 0;
+    }
+    if (set_c < 50U) set_c = 50U;
+    if (set_c > USB_BENCH_PID_HARD_CAP_C) set_c = USB_BENCH_PID_HARD_CAP_C;
+    if (c_th_x100 < 50U) c_th_x100 = 50U;
+    if (c_th_x100 > 1000U) c_th_x100 = 1000U;
+    if (r_th_x10 < 50U) r_th_x10 = 50U;
+    if (r_th_x10 > 2000U) r_th_x10 = 2000U;
+    if (p_max_w < 50U) p_max_w = 50U;
+    if (p_max_w > 300U) p_max_w = 300U;
+    if (wn_x10 < 20U) wn_x10 = 20U;
+    if (wn_x10 > 200U) wn_x10 = 200U;
+    if (kp_x10 < 10U) kp_x10 = 10U;
+    if (kp_x10 > 2000U) kp_x10 = 2000U;
+    if ((hold_s == 0U) || (hold_s > 180U)) hold_s = 30U;
+
+    lbl[n++] = 'd'; lbl[n++] = 'o'; lbl[n++] = 'b'; lbl[n++] = '_';
+    v = set_c;
+    if (v >= 100U) {
+        lbl[n++] = (char)('0' + (v / 100U));
+        v = (uint16_t)(v % 100U);
+        lbl[n++] = (char)('0' + (v / 10U));
+        lbl[n++] = (char)('0' + (v % 10U));
+    } else {
+        lbl[n++] = (char)('0' + (v / 10U));
+        lbl[n++] = (char)('0' + (v % 10U));
+    }
+    lbl[n] = '\0';
+
+    if (was_dob == 0U) {
+        g_bench.mode = USB_BENCH_MODE_HOLD_ZERO;
+        __asm volatile ("" ::: "memory");
+        g_bench.dob_inited = 0U;
+        g_bench.dob_q_hat = 0.0f;
+        g_bench.dob_p_hist[0] = 0.0f;
+        g_bench.dob_p_hist[1] = 0.0f;
+        g_bench.dob_p_hist[2] = 0.0f;
+        g_bench.dob_p_idx = 0U;
+        g_bench.fast_last_duty = 0U;
+    }
+    c_th = (float)c_th_x100 * 0.01f;
+    wn = (float)wn_x10 * 0.1f;
+    g_bench.aborted = 0U;
+    g_bench.overheat_cnt = 0U;
+    g_bench.dob_set_c = (float)set_c;
+    g_bench.dob_c_th = c_th;
+    g_bench.dob_r_th = (float)r_th_x10 * 0.1f;
+    g_bench.dob_p_max = (float)p_max_w;
+    g_bench.dob_g1 = 2.0f * 0.85f * wn;
+    g_bench.dob_g2 = c_th * wn * wn;
+    g_bench.dob_kp = (float)kp_x10 * 0.1f;
+    g_bench.fast_until_ms = g_proto.ms + ((uint32_t)hold_s * 1000U);
+    memcpy(g_bench.step_label, lbl, sizeof(lbl));
+    g_bench.step_mark_pending = 1U;
+    __asm volatile ("" ::: "memory");
+    g_bench.mode = USB_BENCH_MODE_DOB_FF;
     return 1;
 }
 
@@ -1009,6 +1100,93 @@ int usb_bench_control_hook(uint16_t *duty_out)
         }
     }
 
+    if (mode == USB_BENCH_MODE_DOB_FF) {
+        if (g_bench.step_mark_pending != 0U) {
+            g_bench.step_mark_pending = 0U;
+            bench_push_event_isr(g_bench.step_label);
+        }
+        if ((g_bench.dock_override == 0U) && (Tool_GetState() != 0U)) {
+            g_bench.dob_inited = 0U;
+            g_bench.dob_q_hat = 0.0f;
+            g_bench.fast_last_duty = 0U;
+            *duty_out = 0U;
+            return 1;
+        }
+        if (raw_c >= USB_BENCH_PID_OVERHEAT_C) {
+            if (g_bench.overheat_cnt < 255U) {
+                g_bench.overheat_cnt++;
+            }
+        } else {
+            g_bench.overheat_cnt = 0U;
+        }
+        if (((g_error_flags & 0x05U) != 0U) || (g_bench.overheat_cnt >= 3U)) {
+            g_bench.aborted = 1U;
+            g_bench.mode = USB_BENCH_MODE_HOLD_ZERO;
+            bench_push_event_isr("dob_abort");
+            *duty_out = 0U;
+            return 1;
+        }
+        *(volatile float *)0x20000EC8U = g_bench.dob_set_c;
+        if (raw_c >= 450.0f) {
+            *duty_out = g_bench.fast_last_duty;
+            return 1;
+        }
+        {
+            float dt = 1.0f / (float)bench_active_hz();
+            float amb_c = (float)g_amb_temp_dc * 0.1f;
+            float p_applied, p_loss, e_obs, t_hat_dot, err_hat;
+            float t_pred, err_pred, p_ff, u;
+            uint16_t duty_u;
+
+            if (g_bench.dob_inited == 0U) {
+                float p_init = (raw_c - amb_c) / g_bench.dob_r_th;
+                if (p_init < 0.0f) p_init = 0.0f;
+                g_bench.dob_t_hat = raw_c;
+                g_bench.dob_q_hat = 0.0f;
+                g_bench.dob_p_hist[0] = p_init;
+                g_bench.dob_p_hist[1] = p_init;
+                g_bench.dob_p_hist[2] = p_init;
+                g_bench.dob_p_idx = 0U;
+                g_bench.dob_inited = 1U;
+            }
+
+            p_applied = g_bench.dob_p_hist[g_bench.dob_p_idx];
+            p_loss = (g_bench.dob_t_hat - amb_c) / g_bench.dob_r_th;
+            if (p_loss < 0.0f) p_loss = 0.0f;
+            e_obs = raw_c - g_bench.dob_t_hat;
+            t_hat_dot = (p_applied - p_loss - g_bench.dob_q_hat) / g_bench.dob_c_th;
+            g_bench.dob_t_hat += (t_hat_dot + g_bench.dob_g1 * e_obs) * dt;
+
+            err_hat = g_bench.dob_set_c - g_bench.dob_t_hat;
+            if ((err_hat > -35.0f) && (err_hat < 35.0f)) {
+                g_bench.dob_q_hat -= g_bench.dob_g2 * e_obs * dt;
+                if (g_bench.dob_q_hat > 145.0f) g_bench.dob_q_hat = 145.0f;
+                else if (g_bench.dob_q_hat < -15.0f) g_bench.dob_q_hat = -15.0f;
+            } else {
+                g_bench.dob_q_hat *= 0.92f;
+            }
+
+            t_pred = g_bench.dob_t_hat + ((t_hat_dot > 0.0f) ? (0.06f * t_hat_dot) : 0.0f);
+            err_pred = g_bench.dob_set_c - t_pred;
+
+            p_ff = (g_bench.dob_set_c - amb_c) / g_bench.dob_r_th;
+            if (p_ff < 0.0f) p_ff = 0.0f;
+            if (g_bench.dob_q_hat > 0.0f) p_ff += g_bench.dob_q_hat;
+
+            u = ((p_ff / g_bench.dob_p_max) * 1000.0f) +
+                (g_bench.dob_kp * err_pred) - (4.0f * t_hat_dot);
+            if (u > 1000.0f) u = 1000.0f;
+            else if (u < 0.0f) u = 0.0f;
+
+            duty_u = (uint16_t)(u + 0.5f);
+            g_bench.dob_p_hist[g_bench.dob_p_idx] = ((float)duty_u * 0.001f) * g_bench.dob_p_max;
+            g_bench.dob_p_idx = (uint8_t)((g_bench.dob_p_idx + 1U) % 3U);
+            g_bench.fast_last_duty = duty_u;
+            *duty_out = duty_u;
+            return 1;
+        }
+    }
+
     return 0;
 }
 
@@ -1213,6 +1391,21 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
                     (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
                 }
             }
+        } else if (p[0] == USB_CMD_PID_DOB) {
+            if (len < 3U) {
+                send_error(1U, "PID_DOB length");
+            } else {
+                uint16_t set_c     = (uint16_t)(p[1] | ((uint16_t)p[2] << 8U));
+                uint16_t c_th_x100 = (len >= 5U) ? (uint16_t)(p[3] | ((uint16_t)p[4] << 8U)) : 260U;
+                uint16_t r_th_x10  = (len >= 7U) ? (uint16_t)(p[5] | ((uint16_t)p[6] << 8U)) : 400U;
+                uint16_t p_max_w   = (len >= 9U) ? (uint16_t)(p[7] | ((uint16_t)p[8] << 8U)) : 166U;
+                uint16_t wn_x10    = (len >= 11U) ? (uint16_t)(p[9] | ((uint16_t)p[10] << 8U)) : 80U;
+                uint16_t kp_x10    = (len >= 13U) ? (uint16_t)(p[11] | ((uint16_t)p[12] << 8U)) : 420U;
+                uint16_t hold_s    = (len >= 15U) ? (uint16_t)(p[13] | ((uint16_t)p[14] << 8U)) : 30U;
+                if (bench_start_dob(set_c, c_th_x100, r_th_x10, p_max_w, wn_x10, kp_x10, hold_s) != 0) {
+                    (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
+                }
+            }
         } else {
             send_error(2U, "CMD unsupported");
         }
@@ -1302,7 +1495,8 @@ void usb_protocol_poll(void)
         bench_restore_setpoint();
         send_mark_str(g_proto.ms, "step_timeout");
     }
-    if ((g_bench.mode == USB_BENCH_MODE_FAST_PID) && (g_proto.ms >= g_bench.fast_until_ms)) {
+    if (((g_bench.mode == USB_BENCH_MODE_FAST_PID) || (g_bench.mode == USB_BENCH_MODE_DOB_FF)) &&
+        (g_proto.ms >= g_bench.fast_until_ms)) {
         g_bench.mode = USB_BENCH_MODE_HOLD_ZERO;
         send_mark_str(g_proto.ms, "fast_timeout");
     }

@@ -62,6 +62,7 @@ class UsbProtocol(unittest.TestCase):
         self.assertEqual(proto.CMD_PID_RELAY, 0x11)
         self.assertEqual(proto.CMD_PID_GAINS, 0x12)
         self.assertEqual(proto.CMD_PID_FAST, 0x13)
+        self.assertEqual(proto.CMD_PID_DOB, 0x14)
         self.assertEqual(proto.CMD_TIP_PING, 0x20)
         self.assertEqual(proto.CMD_BENCH_ABORT, 0x32)
         self.assertEqual(proto.CMD_BENCH_DOCK, 0x33)

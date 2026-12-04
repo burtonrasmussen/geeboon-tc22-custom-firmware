@@ -43,6 +43,7 @@ CMD_PID_STEP = 0x10
 CMD_PID_RELAY = 0x11
 CMD_PID_GAINS = 0x12
 CMD_PID_FAST = 0x13
+CMD_PID_DOB = 0x14
 CMD_TIP_PING = 0x20
 CMD_SET_LOOP = 0x30
 CMD_MARK = 0x31
@@ -59,6 +60,7 @@ BENCH_MODE_NAMES = {
     5: "pid_step",
     6: "pid_relay",
     7: "fast_pid",
+    8: "dob_ff",
 }
 
 SNAP = struct.Struct("<IhhHHHHHhhhhhHHBBBB")
@@ -775,6 +777,79 @@ class Link:
             ef.close()
             print(f"fast-pid captured {n} samples -> {csv_path}", file=sys.stderr)
 
+    def run_dob_ff(self, csv_path, steps, hold_s=15, c_th=2.60, r_th=40.0,
+                   p_max=166, wn=8.0, kp=42.0, rate=50, dock=True, events_path=None):
+        """Run the v1.33 2-state Luenberger DOB + Feedforward controller."""
+        events_path = events_path or (csv_path + ".events.csv")
+        total_s = len(steps) * hold_s + 20
+        ack = self._start_exp_stream(rate)
+        if dock:
+            self.bench_dock(True, min(total_s + 20, 300))
+        print(f"dob-ff: stream={ack} Hz steps={steps} hold={hold_s}s "
+              f"C_th={c_th} R_th={r_th} Pmax={p_max}W wn={wn} Kp={kp} dock={dock} -> {csv_path}",
+              file=sys.stderr)
+
+        fields = ["host_time"] + list(parse_exp(b"\0" * EXP.size).keys())
+        f = open(csv_path, "w", newline="")
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        ef = open(events_path, "w", newline="")
+        ew = csv.writer(ef)
+        ew.writerow(["host_time", "device_ms", "event"])
+
+        n = 0
+        aborted = False
+        try:
+            for set_c in steps:
+                if aborted:
+                    break
+                payload = struct.pack(
+                    "<BHHHHHHH", CMD_PID_DOB, int(set_c),
+                    int(round(c_th * 100.0)), int(round(r_th * 10.0)),
+                    int(p_max), int(round(wn * 10.0)),
+                    int(round(kp * 10.0)), int(hold_s + 5),
+                )
+                self.send(MSG_CMD, payload)
+                step_end = time.monotonic() + hold_s
+                last_print = 0.0
+                while time.monotonic() < step_end and not aborted:
+                    for t, p in self._frames(time.monotonic() + 0.05):
+                        if t == MSG_EXP_SAMPLE:
+                            row = {"host_time": time.time(), **parse_exp(p)}
+                            writer.writerow(row)
+                            n += 1
+                            now = time.monotonic()
+                            if now - last_print >= 1.0:
+                                print(f"  {row['ms']} ms  set={row['set_c_x10']/10:5.1f}C "
+                                      f"raw={row['raw_c_x10']/10:6.1f}C "
+                                      f"pwr={row['power_w_x10']/10:5.1f}W duty={row['duty_permille']/10:5.1f}%",
+                                      file=sys.stderr)
+                                last_print = now
+                        elif t == MSG_MARK:
+                            ms, label = self._parse_mark(p)
+                            ew.writerow([time.time(), ms, label])
+                            ef.flush()
+                            print(f"  [MARK] {label} @ {ms} ms", file=sys.stderr)
+                            if label in ("dob_abort", "bench_abort"):
+                                aborted = True
+                                break
+                        elif t == MSG_ERROR:
+                            err = p[1:].decode(errors="replace") if len(p) > 1 else ""
+                            print(f"  [ERROR] {err}", file=sys.stderr)
+                            aborted = True
+                            break
+        except KeyboardInterrupt:
+            pass
+        finally:
+            try:
+                self.bench_abort()
+            except Exception:
+                pass
+            self.send(MSG_SET_STREAM, struct.pack("<HH", 0, 0))
+            f.close()
+            ef.close()
+            print(f"dob-ff captured {n} samples -> {csv_path}", file=sys.stderr)
+
 
 def main():
     ap = argparse.ArgumentParser(description="TC22 v1.32 USB debug protocol")
@@ -844,6 +919,18 @@ def main():
     fp.add_argument("--tau-d", type=int, default=80)
     fp.add_argument("--rate", type=int, default=50)
     fp.add_argument("--no-dock", action="store_true")
+    db = sub.add_parser("dob")
+    db.add_argument("--csv", required=True)
+    db.add_argument("--events")
+    db.add_argument("--setpoints", default="250,310")
+    db.add_argument("--hold", type=int, default=15)
+    db.add_argument("--c-th", type=float, default=2.60)
+    db.add_argument("--r-th", type=float, default=40.0)
+    db.add_argument("--p-max", type=int, default=166)
+    db.add_argument("--wn", type=float, default=8.0)
+    db.add_argument("--kp", type=float, default=42.0)
+    db.add_argument("--rate", type=int, default=50)
+    db.add_argument("--no-dock", action="store_true")
     sub.add_parser("boot")
     args = ap.parse_args()
 
@@ -887,6 +974,12 @@ def main():
                               ki=args.ki, kd=args.kd, tau_d_ms=args.tau_d,
                               rate=args.rate, dock=not args.no_dock,
                               events_path=args.events)
+        elif args.cmd == "dob":
+            pts = [int(x.strip()) for x in args.setpoints.split(",") if x.strip()]
+            link.run_dob_ff(args.csv, pts, hold_s=args.hold, c_th=args.c_th,
+                            r_th=args.r_th, p_max=args.p_max, wn=args.wn,
+                            kp=args.kp, rate=args.rate, dock=not args.no_dock,
+                            events_path=args.events)
         elif args.cmd == "boot":
             link.send(MSG_BOOT)
             try:
