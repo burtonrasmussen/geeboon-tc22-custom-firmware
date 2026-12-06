@@ -187,6 +187,31 @@ def cmd_offset(link: tc22_usb.Link, probe: CalProbe, slot: int, window_s: float,
         print(f"Saved temp_offset_c={new_off:+d} C to Slot #{slot+1} ({p['name']}) in TC22 flash!")
 
 
+def cmd_backup(link: tc22_usb.Link, path: str):
+    hdr = link.cfg_read(2, 0, 5)
+    n = hdr[2]
+    out = {"auto_id_en": hdr[0], "manual_idx": hdr[1], "profiles": []}
+    for i in range(n):
+        raw = link.cfg_read(3, i << 8, TIP_PROFILE_SIZE)
+        p = read_tip_profile(link, i)
+        p["raw_hex"] = raw.hex()
+        out["profiles"].append(p)
+    Path(path).write_text(json.dumps(out, indent=2))
+    print(f"Backed up {n} tip profiles -> {path}")
+
+
+def cmd_restore(link: tc22_usb.Link, path: str):
+    data = json.loads(Path(path).read_text())
+    profs = data.get("profiles", [])
+    for i, p in enumerate(profs):
+        raw = bytes.fromhex(p["raw_hex"])
+        assert len(raw) == TIP_PROFILE_SIZE
+        link.cfg_write(3, i << 8, raw, save=False)
+    link.cfg_write(2, 0, bytes([data.get("auto_id_en", 1), data.get("manual_idx", 0xFF)]), save=True)
+    print(f"Restored {len(profs)} tip profiles from {path} to TC22 flash!")
+    cmd_tips(link)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Dual-USB TC22 + 191-212 Calibrator Tool")
     ap.add_argument("--tc22", help="TC22 serial port (auto-detected if omitted)")
@@ -208,6 +233,11 @@ def main():
     of.add_argument("--window", type=float, default=3.0, help="Stable window seconds")
     of.add_argument("--apply", action="store_true", help="Save measured offset to TC22 flash")
 
+    bk = sub.add_parser("backup", help="Backup all saved tip profiles to JSON")
+    bk.add_argument("path", default="reference/user_tip_profiles.json", nargs="?")
+    rs = sub.add_parser("restore", help="Restore tip profiles from JSON backup to TC22 flash")
+    rs.add_argument("path", default="reference/user_tip_profiles.json", nargs="?")
+
     args = ap.parse_args()
     tc22_port = args.tc22 or find_port("usb-TC22*", "/dev/ttyACM1")
     link = tc22_usb.Link(tc22_port)
@@ -216,6 +246,10 @@ def main():
     try:
         if args.cmd == "tips":
             cmd_tips(link)
+        elif args.cmd == "backup":
+            cmd_backup(link, args.path)
+        elif args.cmd == "restore":
+            cmd_restore(link, args.path)
         elif args.cmd == "set-tip":
             write_tip_fields(link, args.slot - 1, offset_c=args.offset,
                              r_tip_cpw=args.rtip, boost_en=args.boost, save=True)

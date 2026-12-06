@@ -2146,13 +2146,16 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterPage, (void *)&g_page_dtc, (void *)0, 0U);
     Menu_SetItem(&g_tools_items[10], Menu_Vis_PowerDropMode, "\xB9\xA6\xC2\xCA\xD0\xDD\xC3\xDF\xE3\xD0\xD6\xB5", "Sleep Power Min", "W",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tools_PdstValInit, (void *)(uintptr_t)Dlg_Tools_PdstValOk, 0U);
-    /* Place Tip Profiles at the TOP of Tool Settings (index 0), followed by stock 11 items */
+    /* Place Tip Profiles at the TOP of Tool Settings (index 0), followed by stock items
+     * omitting stock Dynamic Boost (index 9; per-tip Tip Boost lives inside Tip Profiles). */
     Menu_SetItem(&g_tools_items_ext[0], (uint8_t (*)(void))0, "\xC0\xD3\xCC\xFA\xCD\xB7\xC5\xE4\xD6\xC3", "Tip Profiles", "-",
                  Menu_Click_EnterTipPage, (void *)&g_page_tips, (void *)0, 0U);
+    uint32_t dst_idx = 1U;
     for (uint32_t i = 0U; i < 11U; i++) {
-        g_tools_items_ext[i + 1U] = g_tools_items[i];
+        if (i == 9U) continue; /* Remove stock Dynamic Boost from Tool Settings */
+        g_tools_items_ext[dst_idx++] = g_tools_items[i];
     }
-    Menu_SetPage(&g_page_tools, g_tools_items_ext, 12U, 28U, (const menu_aux_t *)0,
+    Menu_SetPage(&g_page_tools, g_tools_items_ext, (uint8_t)dst_idx, 28U, (const menu_aux_t *)0,
                  Menu_Long_EnterPage, (void *)&g_page_root, (void *)1U, (void *)0);
 
     /* PAGE_TIPS (V133RAM) */

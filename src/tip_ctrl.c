@@ -81,11 +81,14 @@ typedef struct {
     uint16_t mohm_cnt;
 } ping_state_t;
 
-/* Warm passive cooling watcher state (for >45C docked Auto-ID) */
+/* Warm passive cooling watcher state (3.0 s averaged-endpoint window for >45C Auto-ID) */
 typedef struct {
     uint8_t  watching;
     uint16_t ticks;
-    float    t_start;
+    float    t0_sum;
+    uint16_t t0_cnt;
+    float    t1_sum;
+    uint16_t t1_cnt;
     float    amb_c;
 } warm_watch_t;
 
@@ -658,14 +661,88 @@ static int ping_step(float raw_c, uint16_t *duty_out,
     return 0;
 }
 
-/* Match (r_ba, r_ca) against saved valid profiles; returns 0..7 or -1 if no positive match */
-static int8_t match_ping_profile(float r_ba, float r_ca)
+/* Refine stored tip_mohm over time via 80/20 EMA on high-confidence ID.
+ * Only marks flash dirty if the mean shifts by >= 8 mOhm (flash-wear friendly). */
+static void refine_tip_mohm(int8_t idx, uint16_t r_meas)
+{
+    if (idx < 0 || idx >= (int8_t)TIP_MAX_PROFILES || r_meas < 500U || r_meas > 10000U) {
+        return;
+    }
+    tip_profile_t *p = &g_tip.store.profiles[idx];
+    if (p->valid == 0U) {
+        return;
+    }
+    if (p->tip_mohm < 500U) {
+        p->tip_mohm = r_meas;
+        tip_ctrl_mark_dirty();
+        return;
+    }
+    int32_t diff = (int32_t)r_meas - (int32_t)p->tip_mohm;
+    if (diff < -120 || diff > 120) {
+        return; /* Outlier / bad contact — ignore */
+    }
+    uint16_t updated = (uint16_t)(((uint32_t)p->tip_mohm * 4U + (uint32_t)r_meas + 2U) / 5U);
+    int32_t delta = (int32_t)updated - (int32_t)p->tip_mohm;
+    if (delta < 0) delta = -delta;
+    p->tip_mohm = updated;
+    if (delta >= 8) {
+        tip_ctrl_mark_dirty();
+    }
+}
+
+/* Helper: is profile i compatible with measured electrical resistance r_mohm? */
+static uint8_t mohm_compatible(const tip_profile_t *p, uint16_t r_mohm)
+{
+    if (r_mohm < 500U || r_mohm > 10000U || p->tip_mohm < 500U) {
+        return 1U; /* Resistance unavailable -> don't exclude */
+    }
+    int32_t diff = (int32_t)r_mohm - (int32_t)p->tip_mohm;
+    if (diff < 0) diff = -diff;
+    return (diff <= 120) ? 1U : 0U;
+}
+
+/* Stage 1: Instant electrical resistance Auto-ID (works at ANY temp, <0.3 s, zero pulse).
+ * Returns 0..31 ONLY if uniquely matched (<= 45 mOhm) with >= 110 mOhm margin to runner-up. */
+static int8_t match_mohm_profile(uint16_t r_mohm)
+{
+    if (r_mohm < 500U || r_mohm > 10000U) {
+        return -1;
+    }
+    int8_t  best_i = -1;
+    int32_t best_d = 100000;
+    int32_t sec_d  = 100000;
+    uint8_t valid_n = 0U;
+
+    for (uint8_t i = 0U; i < TIP_MAX_PROFILES; i++) {
+        const tip_profile_t *p = &g_tip.store.profiles[i];
+        if (p->valid == 0U || p->tip_mohm < 500U) continue;
+        valid_n++;
+        int32_t d = (int32_t)r_mohm - (int32_t)p->tip_mohm;
+        if (d < 0) d = -d;
+        if (d < best_d) {
+            sec_d  = best_d;
+            best_d = d;
+            best_i = (int8_t)i;
+        } else if (d < sec_d) {
+            sec_d = d;
+        }
+    }
+    if (best_i >= 0 && best_d <= 45) {
+        if (valid_n == 1U || (sec_d >= 110 && sec_d >= best_d * 2)) {
+            return best_i;
+        }
+    }
+    return -1;
+}
+
+/* Stage 3: Match (r_ba, r_ca) among R_mohm-compatible profiles; returns 0..31 or -1 */
+static int8_t match_ping_profile(float r_ba, float r_ca, uint16_t r_mohm)
 {
     int8_t best_i = -1;
     float  best_d2 = 1e9f;
     for (uint8_t i = 0U; i < TIP_MAX_PROFILES; i++) {
         const tip_profile_t *p = &g_tip.store.profiles[i];
-        if (p->valid == 0U) continue;
+        if (p->valid == 0U || mohm_compatible(p, r_mohm) == 0U) continue;
         float dba = r_ba - p->r_ba;
         float dca = r_ca - p->r_ca;
         float d2  = dba * dba + dca * dca;
@@ -674,15 +751,15 @@ static int8_t match_ping_profile(float r_ba, float r_ca)
             best_i  = (int8_t)i;
         }
     }
-    /* Threshold: Euclidean distance < 0.14 (d^2 < 0.0196) */
-    if (best_i >= 0 && best_d2 < 0.0196f) {
+    /* Threshold: Euclidean distance < 0.16 (d^2 < 0.0256) */
+    if (best_i >= 0 && best_d2 < 0.0256f) {
         return best_i;
     }
     return -1;
 }
 
-/* Match passive cooling tau_s against saved valid profiles (unambiguous match only) */
-static int8_t match_tau_profile(float tau_s)
+/* Stage 2: Match passive cooling tau_s among R_mohm-compatible profiles */
+static int8_t match_tau_profile(float tau_s, uint16_t r_mohm)
 {
     int8_t best_i = -1;
     float  best_err = 1e9f;
@@ -691,7 +768,7 @@ static int8_t match_tau_profile(float tau_s)
 
     for (uint8_t i = 0U; i < TIP_MAX_PROFILES; i++) {
         const tip_profile_t *p = &g_tip.store.profiles[i];
-        if (p->valid == 0U || p->tau_cool_s < 10.0f) continue;
+        if (p->valid == 0U || p->tau_cool_s < 10.0f || mohm_compatible(p, r_mohm) == 0U) continue;
         valid_n++;
         float err = fast_absf(tau_s - p->tau_cool_s) / p->tau_cool_s;
         if (err < best_err) {
@@ -702,8 +779,8 @@ static int8_t match_tau_profile(float tau_s)
             second_err = err;
         }
     }
-    if (best_i >= 0 && best_err < 0.10f) {
-        if (valid_n == 1U || second_err > best_err * 1.5f) {
+    if (best_i >= 0 && best_err < 0.12f) {
+        if (valid_n == 1U || second_err > best_err * 1.4f) {
             return best_i;
         }
     }
@@ -1036,8 +1113,22 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
         tip_ctrl_valid_count() > 0U &&
         g_tip.detected_idx < 0) {
 
-        /* Path A: Active Cold Thermal Ping */
-        if (g_tip.ping.active != 0U) {
+        uint16_t r_mohm = g_tip_mohm_u16;
+
+        /* Stage 1: Instant Electrical Resistance ID (works at ANY temp, <0.3 s, zero pulse) */
+        if (g_tip.ping.active == 0U) {
+            int8_t r_match = match_mohm_profile(r_mohm);
+            if (r_match >= 0) {
+                g_tip.detected_idx = r_match;
+                g_tip.auto_ping_done = 1U;
+                g_tip.dob.inited = 0U;
+                g_tip.warm.watching = 0U;
+                refine_tip_mohm(r_match, r_mohm);
+            }
+        }
+
+        /* Stage 3 (active): Cold Thermal Ping */
+        if (g_tip.detected_idx < 0 && g_tip.ping.active != 0U) {
             if (phys_docked == 0U || (g_error_flags & 0x05U) != 0U || st_now == 3U) {
                 /* User lifted iron, fault occurred, or Scald Lock active -> abort immediately */
                 g_tip.ping.active = 0U;
@@ -1056,10 +1147,11 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
                 g_stand_hist_u16 = 0U;
                 Tool_SetState(1U);
                 if (rc == 1) {
-                    int8_t matched = match_ping_profile(r_ba, r_ca);
+                    int8_t matched = match_ping_profile(r_ba, r_ca, mohm);
                     if (matched >= 0) {
                         g_tip.detected_idx = matched;
                         g_tip.dob.inited = 0U;
+                        refine_tip_mohm(matched, mohm);
                         Buzzer_Beep(30U);
                     }
                 }
@@ -1068,11 +1160,12 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
         }
 
         /* Start Cold Thermal Ping ONLY if:
-         * - NOT in Scald Lock (state != 3) and NOT in Run (state != 0) -> must be Sleep/Standby (1 or 2)
+         * - NOT yet ID'd by Stage 1 resistance
+         * - NOT in Scald Lock (state != 3) and NOT in Run (state != 0) -> Sleep/Standby (1 or 2)
          * - Confirmed docked (stock debounced + PB7 stable >= 300 ms)
          * - Cold (<= 45 C) and no fatal fault */
-        if ((st_now == 1U || st_now == 2U) && g_tip.dock_stable_ticks >= 15U &&
-            g_tip.auto_ping_done == 0U &&
+        if (g_tip.detected_idx < 0 && (st_now == 1U || st_now == 2U) &&
+            g_tip.dock_stable_ticks >= 15U && g_tip.auto_ping_done == 0U &&
             raw_c > 5.0f && raw_c <= 45.0f && (g_error_flags & 0x05U) == 0U) {
             g_tip.auto_ping_dock_override = 1U;
             ping_start();
@@ -1080,32 +1173,42 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
             return 1;
         }
 
-        /* Path B: Passive Cooling-Curve Watcher (ANY temp > 45 C, heater OFF — zero pulse,
-         * safe even in Sleep, Standby, or Scald Lock!) */
-        if (*duty_out == 0U && raw_c < 450.0f && raw_c > 45.0f && raw_c > amb_c + 10.0f) {
+        /* Stage 2: Fast 3.0 s Averaged Passive Cooling-Curve ID (ANY temp > 45 C, heater OFF —
+         * 0.5 s start avg + 2.0 s wait + 0.5 s end avg -> dt = 2.5 s; safe in Sleep/Standby/Scald!) */
+        if (g_tip.detected_idx < 0 && *duty_out == 0U &&
+            raw_c < 450.0f && raw_c > 45.0f && raw_c > amb_c + 10.0f) {
             if (g_tip.warm.watching == 0U) {
+                memset(&g_tip.warm, 0, sizeof(g_tip.warm));
                 g_tip.warm.watching = 1U;
-                g_tip.warm.ticks    = 0U;
-                g_tip.warm.t_start  = raw_c;
                 g_tip.warm.amb_c    = amb_c;
-            } else {
-                g_tip.warm.ticks++;
-                if (g_tip.warm.ticks >= 250U) { /* 5.0 s passive cooling window */
-                    float dt_drop = g_tip.warm.t_start - raw_c;
-                    if (dt_drop >= 1.5f && raw_c > g_tip.warm.amb_c + 5.0f) {
-                        float ratio = (g_tip.warm.t_start - g_tip.warm.amb_c)
-                                    / (raw_c - g_tip.warm.amb_c);
-                        if (ratio > 1.015f) {
-                            float tau = 5.0f / fast_logf(ratio);
-                            int8_t matched = match_tau_profile(tau);
+            }
+            g_tip.warm.ticks++;
+            if (g_tip.warm.ticks <= 25U) {
+                g_tip.warm.t0_sum += raw_c;
+                g_tip.warm.t0_cnt++;
+            } else if (g_tip.warm.ticks > 125U && g_tip.warm.ticks <= 150U) {
+                g_tip.warm.t1_sum += raw_c;
+                g_tip.warm.t1_cnt++;
+            }
+            if (g_tip.warm.ticks >= 150U) { /* 3.0 s total window, 2.5 s center-to-center */
+                if (g_tip.warm.t0_cnt > 0U && g_tip.warm.t1_cnt > 0U) {
+                    float t0_avg = g_tip.warm.t0_sum / (float)g_tip.warm.t0_cnt;
+                    float t1_avg = g_tip.warm.t1_sum / (float)g_tip.warm.t1_cnt;
+                    float dt_drop = t0_avg - t1_avg;
+                    if (dt_drop >= 0.8f && t1_avg > g_tip.warm.amb_c + 5.0f) {
+                        float ratio = (t0_avg - g_tip.warm.amb_c) / (t1_avg - g_tip.warm.amb_c);
+                        if (ratio > 1.008f) {
+                            float tau = 2.5f / fast_logf(ratio);
+                            int8_t matched = match_tau_profile(tau, r_mohm);
                             if (matched >= 0) {
                                 g_tip.detected_idx = matched;
                                 g_tip.dob.inited = 0U;
+                                refine_tip_mohm(matched, r_mohm);
                             }
                         }
                     }
-                    g_tip.warm.watching = 0U;
                 }
+                g_tip.warm.watching = 0U;
             }
         } else {
             g_tip.warm.watching = 0U;
@@ -1115,16 +1218,26 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
         g_tip.warm.watching = 0U;
     }
 
-    /* 4. Sync per-tip temp_offset_c into active preset[7] (RAM only) and run DOB+FF */
+    /* 4. Apply per-tip temp_offset_c linearly scaled above ambient (gain calibration):
+     *    At room temp (T_uncorr == amb_c), eff_offset = 0 so cold tips never read 65 C!
+     *    At 310 C, eff_offset == temp_offset_c so display & tip face both match 310 C. */
     int8_t active = tip_ctrl_active_idx();
     volatile uint8_t *preset8 = g_active_preset_ptr;
     if (preset8 != 0 && g_cal_override_u16 == 0U) {
         if (g_tip.base_offset_saved == 0U) {
-            g_tip.base_offset_c     = (int8_t)preset8[7U];
+            g_tip.base_offset_c     = 0; /* Stock base offset is 0 for un-ID'd tips */
             g_tip.base_offset_saved = 1U;
         }
-        int8_t want_off = (active >= 0) ? g_tip.store.profiles[active].temp_offset_c : g_tip.base_offset_c;
-        if ((int8_t)preset8[7U] != want_off) {
+        int8_t cur_off = (int8_t)preset8[7U];
+        int8_t want_off = 0;
+        if (active >= 0 && raw_c < 450.0f) {
+            float t_uncorr = raw_c + (float)cur_off;
+            float span = 310.0f - amb_c;
+            float frac = (span > 20.0f) ? clampf((t_uncorr - amb_c) / span, 0.0f, 1.5f) : 0.0f;
+            float scaled = (float)g_tip.store.profiles[active].temp_offset_c * frac;
+            want_off = (scaled >= 0.0f) ? (int8_t)(scaled + 0.5f) : (int8_t)(scaled - 0.5f);
+        }
+        if (cur_off != want_off) {
             preset8[7U] = (uint8_t)want_off;
         }
     }
