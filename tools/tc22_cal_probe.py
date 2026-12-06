@@ -34,8 +34,8 @@ TIP_NAMES = [
     "Knife", "Chisel", "Conical", "HeatSet", "Bevel", "K-Mini",
     "Bent", "Hoof", "Blade", "Micro", "Custom 1", "Custom 2",
 ]
-# tip_profile_t (40 bytes): BBBb ff HH fffff
-TIP_PROFILE_FMT = "<BBBbffHHfffff"
+# tip_profile_t (48 bytes): BBBb ff HH fffff HHH H
+TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH"
 TIP_PROFILE_SIZE = struct.calcsize(TIP_PROFILE_FMT)
 
 
@@ -104,11 +104,12 @@ def read_tip_profile(link: tc22_usb.Link, slot: int) -> dict:
         "kp": vals[10],
         "tau_cool_s": vals[11],
         "r_tip_cpw": vals[12],
+        "presets": [vals[13], vals[14], vals[15]],
     }
 
 
 def write_tip_fields(link: tc22_usb.Link, slot: int,
-                     offset_c=None, r_tip_cpw=None, boost_en=None, save: bool = True):
+                     offset_c=None, r_tip_cpw=None, boost_en=None, presets=None, save: bool = True):
     if boost_en is not None:
         link.cfg_write(3, (slot << 8) | 2, struct.pack("<B", 1 if boost_en else 0), save=False)
     if offset_c is not None:
@@ -117,6 +118,9 @@ def write_tip_fields(link: tc22_usb.Link, slot: int,
     if r_tip_cpw is not None:
         rt = max(0.0, min(5.0, float(r_tip_cpw)))
         link.cfg_write(3, (slot << 8) | 36, struct.pack("<f", rt), save=False)
+    if presets is not None:
+        assert len(presets) == 3
+        link.cfg_write(3, (slot << 8) | 40, struct.pack("<HHH", *[int(x) for x in presets]), save=False)
     if save:
         link.cfg_write(2, 0, link.cfg_read(2, 0, 1), save=True)
 
@@ -127,8 +131,9 @@ def cmd_tips(link: tc22_usb.Link):
     print(f"Auto-ID={'ON' if auto_id else 'OFF'}  Control={'Auto' if manual==0xFF else ('Stock' if manual==0xFE else f'Slot {manual+1}')}  Active={active+1 if active>=0 else 'Stock PID'}  Detected={detected+1 if detected>=0 else 'None'}  Saved={n_valid}")
     for i in range(n_valid):
         p = read_tip_profile(link, i)
+        pr = "/".join(str(x) for x in p["presets"]) if p["presets"][0] else "default"
         print(f"  #{i+1:2d} {p['name']:<9s} C={p['c_th']:4.2f} R={p['r_th']:4.1f} P={p['p_max_w']:3d}W Kp={p['kp']:4.1f} "
-              f"tau={p['tau_cool_s']:5.1f}s  Off={p['temp_offset_c']:+3d}C  Rtip={p['r_tip_cpw']:4.2f}C/W  Boost={'ON' if p['boost_en'] else 'OFF'}")
+              f"tau={p['tau_cool_s']:5.1f}s  Off={p['temp_offset_c']:+3d}C  Presets={pr}  Boost={'ON' if p['boost_en'] else 'OFF'}")
 
 
 def cmd_monitor(link: tc22_usb.Link, probe: CalProbe, seconds: float):
@@ -205,6 +210,8 @@ def cmd_restore(link: tc22_usb.Link, path: str):
     profs = data.get("profiles", [])
     for i, p in enumerate(profs):
         raw = bytes.fromhex(p["raw_hex"])
+        if len(raw) == 40:
+            raw = raw + b"\x00" * 8
         assert len(raw) == TIP_PROFILE_SIZE
         link.cfg_write(3, i << 8, raw, save=False)
     link.cfg_write(2, 0, bytes([data.get("auto_id_en", 1), data.get("manual_idx", 0xFF)]), save=True)
@@ -227,6 +234,7 @@ def main():
     st.add_argument("--offset", type=int, help="Per-tip temp_offset_c (-80..+80 C)")
     st.add_argument("--rtip", type=float, help="Per-tip R_tip in C/W (e.g. 0.40)")
     st.add_argument("--boost", type=int, choices=[0, 1], help="Per-tip T2 Boost enable (0/1)")
+    st.add_argument("--presets", help="Per-tip Quick Presets (e.g. 200,220,240 or 0,0,0 for default)")
 
     of = sub.add_parser("offset", help="Measure steady-state tip offset with 191-212 probe")
     of.add_argument("--slot", type=int, required=True, help="1-based slot number (1..32)")
@@ -251,8 +259,9 @@ def main():
         elif args.cmd == "restore":
             cmd_restore(link, args.path)
         elif args.cmd == "set-tip":
+            prs = [int(x.strip()) for x in args.presets.split(",")] if args.presets else None
             write_tip_fields(link, args.slot - 1, offset_c=args.offset,
-                             r_tip_cpw=args.rtip, boost_en=args.boost, save=True)
+                             r_tip_cpw=args.rtip, boost_en=args.boost, presets=prs, save=True)
             cmd_tips(link)
         else:
             probe_port = args.probe or find_port("usb-Espressif*", "/dev/ttyACM0")

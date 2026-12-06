@@ -13,7 +13,7 @@
 #define TIP_STORE_PAGE_SIZE   0x00000800U
 #define TIP_STORE_PAGES       4U
 #define TIP_STORE_MAGIC       0x54495033U /* "TIP3" */
-#define TIP_STORE_VERSION     4U
+#define TIP_STORE_VERSION     5U
 #define TIP_MAX_PROFILES      32U
 
 #define TIP_SEL_AUTO          0xFFU       /* Stock PID unless positively ID'd */
@@ -33,6 +33,8 @@ typedef struct {
     float    kp;            /* Auto-derived proportional gain (permille/C) */
     float    tau_cool_s;    /* Passive cooling time constant (s) for warm ID */
     float    r_tip_cpw;     /* Per-tip core->tip thermal resistance (C/W); 0 = use global Boost Ratio */
+    uint16_t presets[3];    /* Per-tip Quick Presets 1..3 (C); presets[0]==0 -> inherit handle defaults */
+    uint16_t pad_end;       /* 4-byte alignment (48 bytes total) */
 } tip_profile_t;
 
 typedef struct {

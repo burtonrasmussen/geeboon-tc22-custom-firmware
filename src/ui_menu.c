@@ -1560,8 +1560,23 @@ static void Dlg_TempLevel_ValInit(menu_dlg_t *dlg, menu_item_t *item)
 /* 0x08035BF0 */
 static void Dlg_TempLevel_ValOk(int32_t val, menu_item_t *item)
 {
-    Menu_GetPresetU16()[0x14U + item->param[0]] = (uint16_t)val;
-    Flash_MarkDirty();
+    uint8_t idx = item->param[0];
+    volatile uint16_t *p16 = Menu_GetPresetU16();
+    int8_t act = tip_ctrl_active_idx();
+    if (act >= 0 && idx < 3U) {
+        tip_profile_t *tp = &tip_ctrl_store()->profiles[act];
+        if (tp->presets[0] == 0U) {
+            tp->presets[0] = p16[0x14U];
+            tp->presets[1] = p16[0x15U];
+            tp->presets[2] = p16[0x16U];
+        }
+        tp->presets[idx] = (uint16_t)val;
+        p16[0x14U + idx] = (uint16_t)val;
+        tip_ctrl_mark_dirty();
+    } else {
+        p16[0x14U + idx] = (uint16_t)val;
+        Flash_MarkDirty();
+    }
 }
 
 /* 0x08035C02 */

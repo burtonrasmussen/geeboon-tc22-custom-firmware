@@ -129,6 +129,7 @@ typedef struct {
     uint8_t      dock_stable_ticks;
     uint8_t      base_offset_saved;
     int8_t       base_offset_c;
+    uint16_t     base_presets[3];
     tip_store_t  store;
     dob_state_t  dob;
     ping_state_t ping;
@@ -255,27 +256,30 @@ static void tip_store_load(void)
         return;
     }
 
-    /* Auto-migrate v3 (36-byte profiles without r_tip_cpw) -> v4 in RAM */
+    /* Auto-migrate v4 (40-byte profiles without presets[3]) -> v5 in RAM */
     tip_store_set_defaults();
+    uint32_t best_v4_seq = 0U;
+    uint8_t  found_v4    = 0U;
     for (uint8_t i = 0U; i < TIP_STORE_PAGES; i++) {
         const uint8_t *raw = (const uint8_t *)(uintptr_t)tip_page_addr(i);
-        uint32_t magic;
+        uint32_t magic, seq, stored_crc;
         uint16_t ver;
         memcpy(&magic, raw, 4U);
         memcpy(&ver, raw + 4U, 2U);
-        if (magic == TIP_STORE_MAGIC && ver == 3U) {
-            uint32_t v3_sz = 8U + (36U * TIP_MAX_PROFILES) + 4U; /* without crc32 */
-            uint32_t stored_crc;
-            memcpy(&stored_crc, raw + v3_sz, 4U);
-            if (crc32_calc(raw, v3_sz) == stored_crc) {
+        if (magic == TIP_STORE_MAGIC && ver == 4U) {
+            uint32_t v4_sz = 8U + (40U * TIP_MAX_PROFILES) + 4U; /* without crc32 */
+            memcpy(&seq, raw + v4_sz - 4U, 4U);
+            memcpy(&stored_crc, raw + v4_sz, 4U);
+            if (crc32_calc(raw, v4_sz) == stored_crc && (found_v4 == 0U || seq > best_v4_seq)) {
+                found_v4    = 1U;
+                best_v4_seq = seq;
                 g_tip.store.auto_id_en = raw[6U];
                 g_tip.store.manual_idx = raw[7U];
                 for (uint8_t k = 0U; k < TIP_MAX_PROFILES; k++) {
-                    memcpy(&g_tip.store.profiles[k], raw + 8U + (36U * k), 36U);
-                    g_tip.store.profiles[k].r_tip_cpw = 0.0f;
+                    memset(&g_tip.store.profiles[k], 0, sizeof(tip_profile_t));
+                    memcpy(&g_tip.store.profiles[k], raw + 8U + (40U * k), 40U);
                 }
                 g_tip.store_dirty = 1U;
-                break;
             }
         }
     }
@@ -1224,9 +1228,22 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
     int8_t active = tip_ctrl_active_idx();
     volatile uint8_t *preset8 = g_active_preset_ptr;
     if (preset8 != 0 && g_cal_override_u16 == 0U) {
+        volatile uint16_t *p16 = (volatile uint16_t *)preset8;
         if (g_tip.base_offset_saved == 0U) {
             g_tip.base_offset_c     = 0; /* Stock base offset is 0 for un-ID'd tips */
+            g_tip.base_presets[0]   = p16[0x14U];
+            g_tip.base_presets[1]   = p16[0x15U];
+            g_tip.base_presets[2]   = p16[0x16U];
             g_tip.base_offset_saved = 1U;
+        }
+        /* Sync per-tip Quick Presets 1..3 (or handle defaults if presets[0]==0) */
+        const uint16_t *want_p = (active >= 0 && g_tip.store.profiles[active].presets[0] != 0U)
+                               ? g_tip.store.profiles[active].presets
+                               : g_tip.base_presets;
+        for (uint32_t i = 0U; i < 3U; i++) {
+            if (p16[0x14U + i] != want_p[i]) {
+                p16[0x14U + i] = want_p[i];
+            }
         }
         int8_t cur_off = (int8_t)preset8[7U];
         int8_t want_off = 0;
