@@ -27,8 +27,11 @@
  *   - 0x08037238..0x080378FA: UI_About, DTC, Restore, ChangeTheme, OnOff, YesNo
  */
 
+#pragma GCC optimize("Os")
 #include "tc22_hw.h"
 #include "lcd.h"
+#include "tip_ctrl.h"
+#include "tip_wizard.h"
 
 /* -------------------------------------------------------------------------- */
 /* Fixed-Address Stock SRAM Structures                                        */
@@ -140,6 +143,11 @@ typedef struct {
 #define g_dialog            (*(menu_dlg_t  *)0x20003A80U)       /*      -> 0x20003AAB */
 #define g_menu_key_cb       (*(void (**)(void))0x20003AE8U)
 #define g_menu_draw_cb      (*(void (**)(uint32_t))0x20003AECU)
+
+/* v1.33 extended Tool Settings list & Tip Profiles page in V133RAM */
+static menu_item_t g_tools_items_ext[12] __attribute__((section(".v133_bss")));
+static menu_item_t g_tip_items[6]        __attribute__((section(".v133_bss")));
+static menu_page_t g_page_tips           __attribute__((section(".v133_bss")));
 
 /* External C runtime / system helpers */
 extern void     Input_ReadKeyEvent(void *ev);
@@ -770,7 +778,7 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
     if (item == &g_dtc_items[0]) {
         return (val == 0)
             ? "Holds constant setpoint temp\nregardless of soldering load."
-            : "Temporarily boosts target temp\nwhen soldering power exceeds\nTrigger Power.";
+            : "Load-proportional T2 boost:\nraises target by observer load\nand releases on lift-off.";
     }
     if (item == &g_dtc_items[1]) {
         return "Load wattage needed before\nDynamic Boost adds extra temp.";
@@ -783,6 +791,18 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
     }
     if (item == &g_dtc_items[4]) {
         return "Extra degC added per Watt above\nTrigger Power (clamped Min..Max).";
+    }
+    if (item == &g_tip_items[1]) {
+        return "Auto uses Stock PID until a tip\nis positively ID'd, then switches\nto its tuned DOB+FF model.";
+    }
+    if (item == &g_tip_items[2]) {
+        return "Auto-ping cold tips (<=45C) or\nwatch docked cooling curve to\nidentify characterized tips.";
+    }
+    if (item == &g_tip_items[3]) {
+        return "Toggle Load-Proportional T2 Boost\nfor each saved tip independently\n(uses Dynamic Boost parameters).";
+    }
+    if (item == &g_tip_items[5]) {
+        return "Delete a single tip slot (higher\nslots shift down with no gaps)\nor delete all saved tips.";
     }
 
     return (const char *)0;
@@ -1360,10 +1380,13 @@ static void Dlg_Tools_SleepTempOk(int32_t val, menu_item_t *item)
 static void Dlg_Tools_OffsetTempInit(menu_dlg_t *dlg, menu_item_t *item)
 {
     dlg->title = GetLangStringMeta((const uint8_t *)item);
-    dlg->val = (int32_t)(int8_t)Menu_GetPresetU8()[7U];
+    int8_t act = tip_ctrl_active_idx();
+    dlg->val = (act >= 0)
+             ? (int32_t)tip_ctrl_store()->profiles[act].temp_offset_c
+             : (int32_t)(int8_t)Menu_GetPresetU8()[7U];
     dlg->max_val = 80;
     dlg->min_val = -80;
-    dlg->step = (uint8_t)g_sys_cfg_u16[4U];
+    dlg->step = 1U;
     dlg->draw_cb = (void (*)(int32_t *, menu_item_t *))0;
 }
 
@@ -1371,8 +1394,15 @@ static void Dlg_Tools_OffsetTempInit(menu_dlg_t *dlg, menu_item_t *item)
 static void Dlg_Tools_OffsetTempOk(int32_t val, menu_item_t *item)
 {
     (void)item;
-    Menu_GetPresetU8()[7U] = (uint8_t)(int8_t)val;
-    Flash_MarkDirty();
+    int8_t act = tip_ctrl_active_idx();
+    if (act >= 0) {
+        tip_ctrl_store()->profiles[act].temp_offset_c = (int8_t)val;
+        Menu_GetPresetU8()[7U] = (uint8_t)(int8_t)val;
+        tip_ctrl_mark_dirty();
+    } else {
+        Menu_GetPresetU8()[7U] = (uint8_t)(int8_t)val;
+        Flash_MarkDirty();
+    }
 }
 
 /* 0x08035A68 */
@@ -1655,7 +1685,7 @@ static void Dlg_Dtc_MinTempInit(menu_dlg_t *dlg, menu_item_t *item)
     dlg->val = (int32_t)Menu_GetPresetU8()[0x30U];
     dlg->max_val = 50;
     dlg->min_val = 1;
-    dlg->step = (uint8_t)g_sys_cfg_u16[4U];
+    dlg->step = 1U;
     dlg->draw_cb = (void (*)(int32_t *, menu_item_t *))0;
 }
 
@@ -1752,6 +1782,236 @@ static void Dlg_Dtc_EnableOk(int32_t val, menu_item_t *item)
     volatile uint8_t *p = Menu_GetPresetU8();
     p[0x2EU] = (uint8_t)((p[0x2EU] & 0xFEU) | ((uint8_t)val & 1U));
     Flash_MarkDirty();
+}
+
+/* -------------------------------------------------------------------------- */
+/* v1.33 Tip Profiles & Tuning Wizard Menu Handlers                           */
+/* -------------------------------------------------------------------------- */
+
+static void Tip_SyncAutoIdLabel(void)
+{
+    uint8_t on = (tip_ctrl_store()->auto_id_en != 0U) ? 1U : 0U;
+    g_tip_items[2].en = (on != 0U) ? "Auto-ID: ON" : "Auto-ID: OFF";
+    g_tip_items[2].cn = (on != 0U) ? "\xD7\xD4\xB6\xAF\xCA\xB6\xB1\xF0:\xBF\xAA" : "\xD7\xD4\xB6\xAF\xCA\xB6\xB1\xF0:\xB9\xD8";
+}
+
+static void Menu_Click_EnterTipPage(void *a0, void *a1, menu_item_t *item)
+{
+    (void)item;
+    Tip_SyncAutoIdLabel();
+    Menu_EnterPage((menu_page_t *)a0, (uint8_t)(uintptr_t)a1, (void *)0);
+}
+
+static void Menu_ReturnToTipPage(void)
+{
+    Tip_SyncAutoIdLabel();
+    Menu_EnterPage(&g_page_tips, 1U, (void *)0);
+}
+
+static void Menu_Click_TipWizard(void *a0, void *a1, menu_item_t *item)
+{
+    (void)a0;
+    (void)a1;
+    (void)item;
+    tip_wizard_enter(Menu_ReturnToTipPage);
+}
+
+/* val mapping: 0 = Auto (ID->DOB), 1 = Force Stock PID, 2..(N+1) = Saved Slot 1..N */
+static void Dlg_Tip_ActiveDraw(int32_t *val_ptr, menu_item_t *item)
+{
+    (void)item;
+    char buf[32];
+    int32_t v = *val_ptr;
+    if (v == 0) {
+        tc22_sprintf(buf, "Auto (ID->DOB)");
+    } else if (v == 1) {
+        tc22_sprintf(buf, "Stock PID");
+    } else {
+        uint8_t slot = (uint8_t)(v - 2);
+        const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
+        tc22_sprintf(buf, "%u:%s", (unsigned)(slot + 1U), tip_ctrl_name_by_idx(p->name_idx));
+    }
+    UI_DrawDialogChoiceText(0U, 30U, buf);
+}
+
+static void Dlg_Tip_ActiveInit(menu_dlg_t *dlg, menu_item_t *item)
+{
+    dlg->title = GetLangStringMeta((const uint8_t *)item);
+    uint8_t n = tip_ctrl_valid_count();
+    uint8_t m = tip_ctrl_store()->manual_idx;
+    if (m == TIP_SEL_AUTO)           dlg->val = 0;
+    else if (m == TIP_SEL_STOCK_PID) dlg->val = 1;
+    else if (m < n)                  dlg->val = (int32_t)m + 2;
+    else                             dlg->val = 0;
+    dlg->min_val = 0;
+    dlg->max_val = (int32_t)n + 1;
+    dlg->step    = 1U;
+    dlg->draw_cb = Dlg_Tip_ActiveDraw;
+}
+
+static void Dlg_Tip_ActiveOk(int32_t val, menu_item_t *item)
+{
+    (void)item;
+    tip_store_t *s = tip_ctrl_store();
+    if (val == 0)      s->manual_idx = TIP_SEL_AUTO;
+    else if (val == 1) s->manual_idx = TIP_SEL_STOCK_PID;
+    else               s->manual_idx = (uint8_t)(val - 2);
+    tip_ctrl_mark_dirty();
+}
+
+static void Dlg_Tip_AutoIdInit(menu_dlg_t *dlg, menu_item_t *item)
+{
+    dlg->title   = GetLangStringMeta((const uint8_t *)item);
+    dlg->val     = (int32_t)(tip_ctrl_store()->auto_id_en & 1U);
+    dlg->min_val = 0;
+    dlg->max_val = 1;
+    dlg->step    = 1U;
+    dlg->draw_cb = UI_DrawOnOff;
+}
+
+static void Dlg_Tip_AutoIdOk(int32_t val, menu_item_t *item)
+{
+    (void)item;
+    tip_ctrl_store()->auto_id_en = (uint8_t)(val & 1);
+    Tip_SyncAutoIdLabel();
+    tip_ctrl_mark_dirty();
+}
+
+static int8_t s_tip_info_last_act __attribute__((section(".v133_bss")));
+
+static void Dlg_Tip_InfoDraw(int32_t *val_ptr, menu_item_t *item)
+{
+    (void)val_ptr;
+    (void)item;
+    char buf[44];
+    int8_t act = tip_ctrl_active_idx();
+    if (act == s_tip_info_last_act) {
+        return; /* Static info: draw once on entry or tip change -> zero flicker */
+    }
+    s_tip_info_last_act = act;
+    LCD_Fill(16U, 80U, 304U, 210U, 0xFFFFU);
+    if (act < 0) {
+        tc22_sprintf(buf, "Mode: Stock PID");
+        LCD_ShowString_std(buf, 20U, 88U, 280U, 20U, 16U, 0x2104U, 0xFFFFU, 0U, 0U);
+        tc22_sprintf(buf, "Saved Tips: %u / %u", (unsigned)tip_ctrl_valid_count(), (unsigned)TIP_MAX_PROFILES);
+        LCD_ShowString_std(buf, 20U, 114U, 280U, 20U, 16U, 0x630CU, 0xFFFFU, 0U, 0U);
+        LCD_ShowString_std("Run Add/Tune Tip to enable DOB", 20U, 144U, 280U, 20U, 16U, 0x630CU, 0xFFFFU, 0U, 0U);
+    } else {
+        const tip_profile_t *p = &tip_ctrl_store()->profiles[act];
+        tc22_sprintf(buf, "DOB+FF: %u:%s", (unsigned)(act + 1), tip_ctrl_name_by_idx(p->name_idx));
+        LCD_ShowString_std(buf, 20U, 88U, 280U, 20U, 16U, 0x0540U, 0xFFFFU, 0U, 0U);
+        int ci = (int)p->c_th, cd = (int)((p->c_th - (float)ci) * 100.0f + 0.5f);
+        if (cd < 0) cd = 0;
+        tc22_sprintf(buf, "C=%d.%02d J/K  R=%d K/W", ci, cd, (int)(p->r_th + 0.5f));
+        LCD_ShowString_std(buf, 20U, 114U, 280U, 20U, 16U, 0x2104U, 0xFFFFU, 0U, 0U);
+        tc22_sprintf(buf, "P=%uW  Kp=%d  tau=%ds",
+                     (unsigned)p->p_max_w, (int)(p->kp + 0.5f), (int)(p->tau_cool_s + 0.5f));
+        LCD_ShowString_std(buf, 20U, 140U, 280U, 20U, 16U, 0x2104U, 0xFFFFU, 0U, 0U);
+        int rt_i = (int)p->r_tip_cpw;
+        int rt_d = (int)((p->r_tip_cpw - (float)rt_i) * 100.0f + 0.5f);
+        if (rt_d < 0) rt_d = 0;
+        tc22_sprintf(buf, "Off:%+dC Rtip:%d.%02d %s",
+                     (int)p->temp_offset_c, rt_i, rt_d,
+                     (p->boost_en != 0U) ? "B:ON" : "B:OFF");
+        LCD_ShowString_std(buf, 20U, 166U, 280U, 20U, 16U, 0x630CU, 0xFFFFU, 0U, 0U);
+    }
+}
+
+static void Dlg_Tip_InfoInit(menu_dlg_t *dlg, menu_item_t *item)
+{
+    s_tip_info_last_act = -2; /* Force initial draw */
+    dlg->title   = GetLangStringMeta((const uint8_t *)item);
+    dlg->val     = 0;
+    dlg->min_val = 0;
+    dlg->max_val = 0;
+    dlg->step    = 1U;
+    dlg->draw_cb = Dlg_Tip_InfoDraw;
+}
+
+static void Dlg_Tip_BoostDraw(int32_t *val_ptr, menu_item_t *item)
+{
+    (void)item;
+    char buf[32];
+    uint8_t n = tip_ctrl_valid_count();
+    if (n == 0U) {
+        tc22_sprintf(buf, "No saved tips");
+    } else {
+        uint8_t slot = (uint8_t)(*val_ptr);
+        const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
+        tc22_sprintf(buf, "#%u %s:%s", (unsigned)(slot + 1U),
+                     tip_ctrl_name_by_idx(p->name_idx),
+                     (p->boost_en != 0U) ? "ON" : "OFF");
+    }
+    UI_DrawDialogChoiceText(0U, 30U, buf);
+}
+
+static void Dlg_Tip_BoostInit(menu_dlg_t *dlg, menu_item_t *item)
+{
+    dlg->title   = GetLangStringMeta((const uint8_t *)item);
+    uint8_t n    = tip_ctrl_valid_count();
+    dlg->val     = 0;
+    dlg->min_val = 0;
+    dlg->max_val = (n > 0U) ? ((int32_t)n - 1) : 0;
+    dlg->step    = 1U;
+    dlg->draw_cb = Dlg_Tip_BoostDraw;
+}
+
+static void Dlg_Tip_BoostOk(int32_t val, menu_item_t *item)
+{
+    (void)item;
+    uint8_t n = tip_ctrl_valid_count();
+    if (n == 0U || val < 0 || val >= (int32_t)n) {
+        return;
+    }
+    tip_profile_t *p = &tip_ctrl_store()->profiles[val];
+    p->boost_en = (p->boost_en != 0U) ? 0U : 1U;
+    tip_ctrl_mark_dirty();
+}
+
+/* val mapping: 0 = Cancel, 1..N = Delete Slot #val (compacts higher slots), N+1 = Delete All */
+static void Dlg_Tip_DeleteDraw(int32_t *val_ptr, menu_item_t *item)
+{
+    (void)item;
+    char buf[32];
+    uint8_t n = tip_ctrl_valid_count();
+    int32_t v = *val_ptr;
+    if (n == 0U) {
+        tc22_sprintf(buf, "No saved tips");
+    } else if (v == 0) {
+        tc22_sprintf(buf, "Cancel");
+    } else if (v <= (int32_t)n) {
+        uint8_t slot = (uint8_t)(v - 1);
+        const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
+        tc22_sprintf(buf, "Del #%u:%s", (unsigned)v, tip_ctrl_name_by_idx(p->name_idx));
+    } else {
+        tc22_sprintf(buf, "Delete ALL (%u)", (unsigned)n);
+    }
+    UI_DrawDialogChoiceText(0U, 30U, buf);
+}
+
+static void Dlg_Tip_DeleteInit(menu_dlg_t *dlg, menu_item_t *item)
+{
+    dlg->title   = GetLangStringMeta((const uint8_t *)item);
+    uint8_t n    = tip_ctrl_valid_count();
+    dlg->val     = 0;
+    dlg->min_val = 0;
+    dlg->max_val = (n > 0U) ? ((int32_t)n + 1) : 0;
+    dlg->step    = 1U;
+    dlg->draw_cb = Dlg_Tip_DeleteDraw;
+}
+
+static void Dlg_Tip_DeleteOk(int32_t val, menu_item_t *item)
+{
+    (void)item;
+    uint8_t n = tip_ctrl_valid_count();
+    if (n == 0U || val <= 0) {
+        return;
+    }
+    if (val <= (int32_t)n) {
+        tip_ctrl_delete_profile((uint8_t)(val - 1));
+    } else {
+        tip_ctrl_clear_profiles();
+    }
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1886,8 +2146,30 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterPage, (void *)&g_page_dtc, (void *)0, 0U);
     Menu_SetItem(&g_tools_items[10], Menu_Vis_PowerDropMode, "\xB9\xA6\xC2\xCA\xD0\xDD\xC3\xDF\xE3\xD0\xD6\xB5", "Sleep Power Min", "W",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tools_PdstValInit, (void *)(uintptr_t)Dlg_Tools_PdstValOk, 0U);
-    Menu_SetPage(&g_page_tools, g_tools_items, 11U, 28U, (const menu_aux_t *)0,
+    /* Place Tip Profiles at the TOP of Tool Settings (index 0), followed by stock 11 items */
+    Menu_SetItem(&g_tools_items_ext[0], (uint8_t (*)(void))0, "\xC0\xD3\xCC\xFA\xCD\xB7\xC5\xE4\xD6\xC3", "Tip Profiles", "-",
+                 Menu_Click_EnterTipPage, (void *)&g_page_tips, (void *)0, 0U);
+    for (uint32_t i = 0U; i < 11U; i++) {
+        g_tools_items_ext[i + 1U] = g_tools_items[i];
+    }
+    Menu_SetPage(&g_page_tools, g_tools_items_ext, 12U, 28U, (const menu_aux_t *)0,
                  Menu_Long_EnterPage, (void *)&g_page_root, (void *)1U, (void *)0);
+
+    /* PAGE_TIPS (V133RAM) */
+    Menu_SetItem(&g_tip_items[0], (uint8_t (*)(void))0, "\xD0\xC2\xD4\xF6/\xD5\xFB\xB6\xA8", "Add / Tune Tip", "-",
+                 Menu_Click_TipWizard, (void *)0, (void *)0, 0U);
+    Menu_SetItem(&g_tip_items[1], (uint8_t (*)(void))0, "\xBF\xD8\xD6\xC6\xC4\xA3\xCA\xBD", "Control Mode", "-",
+                 Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tip_ActiveInit, (void *)(uintptr_t)Dlg_Tip_ActiveOk, 0U);
+    Menu_SetItem(&g_tip_items[2], (uint8_t (*)(void))0, "\xD7\xD4\xB6\xAF\xCA\xB6\xB1\xF0:\xBF\xAA", "Auto-ID: ON", "-",
+                 Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tip_AutoIdInit, (void *)(uintptr_t)Dlg_Tip_AutoIdOk, 0U);
+    Menu_SetItem(&g_tip_items[3], (uint8_t (*)(void))0, "\xB5\xA5\xCD\xB7\xB2\xB9\xCE\xC2", "Tip Boost", "-",
+                 Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tip_BoostInit, (void *)(uintptr_t)Dlg_Tip_BoostOk, 0U);
+    Menu_SetItem(&g_tip_items[4], (uint8_t (*)(void))0, "\xC4\xA3\xD0\xCD\xD7\xB4\xCC\xAC", "Tip Info", "-",
+                 Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tip_InfoInit, (void *)0, 0U);
+    Menu_SetItem(&g_tip_items[5], (uint8_t (*)(void))0, "\xC9\xBE\xB3\xFD\xC5\xE4\xD6\xC3", "Delete Tip", "-",
+                 Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tip_DeleteInit, (void *)(uintptr_t)Dlg_Tip_DeleteOk, 0U);
+    Menu_SetPage(&g_page_tips, g_tip_items, 6U, 28U, (const menu_aux_t *)0,
+                 Menu_Long_EnterPage, (void *)&g_page_tools, (void *)1U, (void *)0);
 
     /* PAGE_TEMP_LEVEL (0x20001C1C, items 0x20001B8C) */
     Menu_SetItem(&g_temp_level_items[0], Menu_Vis_PresetsEnabled, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8" "1", "Preset 1 Temp", "\xA1\xE6",

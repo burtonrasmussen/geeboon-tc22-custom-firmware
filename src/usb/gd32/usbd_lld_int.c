@@ -32,6 +32,7 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSI
 OF SUCH DAMAGE.
 */
 
+#pragma GCC optimize("Os")
 #include "usbd_lld_int.h"
 #include "usbd_lld_core.h"
 

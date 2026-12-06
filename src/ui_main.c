@@ -23,6 +23,7 @@
 #include "tc22_hw.h"
 #include "lcd.h"
 #include "rom_assets.h"
+#include "tip_ctrl.h"
 
 /* -------------------------------------------------------------------------- */
 /* Hardware / SRAM state definitions matching stock v1.28 layout              */
@@ -849,6 +850,22 @@ static void T0_DrawPowerAndHeatIcon(void)
         LCD_DrawNumFromFont(k_status_icons_24x24, 50U, 5U, 24U, 24U, 2U, 1U, 0xF800U, 0U, 3U);
     } else {
         LCD_DrawRGB565Tile(50U, 5U, 24U, 24U);
+    }
+
+    /* v1.33 Tip ID badge in open top-center bar (cached -> zero flicker) */
+    {
+        static const char *s_t0_tip __attribute__((section(".v133_bss")));
+        static uint16_t    s_t0_col __attribute__((section(".v133_bss")));
+        uint16_t col_fg = 0x9492U;
+        const char *tip = tip_ctrl_badge_text(&col_fg);
+        if (tip != s_t0_tip || col_fg != s_t0_col) {
+            s_t0_tip = tip;
+            s_t0_col = col_fg;
+            LCD_DrawRGB565Tile(96U, 8U, 160U, 16U);
+            if (tip[0] != '\0') {
+                LCD_ShowString_std(tip, 96U, 8U, 160U, 16U, 16U, col_fg, 0x0000U, 0U, 0U);
+            }
+        }
     }
 }
 

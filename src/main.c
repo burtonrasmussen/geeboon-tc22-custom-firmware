@@ -17,6 +17,7 @@
 #include "tc22_hw.h"
 #include "usb_debug.h"
 #include "usb_protocol.h"
+#include "tip_ctrl.h"
 
 #define GPIOC_IDR (*(volatile uint32_t *)0x40011008U)
 
@@ -110,10 +111,13 @@ void Task_ControlLoop(void *arg)
     ADC_CalibrateAndInit();
     TIM_StartAll();
     TIM0_Init();
+    tip_ctrl_init();
 
     for (;;) {
         Flash_SaveIfDirty();
+        tip_ctrl_flush_if_dirty();
         usb_bench_pre_state_machine();
+        tip_ctrl_pre_state_machine();
         Tool_StateMachine();
         vTaskDelay(2U);
     }

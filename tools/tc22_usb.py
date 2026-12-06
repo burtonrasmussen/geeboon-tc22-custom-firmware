@@ -39,6 +39,8 @@ MSG_ERROR = 0xFF
 
 CMD_BOOT = 0x01
 CMD_SAVE_SETTINGS = 0x02
+CMD_CFG_READ = 0x03
+CMD_CFG_WRITE = 0x04
 CMD_PID_STEP = 0x10
 CMD_PID_RELAY = 0x11
 CMD_PID_GAINS = 0x12
@@ -432,6 +434,43 @@ class Link:
             if t == MSG_STREAM_ACK:
                 return struct.unpack("<H", p)[0]
         raise TimeoutError("no STREAM_ACK")
+
+    def cfg_read(self, domain: int, offset: int, length: int) -> bytes:
+        payload = struct.pack("<BBHB", CMD_CFG_READ, domain, offset, length)
+        resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
+        if len(resp) < 2 + length or resp[0] != CMD_CFG_READ:
+            raise RuntimeError(f"bad CFG_READ ack: {resp!r}")
+        return resp[2:2 + length]
+
+    def cfg_write(self, domain: int, offset: int, data: bytes, save: bool = False) -> None:
+        payload = struct.pack("<BBHB", CMD_CFG_WRITE, domain, offset, 1 if save else 0) + data
+        resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
+        if not resp or resp[0] != CMD_CFG_WRITE:
+            raise RuntimeError(f"bad CFG_WRITE ack: {resp!r}")
+
+    def get_boost(self) -> dict:
+        raw = self.cfg_read(1, 0x2E, 4)
+        cfg_b, trig_w, min_c, max_c = raw[0], raw[1], raw[2], raw[3]
+        return {
+            "enable": bool(cfg_b & 1),
+            "ratio_c_per_w": (cfg_b >> 1) * 0.1,
+            "trigger_w": trig_w,
+            "min_c": min_c,
+            "max_c": max_c,
+        }
+
+    def set_boost(self, enable=None, trigger_w=None, min_c=None, max_c=None,
+                  ratio=None, save: bool = True) -> dict:
+        cur = self.get_boost()
+        en = cur["enable"] if enable is None else bool(enable)
+        tr = cur["trigger_w"] if trigger_w is None else max(1, min(100, int(trigger_w)))
+        mn = cur["min_c"] if min_c is None else max(1, min(50, int(min_c)))
+        mx = cur["max_c"] if max_c is None else max(1, min(50, int(max_c)))
+        rt = cur["ratio_c_per_w"] if ratio is None else float(ratio)
+        rt_x10 = max(1, min(50, int(round(rt * 10.0))))
+        cfg_b = (1 if en else 0) | ((rt_x10 & 0x7F) << 1)
+        self.cfg_write(1, 0x2E, bytes([cfg_b, tr, mn, mx]), save=save)
+        return self.get_boost()
 
     def bench_abort(self):
         return self.request(MSG_CMD, struct.pack("<B", CMD_BENCH_ABORT), MSG_CMD_ACK)
@@ -931,6 +970,19 @@ def main():
     db.add_argument("--kp", type=float, default=42.0)
     db.add_argument("--rate", type=int, default=50)
     db.add_argument("--no-dock", action="store_true")
+    bs = sub.add_parser("boost", help="Get or set Dynamic / T2 Boost settings on active tool")
+    bs.add_argument("--enable", type=int, choices=[0, 1])
+    bs.add_argument("--trigger", type=int)
+    bs.add_argument("--min", dest="min_c", type=int)
+    bs.add_argument("--max", dest="max_c", type=int)
+    bs.add_argument("--ratio", type=float)
+    bs.add_argument("--no-save", action="store_true")
+    cg = sub.add_parser("cfg", help="Read/write arbitrary station/tool/tip config bytes")
+    cg.add_argument("action", choices=["read", "write"])
+    cg.add_argument("domain", type=int, help="0=sys(0..303), 1=active_preset(0..51), 2=tip_ctrl(0..4)")
+    cg.add_argument("offset", type=lambda s: int(s, 0))
+    cg.add_argument("value", help="read: byte count; write: hex bytes (e.g. 0b0a0319)")
+    cg.add_argument("--save", action="store_true")
     sub.add_parser("boot")
     args = ap.parse_args()
 
@@ -980,6 +1032,21 @@ def main():
                             r_th=args.r_th, p_max=args.p_max, wn=args.wn,
                             kp=args.kp, rate=args.rate, dock=not args.no_dock,
                             events_path=args.events)
+        elif args.cmd == "boost":
+            if all(v is None for v in (args.enable, args.trigger, args.min_c, args.max_c, args.ratio)):
+                print(link.get_boost())
+            else:
+                print(link.set_boost(enable=args.enable, trigger_w=args.trigger,
+                                     min_c=args.min_c, max_c=args.max_c,
+                                     ratio=args.ratio, save=not args.no_save))
+        elif args.cmd == "cfg":
+            if args.action == "read":
+                data = link.cfg_read(args.domain, args.offset, int(args.value, 0))
+                print(data.hex())
+            else:
+                data = bytes.fromhex(args.value)
+                link.cfg_write(args.domain, args.offset, data, save=args.save)
+                print(f"wrote {len(data)} bytes to domain={args.domain} off={args.offset:#x} save={args.save}")
         elif args.cmd == "boot":
             link.send(MSG_BOOT)
             try:

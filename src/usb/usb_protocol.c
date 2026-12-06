@@ -3,9 +3,13 @@
  * @brief COBS-framed USB debug protocol (v1.32).
  */
 
+#pragma GCC optimize("Os")
 #include "usb_protocol.h"
 #include "usb_debug.h"
 #include "tc22_hw.h"
+#include "tip_ctrl.h"
+
+extern void Flash_MarkDirty(void);
 
 #include <stddef.h>
 #include <string.h>
@@ -1316,6 +1320,114 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
             }
         } else if (p[0] == USB_CMD_MARK) {
             send_mark(&p[1], (uint16_t)(len - 1U));
+        } else if (p[0] == USB_CMD_SAVE_SETTINGS) {
+            Flash_MarkDirty();
+            tip_ctrl_mark_dirty();
+            (void)proto_send(USB_MSG_CMD_ACK, &p[0], 1U);
+        } else if (p[0] == USB_CMD_CFG_READ) {
+            /* Payload: [cmd=0x03, domain:u8, off_lo, off_hi, nbytes:u8] */
+            if (len < 5U) {
+                send_error(1U, "CFG_READ length");
+            } else {
+                uint8_t  dom = p[1];
+                uint16_t off = (uint16_t)(p[2] | ((uint16_t)p[3] << 8U));
+                uint8_t  cnt = p[4];
+                uint8_t  ack[2U + 64U];
+                uint8_t *base = 0;
+                uint16_t max_sz = 0U;
+                uint8_t  tip_hdr[5];
+                if (dom == 0U) {
+                    base = (uint8_t *)0x20000430U;
+                    max_sz = 304U;
+                } else if (dom == 1U) {
+                    base = *(uint8_t * volatile *)0x200015D4U;
+                    max_sz = 52U;
+                } else if (dom == 2U) {
+                    tip_store_t *ts = tip_ctrl_store();
+                    tip_hdr[0] = ts->auto_id_en;
+                    tip_hdr[1] = ts->manual_idx;
+                    tip_hdr[2] = tip_ctrl_valid_count();
+                    tip_hdr[3] = (uint8_t)tip_ctrl_active_idx();
+                    tip_hdr[4] = (uint8_t)tip_ctrl_detected_idx();
+                    base = tip_hdr;
+                    max_sz = 5U;
+                } else if (dom == 3U) {
+                    uint8_t slot = (uint8_t)(off >> 8U);
+                    off &= 0xFFU;
+                    if (slot < TIP_MAX_PROFILES) {
+                        base = (uint8_t *)&tip_ctrl_store()->profiles[slot];
+                        max_sz = (uint16_t)sizeof(tip_profile_t);
+                    }
+                }
+                if (base == 0 || cnt == 0U || cnt > 64U || (uint32_t)off + cnt > max_sz) {
+                    send_error(2U, "CFG_READ range");
+                } else {
+                    ack[0] = USB_CMD_CFG_READ;
+                    ack[1] = dom;
+                    for (uint8_t i = 0U; i < cnt; i++) {
+                        ack[2U + i] = base[off + i];
+                    }
+                    (void)proto_send(USB_MSG_CMD_ACK, ack, (uint16_t)(2U + cnt));
+                }
+            }
+        } else if (p[0] == USB_CMD_CFG_WRITE) {
+            /* Payload: [cmd=0x04, domain:u8, off_lo, off_hi, flags:u8 (bit0=save), data...] */
+            if (len < 6U) {
+                send_error(1U, "CFG_WRITE length");
+            } else {
+                uint8_t  dom   = p[1];
+                uint16_t off   = (uint16_t)(p[2] | ((uint16_t)p[3] << 8U));
+                uint8_t  flags = p[4];
+                uint16_t cnt   = (uint16_t)(len - 5U);
+                uint8_t *base  = 0;
+                uint16_t max_sz = 0U;
+                if (dom == 0U) {
+                    base = (uint8_t *)0x20000430U;
+                    max_sz = 304U;
+                } else if (dom == 1U) {
+                    base = *(uint8_t * volatile *)0x200015D4U;
+                    max_sz = 52U;
+                } else if (dom == 2U) {
+                    tip_store_t *ts = tip_ctrl_store();
+                    if (off == 0U && cnt >= 1U) ts->auto_id_en = p[5] & 1U;
+                    if (off <= 1U && (off + cnt) >= 2U) ts->manual_idx = p[5U + (1U - off)];
+                    if (off >= 0x10U && off < (0x10U + TIP_MAX_PROFILES)) {
+                        ts->profiles[off - 0x10U].boost_en = p[5] & 1U;
+                    }
+                    if ((flags & 1U) != 0U) tip_ctrl_mark_dirty();
+                    uint8_t ack[2] = { USB_CMD_CFG_WRITE, dom };
+                    (void)proto_send(USB_MSG_CMD_ACK, ack, 2U);
+                    return;
+                } else if (dom == 3U) {
+                    uint8_t slot = (uint8_t)(off >> 8U);
+                    uint8_t foff = (uint8_t)(off & 0xFFU);
+                    if (slot < TIP_MAX_PROFILES && cnt > 0U &&
+                        (uint32_t)foff + cnt <= sizeof(tip_profile_t)) {
+                        uint8_t *dst = (uint8_t *)&tip_ctrl_store()->profiles[slot];
+                        for (uint16_t i = 0U; i < cnt; i++) {
+                            dst[foff + i] = p[5U + i];
+                        }
+                        if ((flags & 1U) != 0U) tip_ctrl_mark_dirty();
+                        uint8_t ack[2] = { USB_CMD_CFG_WRITE, dom };
+                        (void)proto_send(USB_MSG_CMD_ACK, ack, 2U);
+                    } else {
+                        send_error(2U, "CFG_WRITE range");
+                    }
+                    return;
+                }
+                if (base == 0 || cnt == 0U || cnt > 64U || (uint32_t)off + cnt > max_sz) {
+                    send_error(2U, "CFG_WRITE range");
+                } else {
+                    for (uint16_t i = 0U; i < cnt; i++) {
+                        base[off + i] = p[5U + i];
+                    }
+                    if ((flags & 1U) != 0U) {
+                        Flash_MarkDirty();
+                    }
+                    uint8_t ack[2] = { USB_CMD_CFG_WRITE, dom };
+                    (void)proto_send(USB_MSG_CMD_ACK, ack, 2U);
+                }
+            }
         } else if (p[0] == USB_CMD_BENCH_ABORT) {
             bench_abort_all(1U);
             restore_loop();

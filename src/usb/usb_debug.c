@@ -18,6 +18,7 @@
  * echo are unchanged from the v1.32 Phase 1 API.
  */
 
+#pragma GCC optimize("Os")
 #include "usb_debug.h"
 
 #include "usb_conf.h"

@@ -56,6 +56,8 @@ enum {
 /* Reserved CMD IDs. */
 #define USB_CMD_BOOT            0x01U
 #define USB_CMD_SAVE_SETTINGS   0x02U
+#define USB_CMD_CFG_READ        0x03U
+#define USB_CMD_CFG_WRITE       0x04U
 #define USB_CMD_PID_BASE        0x10U
 #define USB_CMD_PID_STEP        0x10U
 #define USB_CMD_PID_RELAY       0x11U

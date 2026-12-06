@@ -9,7 +9,7 @@ OBJCOPY := $(TOOLCHAIN)/arm-none-eabi-objcopy
 NM      := $(TOOLCHAIN)/arm-none-eabi-nm
 SIZE    := $(TOOLCHAIN)/arm-none-eabi-size
 
-CFLAGS  := -mcpu=cortex-m3 -mthumb -O2 -Wall -Wextra -ffreestanding \
+CFLAGS  := -mcpu=cortex-m3 -mthumb -O2 -ffunction-sections -Wall -Wextra -ffreestanding \
            -Isrc -Isrc/usb -Isrc/usb/include -Isrc/usb/gd32
 LDFLAGS := -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw.map
 

@@ -12,6 +12,7 @@
 
 #include "tc22_hw.h"
 #include "lcd.h"
+#include "tip_ctrl.h"
 
 /* External runtime functions */
 extern int      tc22_sprintf(char *buf, const char *fmt, ...);
@@ -99,6 +100,8 @@ static uint8_t s_t1_prev_mode;
 static uint8_t  s_t1_left_mode;
 static int16_t  s_t1_left_value;
 static uint16_t s_t1_prev_power;
+static const char *s_t1_prev_tip;
+static uint16_t s_t1_prev_tip_col;
 
 /** @brief Clear the right-header quadrant above the waveform (x = 150..319, y = 0..95). */
 static void T1_ClearRightHeader(void)
@@ -292,6 +295,8 @@ void UI_Theme1Draw(void)
         s_t1_left_mode = T1_LEFT_UNKNOWN;
         s_t1_left_value = -1;
         s_t1_prev_power = 0xFFFFU;
+        s_t1_prev_tip   = (const char *)1;
+        s_t1_prev_tip_col = 0xFFFFU;
         LCD_Fill(0, 0, 320, 240, 0x0000U);
 
         for (int32_t i = 0; i <= 5; i++) {
@@ -391,7 +396,27 @@ void UI_Theme1Draw(void)
         prev_pwr_y = pwr_y;
         prev_tmp_y = tmp_y;
 
-        LCD_DrawRGB565Bitmap((uint16_t)(20 + col), 97, 1, 133, (const uint8_t *)g_t1_col_buf);
+        if (col < 136) {
+            /* Leave y=97..115 untouched for the static Tip ID badge (zero flicker). */
+            LCD_DrawRGB565Bitmap((uint16_t)(20 + col), 116, 1, 114, (const uint8_t *)&g_t1_col_buf[19]);
+        } else {
+            LCD_DrawRGB565Bitmap((uint16_t)(20 + col), 97, 1, 133, (const uint8_t *)g_t1_col_buf);
+        }
+    }
+
+    /* v1.33 Tip ID badge (drawn ONLY when tip or color changes -> zero flicker) */
+    {
+        uint16_t col_fg = 0x9492U;
+        const char *tip = tip_ctrl_badge_text(&col_fg);
+        if (tip != s_t1_prev_tip || col_fg != s_t1_prev_tip_col) {
+            s_t1_prev_tip     = tip;
+            s_t1_prev_tip_col = col_fg;
+            LCD_Fill(22U, 97U, 156U, 115U, 0x0000U);
+            if (tip[0] != '\0') {
+                tc22_sprintf(buf, "Tip:%s", tip);
+                LCD_ShowString_std(buf, 24U, 99U, 130U, 16U, 16U, col_fg, 0x0000U, 0U, 0U);
+            }
+        }
     }
 }
 

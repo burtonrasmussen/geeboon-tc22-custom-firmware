@@ -17,8 +17,10 @@ MEMORY
      * stock reset-image audits all stay bit-for-bit unchanged.  The section is
      * NOLOAD: usb_debug_init() clears it at runtime. */
     /* F303RE has 64 KB SRAM; the stock image only uses the lower 16 KB.
-     * Place the USB protocol rings above the stock MSP (0x20003F08). */
-    USBRAM (rw) : ORIGIN = 0x20004000, LENGTH = 0x2000
+     * Place the USB protocol rings above the stock MSP (0x20003F08), and
+     * v1.33 tip-control/wizard state right above USBRAM. */
+    USBRAM  (rw) : ORIGIN = 0x20004000, LENGTH = 0x2000
+    V133RAM (rw) : ORIGIN = 0x20006000, LENGTH = 0x1000
 }
 
 _estack = ORIGIN(RAM) + LENGTH(RAM);
@@ -71,6 +73,16 @@ SECTIONS
         . = ALIGN(4);
         _usb_bss_end = .;
     } > USBRAM
+
+    .v133_bss (NOLOAD) :
+    {
+        . = ALIGN(4);
+        _v133_bss_start = .;
+        KEEP(*(.v133_bss))
+        KEEP(*(.v133_bss*))
+        . = ALIGN(4);
+        _v133_bss_end = .;
+    } > V133RAM
 
     .data :
     {
