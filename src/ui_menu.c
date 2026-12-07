@@ -649,6 +649,12 @@ void Menu_ListKeyHandler(void)
 
 static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
 {
+    /* Map extended Tool Settings items back to stock g_tools_items[] indices */
+    if (item >= &g_tools_items_ext[1] && item <= &g_tools_items_ext[10]) {
+        uint32_t idx = (uint32_t)(item - &g_tools_items_ext[1]);
+        item = &g_tools_items[(idx >= 9U) ? (idx + 1U) : idx];
+    }
+
     if (item == &g_root_items[3]) {
         return (val == 0)
             ? "Cancel and keep all current\nsettings and tip calibration."
@@ -741,7 +747,7 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
         return "Caps maximum wattage delivered\nto the current tip cartridge.";
     }
     if (item == &g_tools_items[6]) {
-        return "Fixed degC trim added to target\ntemperature (-80 to +80C).";
+        return "Per-tip temp trim (-80..+80C),\nscaled 0 at room to 100% at 310C.";
     }
     if (item == &g_tools_items[10]) {
         return "Watts threshold for Power Drop\nsleep mode wake/idle detection.";
@@ -804,7 +810,7 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
         return "Auto-ping cold tips (<=45C) or\nwatch docked cooling curve to\nidentify characterized tips.";
     }
     if (item == &g_tip_items[3]) {
-        return "Toggle Load-Proportional T2 Boost\nfor each saved tip independently\n(uses Dynamic Boost parameters).";
+        return "Turn: pick tip  Click: toggle\nLong press: done & exit.\nPer-tip load-proportional boost.";
     }
     if (item == &g_tip_items[5]) {
         return "Delete a single tip slot (higher\nslots shift down with no gaps)\nor delete all saved tips.";
@@ -895,6 +901,13 @@ void UI_DialogKeyHandler(void)
                 g_dialog.long_cb(&g_dialog.val, g_dialog.item);
             }
         } else if (g_dialog.ok_cb != (void (*)(int32_t, menu_item_t *))0) {
+            if (g_dialog.item == &g_tip_items[3]) {
+                /* Tip Boost: short-click toggles in-place so user sees ON/OFF change;
+                 * long-press exits back to Tip Profiles menu. */
+                g_dialog.ok_cb(g_dialog.val, g_dialog.item);
+                g_dialog.dirty = 1U;
+                return;
+            }
             g_dialog.ok_cb(g_dialog.val, g_dialog.item);
         }
         Menu_ReturnToParent();
@@ -1969,7 +1982,8 @@ static void Dlg_Tip_BoostInit(menu_dlg_t *dlg, menu_item_t *item)
 {
     dlg->title   = GetLangStringMeta((const uint8_t *)item);
     uint8_t n    = tip_ctrl_valid_count();
-    dlg->val     = 0;
+    int8_t act   = tip_ctrl_active_idx();
+    dlg->val     = (act >= 0 && act < (int8_t)n) ? (int32_t)act : 0;
     dlg->min_val = 0;
     dlg->max_val = (n > 0U) ? ((int32_t)n - 1) : 0;
     dlg->step    = 1U;
