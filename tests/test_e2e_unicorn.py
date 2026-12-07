@@ -76,7 +76,7 @@ def run_e2e():
     # BKP_DR5: bipolar current sensor, calibration scale = 200 * 10.
     uc.mem_write(0x40006C14, struct.pack("<I", 0x8000 | 200))
     uc.mem_write(0x1FFFF800, struct.pack("<H", 0x00FF))
-    uc.mem_write(0x0803E800, b"\xFF" * 0x400)
+    uc.mem_write(0x0800B800, b"\xFF" * 0x400)
 
     uc.mem_write(0x40021000, struct.pack("<II", (1 << 1) | (1 << 17) | (1 << 25), 0x08))
     uc.mem_write(0x40012400, struct.pack("<III", 0x02, 0, 0))
