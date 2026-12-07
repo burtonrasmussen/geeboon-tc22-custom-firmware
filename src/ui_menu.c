@@ -986,40 +986,30 @@ static void Dlg_AboutDraw(int32_t *val_ptr, menu_item_t *item)
     uint8_t hw_flag2 = g_factory_flag;
 
     if (*val_ptr == 0) {
-        uint8_t hw_b = g_hw_flag_b;
         *val_ptr = 1;
         LCD_Fill(0U, 26U, 320U, 240U, 0x0000U);
 
-        if (hw_b == 0U || hw_flag2 != 0U) {
-            LCD_DrawRGB565Bitmap(53U, 32U, 51U, 60U, (const uint8_t *)0x08000130U);
-            LCD_DrawBitmapBpp((const uint8_t *)0x08001918U, 2U,
-                              110U, 32U, 160U, 60U, 0xFFFFU, 0x0000U, 1U);
-            LCD_ShowString_std("\xCE\xF7\xB0\xB2\xBC\xAB\xB2\xA9\xD0\xC7\xB5\xE7\xD7\xD3\xBF\xC6\xBC\xBC\xD3\xD0\xCF\xDE\xB9\xAB\xCB\xBE",
-                               0U, 110U, 320U, 24U, 24U, 0xC618U, 0x0000U, 1U, 0U);
-            LCD_ShowString_std("www.geeboon.com",
-                               0U, 130U, 320U, 24U, 24U, 0xC618U, 0x0000U, 1U, 0U);
-        } else if ((hw_b & 1U) != 0U) {
-            uint16_t bw = 0U;
-            uint16_t bh = 0U;
-            Bitmap_ReadDimensions((const uint8_t *)0x08000130U, &bw, &bh);
-            uint16_t bx = (uint16_t)((320 - (int32_t)bw) / 2);
-            uint16_t by = (uint16_t)(30 + ((100 - (int32_t)bh) / 2));
-            LCD_DrawHeaderBitmap((const uint8_t *)0x08000130U, bx, by, 0xDC40U, 0x0000U, 0U);
-        }
+        LCD_ShowString_big("About", 60U, 0U, 200U, 24U, 24U, 0xFFFFU, 0xFFFFU, 1U);
+        LCD_ShowString_std("TC22 Open Firmware", 0U, 42U, 320U, 24U, 24U, 0x07FFU, 0x0000U, 1U, 0U);
+        LCD_ShowString_std("v2.00  Luenberger DOB+FF", 0U, 76U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 1U, 0U);
+        LCD_ShowString_std("3-Stage Auto-ID & Tip Boost", 0U, 100U, 320U, 16U, 16U, 0xC618U, 0x0000U, 1U, 0U);
+        tc22_sprintf(buf, "Saved Tips: %u / %u",
+                     (unsigned)tip_ctrl_valid_count(), (unsigned)TIP_MAX_PROFILES);
+        LCD_ShowString_std(buf, 0U, 124U, 320U, 16U, 16U, 0x07E0U, 0x0000U, 1U, 0U);
 
-        LCD_ShowString_big(g_boot_name, 60U, 0U, 200U, 24U, 24U, 0xFFFFU, 0xFFFFU, 1U);
         uint16_t bver = g_boot_ver;
         uint16_t hver = g_hw_ver;
         tc22_sprintf(buf, "BootVER:%d.%02d HardVER:%d.%02d AppVER:%d.%02d",
                      bver / 100U, bver % 100U,
                      hver / 100U, hver % 100U,
                      2, 0);
-        LCD_ShowString_std(buf, 0U, 160U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 1U, 0U);
+        LCD_ShowString_std(buf, 0U, 156U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 1U, 0U);
+        LCD_ShowString_std("Click or hold knob to exit", 0U, 184U, 320U, 16U, 16U, 0x9492U, 0x0000U, 1U, 0U);
     }
 
     if (hw_flag2 != 0U) {
         tc22_sprintf(buf, "IDVALUE:0x%04X", (int)g_hdvalve_raw);
-        LCD_ShowString_std(buf, 0U, 180U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 0U, 0U);
+        LCD_ShowString_std(buf, 0U, 208U, 320U, 16U, 16U, 0xFFFFU, 0x0000U, 0U, 0U);
     }
 }
 
