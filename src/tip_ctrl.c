@@ -580,6 +580,8 @@ static void ping_start(void)
     g_tip.ping.phase  = 0U; /* Pre-baseline */
 }
 
+static uint16_t normalize_mohm_25c(uint16_t r_meas, int32_t temp_c);
+
 /* Returns: 0 = running, 1 = finished (out_rba/rca/mohm valid), -1 = invalid */
 static int ping_step(float raw_c, uint16_t *duty_out,
                      float *out_rba, float *out_rca, uint16_t *out_mohm)
@@ -659,13 +661,27 @@ static int ping_step(float raw_c, uint16_t *duty_out,
         }
         *out_rba  = mb / ma;
         *out_rca  = mc / ma;
-        *out_mohm = (pg->mohm_cnt > 0U) ? (uint16_t)(pg->mohm_sum / pg->mohm_cnt) : g_tip_mohm_u16;
+        uint16_t raw_mohm = (pg->mohm_cnt > 0U) ? (uint16_t)(pg->mohm_sum / pg->mohm_cnt) : g_tip_mohm_u16;
+        *out_mohm = normalize_mohm_25c(raw_mohm, (int32_t)pg->t0_c);
         return 1;
     }
     return 0;
 }
 
-/* Refine stored tip_mohm over time via 80/20 EMA on high-confidence ID.
+/* Normalize measured cartridge resistance back to 25 C reference using empirically
+ * measured C245 TCR (~+18 mOhm / 100 C) so hot-swaps align with cold Wizard baselines. */
+static uint16_t normalize_mohm_25c(uint16_t r_meas, int32_t temp_c)
+{
+    if (r_meas < 500U || r_meas > 10000U || temp_c <= 25) {
+        return r_meas;
+    }
+    int32_t dt = temp_c - 25;
+    if (dt > 425) dt = 425;
+    int32_t corr = (int32_t)r_meas - ((dt * 18 + 50) / 100);
+    return (corr < 500) ? 500U : (uint16_t)corr;
+}
+
+/* Refine stored tip_mohm over time via 80/20 EMA on high-confidence COLD ID.
  * Only marks flash dirty if the mean shifts by >= 8 mOhm (flash-wear friendly). */
 static void refine_tip_mohm(int8_t idx, uint16_t r_meas)
 {
@@ -1117,7 +1133,7 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
         tip_ctrl_valid_count() > 0U &&
         g_tip.detected_idx < 0) {
 
-        uint16_t r_mohm = g_tip_mohm_u16;
+        uint16_t r_mohm = normalize_mohm_25c(g_tip_mohm_u16, (int32_t)raw_c);
 
         /* Stage 1: Instant Electrical Resistance ID (works at ANY temp, <0.3 s, zero pulse) */
         if (g_tip.ping.active == 0U) {
@@ -1127,7 +1143,9 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
                 g_tip.auto_ping_done = 1U;
                 g_tip.dob.inited = 0U;
                 g_tip.warm.watching = 0U;
-                refine_tip_mohm(r_match, r_mohm);
+                if (raw_c <= 60.0f) {
+                    refine_tip_mohm(r_match, r_mohm);
+                }
             }
         }
 
@@ -1207,7 +1225,6 @@ int tip_ctrl_control_hook(uint16_t *duty_out)
                             if (matched >= 0) {
                                 g_tip.detected_idx = matched;
                                 g_tip.dob.inited = 0U;
-                                refine_tip_mohm(matched, r_mohm);
                             }
                         }
                     }
