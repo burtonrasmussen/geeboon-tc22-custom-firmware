@@ -1636,42 +1636,55 @@ static void Dlg_Pid_U16Ok(int32_t val, menu_item_t *item)
     Flash_MarkDirty();
 }
 
+static uint8_t s_cal_help_drawn __attribute__((section(".v133_bss")));
+
 /* 0x0803604C */
 static void Dlg_Cal_Draw(int32_t *val_ptr, menu_item_t *item)
 {
-    char buf[40];
+    char buf[44];
     uint8_t idx = item->param[0];
     g_cal_override_raw = (uint16_t)(*val_ptr);
 
     uint16_t cur_raw = g_cal_override_raw;
     uint16_t saved_raw = Menu_GetPresetU16()[0x10U + idx];
-    float pct = ((float)((int32_t)cur_raw - (int32_t)saved_raw) * 100.0f) / (float)saved_raw;
-    tc22_sprintf(buf, GetLangString("\xCE\xC2\xB6\xC8\xB5\xF7\xD5\xFB:%2.1f%%", "Trim: %2.1f%%"), (double)pct);
-    LCD_ShowString_std(buf, 20U, 35U, 280U, 24U, 24U, 0x5516U, 0xFFFFU, 0U, 1U);
+    int32_t amb_c = ((int32_t)g_amb_temp_dc + 5) / 10;
+    int32_t target_c = 150 + 100 * (int32_t)idx + amb_c;
+    int32_t live_t = (int32_t)(*(const volatile float *)0x20000EC4U);
+    int32_t pct10 = ((int32_t)cur_raw - (int32_t)saved_raw) * 1000 / (int32_t)saved_raw;
+    int32_t pct_i = pct10 / 10;
+    int32_t pct_d = (pct10 < 0 ? -pct10 : pct10) % 10;
 
-    if ((g_sys_cfg_u8[0x12DU] & 1U) != 0U) {
-        uint16_t fb = Thermocouple_GetTargetTemp();
-        uint16_t live_t = (uint16_t)(int32_t)(*(const volatile float *)0x20000EC4U);
-        tc22_sprintf(buf, "SET:%4d FB:%4d TEMP:%4d", cur_raw, fb, live_t);
-        LCD_ShowString_std(buf, 0U, 90U, 320U, 20U, 16U, 0x5516U, 0xFFFFU, 0U, 0U);
-    }
+    tc22_sprintf(buf, "Target: %3dC   ", (int)target_c);
+    LCD_ShowString_std(buf, 20U, 32U, 280U, 24U, 24U, 0x001FU, 0xFFFFU, 0U, 0U);
+    tc22_sprintf(buf, "Live:%3dC  Trim:%+3d.%d%%   ", (int)live_t, (int)pct_i, (int)pct_d);
+    LCD_ShowString_std(buf, 20U, 58U, 280U, 16U, 16U, 0x2104U, 0xFFFFU, 0U, 0U);
 
     uint16_t fb_chk = Thermocouple_GetTargetTemp();
-    uint16_t set_chk = g_cal_override_raw;
-    int32_t diff_pm = (((int32_t)(int16_t)fb_chk - (int32_t)(int16_t)set_chk) * 1000) / (int32_t)set_chk;
+    int32_t diff_pm = (((int32_t)(int16_t)fb_chk - (int32_t)(int16_t)cur_raw) * 1000) / (int32_t)cur_raw;
     if ((uint32_t)(diff_pm + 7) < 15U) {
-        int32_t amb_c = ((int32_t)g_amb_temp_dc + 5) / 10;
-        int32_t target_c = 150 + 100 * (int32_t)idx + amb_c;
-        tc22_sprintf(buf,
-                     GetLangString("\xB2\xE2\xC1\xBF\xCE\xC2\xB6\xC8\xCA\xC7\xB7\xF1\xCE\xAA:%3d\xA1\xE6",
-                                   "Measured %3d\xA1\xE6?"),
-                     (int)target_c);
+        tc22_sprintf(buf, "Ready! Match probe to %3dC ", (int)target_c);
+        LCD_ShowString_std(buf, 16U, 82U, 288U, 16U, 16U, 0x0540U, 0xFFFFU, 0U, 0U);
     } else {
-        tc22_sprintf(buf,
-                     GetLangString("\xC9\xD4\xB5\xC8,\xB5\xF7\xD5\xFB\xD6\xD0...",
-                                   "Stabilizing..."));
+        tc22_sprintf(buf, "Stabilizing temperature... ");
+        LCD_ShowString_std(buf, 16U, 82U, 288U, 16U, 16U, 0xD340U, 0xFFFFU, 0U, 0U);
     }
-    LCD_ShowString_std(buf, 20U, 60U, 280U, 24U, 24U, 0x5516U, 0xFFFFU, 0U, 1U);
+
+    if (s_cal_help_drawn == 0U) {
+        s_cal_help_drawn = 1U;
+        char help[128];
+        tc22_sprintf(help,
+                     "1. Touch tip to 191/probe.\n"
+                     "2. Turn knob until probe\n"
+                     "   reads %3dC (wait 3s).\n"
+                     "3. Click:Save  Hold:Cancel",
+                     (int)target_c);
+        LCD_ShowString_big(help, 16U, 104U, 288U, 72U, 16U, 0x3186U, 0xFFFFU, 0U);
+    }
+
+    if ((g_sys_cfg_u8[0x12DU] & 1U) != 0U) {
+        tc22_sprintf(buf, "ADC:%4d FB:%4d   ", cur_raw, fb_chk);
+        LCD_ShowString_std(buf, 16U, 178U, 288U, 16U, 16U, 0x630CU, 0xFFFFU, 0U, 0U);
+    }
 
     if (g_error_flags != 0U) {
         g_cal_override_raw = 0U;
@@ -1691,6 +1704,7 @@ static void Dlg_Cal_Cancel(int32_t *val_ptr, menu_item_t *item)
 static void Dlg_Cal_Init(menu_dlg_t *dlg, menu_item_t *item)
 {
     uint8_t idx = item->param[0];
+    s_cal_help_drawn = 0U;
     dlg->title = GetLangStringMeta((const uint8_t *)item);
     dlg->val = (int32_t)Menu_GetPresetU16()[0x10U + idx];
     dlg->max_val = 4080;
@@ -2174,9 +2188,9 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tools_PeakPowerInit, (void *)(uintptr_t)Dlg_Tools_PeakPowerOk, 0U);
     Menu_SetItem(&g_tools_items[5],  (uint8_t (*)(void))0, "\xBF\xEC\xBD\xDD\xCE\xC2\xB6\xC8\xC9\xE8\xD6\xC3", "Quick Presets", "-",
                  Menu_Click_EnterPage, (void *)&g_page_temp_level, (void *)0, 0U);
-    Menu_SetItem(&g_tools_items[6],  (uint8_t (*)(void))0, "\xCE\xC2\xB6\xC8\xC6\xAB\xD2\xC6", "Temp Offset", "\xA1\xE6",
+    Menu_SetItem(&g_tools_items[6],  (uint8_t (*)(void))0, "\xCE\xC2\xB6\xC8\xC6\xAB\xD2\xC6", "Tip Temp Offset", "\xA1\xE6",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Tools_OffsetTempInit, (void *)(uintptr_t)Dlg_Tools_OffsetTempOk, 0U);
-    Menu_SetItem(&g_tools_items[7],  (uint8_t (*)(void))0, "\xCE\xC2\xB6\xC8\xB1\xEA\xB6\xA8", "Calibration", "-",
+    Menu_SetItem(&g_tools_items[7],  (uint8_t (*)(void))0, "\xCE\xC2\xB6\xC8\xB1\xEA\xB6\xA8", "Handle TC Curve", "-",
                  Menu_Click_EnterPage, (void *)&g_page_cal, (void *)0, 0U);
     Menu_SetItem(&g_tools_items[8],  (uint8_t (*)(void))0, "PID\xC9\xE8\xD6\xC3", "PID", "-",
                  Menu_Click_EnterPage, (void *)&g_page_pid, (void *)0, 0U);
@@ -2225,13 +2239,13 @@ void UI_MenuInitTables(void)
                  Menu_Long_EnterPage, (void *)&g_page_tools, (void *)1U, (void *)0);
 
     /* PAGE_CAL (0x20001A04, items 0x20001974) */
-    Menu_SetItem(&g_cal_items[0], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "150\xA1\xE6", "Cal 150\xA1\xE6", " ",
+    Menu_SetItem(&g_cal_items[0], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "150\xA1\xE6", "Pt 1: 150C+Amb", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Cal_Init, (void *)(uintptr_t)Dlg_Cal_Ok, 0U);
-    Menu_SetItem(&g_cal_items[1], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "250\xA1\xE6", "Cal 250\xA1\xE6", " ",
+    Menu_SetItem(&g_cal_items[1], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "250\xA1\xE6", "Pt 2: 250C+Amb", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Cal_Init, (void *)(uintptr_t)Dlg_Cal_Ok, 1U);
-    Menu_SetItem(&g_cal_items[2], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "350\xA1\xE6", "Cal 350\xA1\xE6", " ",
+    Menu_SetItem(&g_cal_items[2], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "350\xA1\xE6", "Pt 3: 350C+Amb", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Cal_Init, (void *)(uintptr_t)Dlg_Cal_Ok, 2U);
-    Menu_SetItem(&g_cal_items[3], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "450\xA1\xE6", "Cal 450\xA1\xE6", " ",
+    Menu_SetItem(&g_cal_items[3], (uint8_t (*)(void))0, "\xB1\xEA\xB6\xA8" "450\xA1\xE6", "Pt 4: 450C+Amb", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Cal_Init, (void *)(uintptr_t)Dlg_Cal_Ok, 3U);
     Menu_SetPage(&g_page_cal, g_cal_items, 4U, 28U, (const menu_aux_t *)0,
                  Menu_Long_EnterPage, (void *)&g_page_tools, (void *)1U, (void *)0);

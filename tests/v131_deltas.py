@@ -46,7 +46,12 @@ V131_STRING_DELTAS = {
     b'Delay Shut Time\x00': b'Shutdown Delay\x00',
     b'Peak power\x00': b'Max Power\x00',
     b'Temp Level\x00': b'Quick Presets\x00',
-    b'Offset Temp.\x00': b'Temp Offset\x00',
+    b'Offset Temp.\x00': b'Tip Temp Offset\x00',
+    b'Calibration\x00': b'Handle TC Curve\x00',
+    b'Cal 150\xa1\xe6\x00': b'Pt 1: 150C+Amb\x00',
+    b'Cal 250\xa1\xe6\x00': b'Pt 2: 250C+Amb\x00',
+    b'Cal 350\xa1\xe6\x00': b'Pt 3: 350C+Amb\x00',
+    b'Cal 450\xa1\xe6\x00': b'Pt 4: 450C+Amb\x00',
     b'DTC\x00': b'Dynamic Boost\x00',
     b'PDST Value\x00': b'Sleep Power Min\x00',
 }
