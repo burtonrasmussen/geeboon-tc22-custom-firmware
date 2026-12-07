@@ -319,7 +319,7 @@ class TC22Studio(tk.Tk):
         add_entry(f_tool, 1, "sleep_temp",  "Sleep Temp (°C):")
         add_entry(f_tool, 2, "sleep_delay", "Sleep Delay (s):")
         add_entry(f_tool, 3, "shut_delay",  "Shutdown Delay (min):")
-        add_combo(f_tool, 4, "sleep_mode",  "Sleep Mode:", ["Stand", "Shock", "Power Drop"])
+        add_combo(f_tool, 4, "sleep_mode",  "Sleep Mode:", ["Stand", "Power Drop"])
         add_entry(f_tool, 5, "p_min_w",     "Sleep Power Min (W):")
         add_chk(f_tool,   6, "presets_en",  "Enable Quick Presets Bar")
         add_entry(f_tool, 7, "t_p1",        "Handle Preset 1 (°C):")
@@ -817,7 +817,8 @@ class TC22Studio(tk.Tk):
             self.cfg_vars["boost_min"].set(str(t1[0x30]))
             self.cfg_vars["boost_max"].set(str(t1[0x31]))
             self.cfg_vars["presets_en"].set(bool(t1[0x32] & 0x08))
-            self.cfg_vars["sleep_mode"].set(["Stand", "Shock", "Power Drop"][min(2, t1[0x32] >> 4)])
+            sm = t1[0x32] >> 4
+            self.cfg_vars["sleep_mode"].set("Power Drop" if sm == 2 else "Stand")
             self.cfg_vars["p_min_w"].set(str(t1[0x33]))
         except Exception as e:
             messagebox.showerror("Read Settings Error", str(e))
@@ -861,7 +862,7 @@ class TC22Studio(tk.Tk):
             t1[0x2F] = max(1, min(100, int(self.cfg_vars["boost_trig"].get())))
             t1[0x30] = max(1, min(50, int(self.cfg_vars["boost_min"].get())))
             t1[0x31] = max(1, min(50, int(self.cfg_vars["boost_max"].get())))
-            smode = ["Stand", "Shock", "Power Drop"].index(self.cfg_vars["sleep_mode"].get())
+            smode = 2 if self.cfg_vars["sleep_mode"].get() == "Power Drop" else 1
             t1[0x32] = (t1[0x32] & 0x07) | (0x08 if self.cfg_vars["presets_en"].get() else 0) | (smode << 4)
             t1[0x33] = max(0, min(255, int(self.cfg_vars["p_min_w"].get())))
 

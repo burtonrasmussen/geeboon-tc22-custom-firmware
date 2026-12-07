@@ -735,9 +735,6 @@ static const char *UI_DialogGetDesc(const menu_item_t *item, int32_t val)
         return "Minutes in sleep before heater\nshuts down completely (0 = off).";
     }
     if (item == &g_tools_items[3]) {
-        if (val == 0) {
-            return "Sleeps after idle timeout if no\nhandle motion is detected.";
-        }
         if (val == 1) {
             return "Sleeps when docked on stand.\nWakes immediately when lifted.";
         }
@@ -1484,19 +1481,20 @@ static void Dlg_Tools_DelayShutOk(int32_t val, menu_item_t *item)
 static void Dlg_Tools_SleepModeDraw(int32_t *val_ptr, menu_item_t *item)
 {
     (void)item;
-    const char *opts[3];
-    opts[0] = GetLangString("\xCA\xD6\xB1\xFA\xD5\xF0\xB6\xAF", "Shock Sensor");
-    opts[1] = GetLangString("\xD0\xDD\xC3\xDF\xD7\xF9", "Stand Sensor");
-    opts[2] = GetLangString("\xB9\xA6\xC2\xCA\xBC\xEC\xB2\xE2", "Power Drop");
-    UI_DrawDialogChoiceText(0U, 30U, opts[*val_ptr]);
+    const char *opts[2];
+    opts[0] = GetLangString("\xD0\xDD\xC3\xDF\xD7\xF9", "Stand Sensor");
+    opts[1] = GetLangString("\xB9\xA6\xC2\xCA\xBC\xEC\xB2\xE2", "Power Drop");
+    int32_t idx = (*val_ptr >= 2) ? 1 : 0;
+    UI_DrawDialogChoiceText(0U, 30U, opts[idx]);
 }
 
 /* 0x08035B3A */
 static void Dlg_Tools_SleepModeInit(menu_dlg_t *dlg, menu_item_t *item)
 {
     dlg->title = GetLangStringMeta((const uint8_t *)item);
-    dlg->val = (int32_t)(Menu_GetPresetU8()[0x32U] >> 4);
-    dlg->min_val = 0;
+    int32_t m = (int32_t)(Menu_GetPresetU8()[0x32U] >> 4);
+    dlg->val = (m >= 1 && m <= 2) ? m : 1;
+    dlg->min_val = 1;
     dlg->max_val = 2;
     dlg->step = 1U;
     dlg->draw_cb = Dlg_Tools_SleepModeDraw;
