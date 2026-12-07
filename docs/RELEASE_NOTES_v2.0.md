@@ -35,12 +35,12 @@ Built from the reconstructed Geeboon TC22/TC24 v1.28 firmware codebase (`firmwar
 
 ---
 
-## Build Artifacts (`commit a3c7ec8`)
+## Build Artifacts (`v2.00`)
 
 | Artifact | Size | SHA-256 |
 |---|---:|---|
-| `build/tc22_fw.bin` (normal) | `369,152` B | `2beb75245d79dda9769d4dfaba6f44fafdab637f943f7868bdc980ba9d1490bd` |
-| `build/tc22_fw_dryrun.bin` (heater disabled) | `369,152` B | `92d435504bb9018445e1c030814bdf577f3b948dfb01998a32a44d523b4c3a3f` |
+| `build/tc22_fw.bin` (normal) | `369,152` B | `9521af3f557c17ebc22e71221a920908585540e6ddf5241e69cd18d81e402c19` |
+| `build/tc22_fw_dryrun.bin` (heater disabled) | `369,152` B | `bb51d738d007b89dad6aa40d48b4f3cc0c6fa5a3b44cb9e2c3cbbd86d792eb80` |
 
 ---
 

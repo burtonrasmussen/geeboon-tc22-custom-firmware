@@ -765,7 +765,7 @@ void Splash_LangKeyHandler(void)
     }
 }
 
-void Splash_LangInit(void)
+__attribute__((used, noinline)) void Splash_LangInit(void)
 {
     g_ui_draw_cb = (ui_tick_fn_t)Splash_LangDraw;
     g_ui_key_cb  = (ui_tick_fn_t)Splash_LangKeyHandler;
