@@ -5,6 +5,7 @@
 
 # Build & test outputs
 build/
+captures/
 *.o
 *.d
 *.elf

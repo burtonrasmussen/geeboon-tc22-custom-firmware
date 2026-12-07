@@ -10,7 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-CAP = Path("/home/burton/tc22_captures")
+CAP = Path(__file__).resolve().parents[2] / "captures"
 ART = Path("/home/burton/.gemini/antigravity/brain/32d104a0-0872-4efa-bfd1-4e5ad4dce5df")
 ANA = Path("/home/burton/Documents/1 - Project Stuff/TC22 Soldering Station/analysis")
 
