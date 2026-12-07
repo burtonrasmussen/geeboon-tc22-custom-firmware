@@ -86,5 +86,11 @@ V131_ITEM_VIS_DELTAS = {
     0x20001DA4: ("Menu_Vis_PowerDropMode", 0),     # g_tools_items[10]
 }
 
+# v1.33/v2.0 intentional data-pointer replacements in the stock initialized data block.
+# Address -> (C data symbol, stock value).
+V133_DATA_PTR_DELTAS = {
+    0x20001DCC: ("g_tools_items_ext", 0x20001C3C),  # g_page_tools.items -> extended Tool Settings
+}
+
 # 1.28 version literals that must be reviewed when bumping the displayed version.
 V131_VERSION_LITERALS = ("APP:1.28", "AppVER:1.28")

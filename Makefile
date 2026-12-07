@@ -11,7 +11,9 @@ SIZE    := $(TOOLCHAIN)/arm-none-eabi-size
 
 CFLAGS  := -mcpu=cortex-m3 -mthumb -O2 -ffunction-sections -Wall -Wextra -ffreestanding \
            -Isrc -Isrc/usb -Isrc/usb/include -Isrc/usb/gd32
-LDFLAGS := -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw.map
+LDFLAGS := -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections \
+           -Wl,-u,usb_debug_tx_dropped -Wl,-u,usb_debug_rx_dropped -Wl,-u,usb_protocol_log \
+           -Wl,-Map=build/tc22_fw.map
 
 SRCS    := $(wildcard src/*.c) $(wildcard src/usb/*.c) $(wildcard src/usb/gd32/*.c) \
            reconstruction/heater_irq128.c reconstruction/temperature128.c reconstruction/tip_gate128.c reconstruction/control128.c
@@ -75,7 +77,7 @@ build/tc22_fw_usbtest.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_H
 
 build/tc22_fw_dryrun.bin: $(SRCS) $(ASMS) $(ASSETS) $(wildcard src/*.h) $(USB_HDRS) $(RECOVERY_OBJS) tc22_app.ld
 	@mkdir -p build
-	$(CC) $(CFLAGS) -DTC22_DRY_RUN_HEATER_DISABLED $(SRCS) $(ASMS) $(RECOVERY_OBJS) -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-Map=build/tc22_fw_dryrun.map -lm -lgcc -o build/tc22_fw_dryrun.elf
+	$(CC) $(CFLAGS) -DTC22_DRY_RUN_HEATER_DISABLED $(SRCS) $(ASMS) $(RECOVERY_OBJS) -T tc22_app.ld --specs=nano.specs --specs=nosys.specs -Wl,--gc-sections -Wl,-u,usb_debug_tx_dropped -Wl,-u,usb_debug_rx_dropped -Wl,-u,usb_protocol_log -Wl,-Map=build/tc22_fw_dryrun.map -lm -lgcc -o build/tc22_fw_dryrun.elf
 	$(OBJCOPY) -O binary build/tc22_fw_dryrun.elf $@
 	$(NM) -n build/tc22_fw_dryrun.elf > build/tc22_fw_dryrun.nm
 	$(SIZE) build/tc22_fw_dryrun.elf

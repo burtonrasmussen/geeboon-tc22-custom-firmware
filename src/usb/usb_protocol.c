@@ -1650,7 +1650,7 @@ void usb_protocol_poll(void)
     }
 }
 
-void usb_protocol_log(uint8_t level, const char *text)
+__attribute__((used)) void usb_protocol_log(uint8_t level, const char *text)
 {
     uint8_t p[96];
     uint16_t n = 1U;

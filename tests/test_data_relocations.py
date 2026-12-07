@@ -14,11 +14,11 @@ from unicorn import UC_HOOK_MEM_WRITE
 from unicorn.arm_const import UC_ARM_REG_PC
 from test_differential import init_uc_with_stock, compile_c_for_uc, call_thumb, C_CODE_BASE, SENTINEL_LR
 from test_full_system_diff import load_nm_symbols
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "verify"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
 from scatter_reference import stock_data
 from v131_deltas import (V131_INIT_BYTE_DELTAS, V131_ITEM_VIS_DELTAS,
-                          V131_STRING_DELTAS)
+                          V131_STRING_DELTAS, V133_DATA_PTR_DELTAS)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -72,6 +72,18 @@ def assert_initialized_data(test, vm, symbols):
         seen_vis.add(address)
     test.assertEqual(seen_vis, set(V131_ITEM_VIS_DELTAS),
                      "tests/v131_deltas.py is stale: vis-pointer deltas do not match")
+
+    # Intentional v1.33/v2.0 data-pointer replacements (e.g. extended Tool Settings list).
+    seen_ptrs = set()
+    for address, (symbol, stock_value) in V133_DATA_PTR_DELTAS.items():
+        offset = address - 0x20000000
+        actual = struct.unpack_from("<I", normalized, offset)[0]
+        test.assertEqual(actual, symbols[symbol],
+                         f"v1.33 data pointer mismatch at {address:#x}")
+        struct.pack_into("<I", normalized, offset, stock_value)
+        seen_ptrs.add(address)
+    test.assertEqual(seen_ptrs, set(V133_DATA_PTR_DELTAS),
+                     "tests/v131_deltas.py is stale: data-pointer deltas do not match")
 
     # Intentional inline unit-label bytes (no pointer indirection to normalize).
     seen_bytes = set()

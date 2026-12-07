@@ -436,17 +436,32 @@ class Link:
         raise TimeoutError("no STREAM_ACK")
 
     def cfg_read(self, domain: int, offset: int, length: int) -> bytes:
-        payload = struct.pack("<BBHB", CMD_CFG_READ, domain, offset, length)
-        resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
-        if len(resp) < 2 + length or resp[0] != CMD_CFG_READ:
-            raise RuntimeError(f"bad CFG_READ ack: {resp!r}")
-        return resp[2:2 + length]
+        out = bytearray()
+        pos = 0
+        while pos < length:
+            chunk = min(48, length - pos)
+            payload = struct.pack("<BBHB", CMD_CFG_READ, domain, offset + pos, chunk)
+            resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
+            if len(resp) < 2 + chunk or resp[0] != CMD_CFG_READ:
+                raise RuntimeError(f"bad CFG_READ ack: {resp!r}")
+            out.extend(resp[2:2 + chunk])
+            pos += chunk
+        return bytes(out)
 
     def cfg_write(self, domain: int, offset: int, data: bytes, save: bool = False) -> None:
-        payload = struct.pack("<BBHB", CMD_CFG_WRITE, domain, offset, 1 if save else 0) + data
-        resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
-        if not resp or resp[0] != CMD_CFG_WRITE:
-            raise RuntimeError(f"bad CFG_WRITE ack: {resp!r}")
+        pos = 0
+        total = len(data)
+        while pos < total or (total == 0 and pos == 0):
+            chunk = data[pos:pos + 48]
+            is_last = (pos + len(chunk) >= total)
+            payload = struct.pack("<BBHB", CMD_CFG_WRITE, domain, offset + pos,
+                                  1 if (save and is_last) else 0) + chunk
+            resp = self.request(MSG_CMD, payload, MSG_CMD_ACK)
+            if not resp or resp[0] != CMD_CFG_WRITE:
+                raise RuntimeError(f"bad CFG_WRITE ack: {resp!r}")
+            pos += len(chunk)
+            if total == 0:
+                break
 
     def get_boost(self) -> dict:
         raw = self.cfg_read(1, 0x2E, 4)

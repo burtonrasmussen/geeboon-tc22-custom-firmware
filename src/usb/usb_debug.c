@@ -437,7 +437,7 @@ void usb_debug_poll(void)
         g_usbd.ep_transc[EP_ID(CDC_DATA_IN_EP)][TRANSC_IN] = usb_debug_data_in;
         g_usbd.ep_transc[EP_ID(CDC_DATA_OUT_EP)][TRANSC_OUT] = usb_debug_data_out;
 
-        usb_debug_write("TC22 v1.32 USB debug\r\n");
+        usb_debug_write("TC22 v2.00 USB debug\r\n");
         /* Terminate the human banner with a frame delimiter so a binary host
          * discards it instead of trying to COBS-decode it with the first frame. */
         (void)usb_debug_write_bytes((const uint8_t *)"\0", 1U);
@@ -507,12 +507,12 @@ void usb_debug_poll(void)
     }
 }
 
-uint32_t usb_debug_tx_dropped(void)
+__attribute__((used)) uint32_t usb_debug_tx_dropped(void)
 {
     return (g_usb_initialized != 0U) ? g_usb.tx_dropped : 0U;
 }
 
-uint32_t usb_debug_rx_dropped(void)
+__attribute__((used)) uint32_t usb_debug_rx_dropped(void)
 {
     return (g_usb_initialized != 0U) ? g_usb.rx_dropped : 0U;
 }

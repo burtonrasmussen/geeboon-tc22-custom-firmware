@@ -10,6 +10,8 @@
  *   - 0x08029FE0: UI_EnterTheme1
  */
 
+#pragma GCC optimize("Os")
+
 #include "tc22_hw.h"
 #include "lcd.h"
 #include "tip_ctrl.h"

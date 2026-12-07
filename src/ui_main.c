@@ -402,7 +402,7 @@ static const uint8_t k_status_icons_24x24[288U] = { /* stock 0x080375C0 */
 void Backlight_SetLevel(uint8_t level);
 void UI_SelectTheme(void);
 void UI_EnterTheme0(void);
-void UI_EnterTheme1_Reset(void);
+__attribute__((used, noinline)) void UI_EnterTheme1_Reset(void);
 void UI_EnterPinDialog(void);
 void UI_EnterSettingsMenu(void);
 
@@ -538,7 +538,7 @@ void UI_EnterTheme0_Reset(void)
     g_t0.theme_fn[0]();
 }
 
-void UI_EnterTheme1_Reset(void)
+__attribute__((used, noinline)) void UI_EnterTheme1_Reset(void)
 {
     g_ui_mode = 0U;
     g_t0.cur_theme_idx = 1U;
@@ -721,8 +721,8 @@ void Splash_DrawBootLogo(void)
                  g_boot_name,
                  (int)(boot_ver / 100U),
                  (int)(boot_ver % 100U),
-                 1,
-                 32);
+                 2,
+                 0);
     LCD_ShowString_big(buf, 0U, 0U, 240U, 12U, 12U, 0x7D7CU, 0U, 0U);
     vTaskDelay(1000U);
 }

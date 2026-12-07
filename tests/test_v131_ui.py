@@ -235,13 +235,13 @@ def test_appver_132_strings():
     draws = capture_draws(uc, syms)
 
     call_fn(uc, syms["Splash_DrawBootLogo"])
-    assert any("APP:1.32" in d[1] for d in draws), f"boot splash AppVER: {[d[1] for d in draws]}"
+    assert any("APP:2.00" in d[1] for d in draws), f"boot splash AppVER: {[d[1] for d in draws]}"
 
     draws.clear()
     uc.mem_write(0x2000F100, struct.pack("<i", 0))
     call_fn(uc, syms["Dlg_AboutDraw"], 0x2000F100, 0x200016D4)
-    assert any("AppVER:1.32" in d[1] for d in draws), f"About AppVER: {[d[1] for d in draws]}"
-    print("  PASS: boot splash and About dialog display APP/AppVER 1.32")
+    assert any("AppVER:2.00" in d[1] for d in draws), f"About AppVER: {[d[1] for d in draws]}"
+    print("  PASS: boot splash and About dialog display APP/AppVER 2.00")
 
 
 def test_first_boot_language_selects_graph_theme():
