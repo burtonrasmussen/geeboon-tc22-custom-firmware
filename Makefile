@@ -1,5 +1,5 @@
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
-RUN    := bash tools/run_logged.sh
+RUN    := bash tools/verify/run_logged.sh
 
 # GNU Arm Embedded 9-2019-q4-major (GCC 9.2.1), matching the documented build
 # compiler. Override TOOLCHAIN=... for a different installation.
@@ -85,8 +85,8 @@ syntax-check:
 
 verify-reconstruction:
 	$(PYTHON) tests/emulator_guard.py
-	$(PYTHON) tools/stock_reference.py --output-dir build/reconstruction
-	$(PYTHON) tools/scatter_reference.py --output-dir build/reconstruction
+	$(PYTHON) tools/verify/stock_reference.py --output-dir build/reconstruction
+	$(PYTHON) tools/verify/scatter_reference.py --output-dir build/reconstruction
 	$(CC) $(CFLAGS) -fno-strict-aliasing -fsyntax-only reconstruction/rtos128.c
 	$(PYTHON) tests/test_stock_rtos_primitives.py
 	$(PYTHON) tests/test_stock_rtos_port.py
@@ -103,8 +103,8 @@ verify-reconstruction:
 
 verify: all dry-run syntax-check verify-reconstruction
 	@$(RUN) --name verify_build -- $(PYTHON) tests/verify_build.py
-	@$(RUN) --name image_diff_normal -- $(PYTHON) tools/image_diff.py --image build/tc22_fw.bin --elf build/tc22_fw.elf
-	@$(RUN) --name image_diff_dryrun -- $(PYTHON) tools/image_diff.py --image build/tc22_fw_dryrun.bin --elf build/tc22_fw_dryrun.elf
+	@$(RUN) --name image_diff_normal -- $(PYTHON) tools/verify/image_diff.py --image build/tc22_fw.bin --elf build/tc22_fw.elf
+	@$(RUN) --name image_diff_dryrun -- $(PYTHON) tools/verify/image_diff.py --image build/tc22_fw_dryrun.bin --elf build/tc22_fw_dryrun.elf
 	@$(RUN) --name reset_images -- $(PYTHON) tests/test_reset_images.py
 	@$(RUN) --name data_relocations -- $(PYTHON) tests/test_data_relocations.py
 	@$(RUN) --name differential -- $(PYTHON) tests/test_differential.py
@@ -114,12 +114,12 @@ verify: all dry-run syntax-check verify-reconstruction
 	@$(RUN) --name usb_protocol -- $(PYTHON) tests/test_usb_protocol.py
 	@$(RUN) --name full_system -- $(PYTHON) -m unittest discover -s tests -p test_full_system_diff.py -v
 	@$(RUN) --name screens_parity -- $(PYTHON) tests/verify_screens_parity.py
-	@$(PYTHON) tools/verify_stamp.py --write
+	@$(PYTHON) tools/verify/verify_stamp.py --write
 
 # Fast developer loop: build + non-UI suites + the v1.31 acceptance checks.
 # Use this while iterating; reserve `make verify` for the final validation.
 verify-fast: all dry-run syntax-check
-	@$(PYTHON) tools/verify_stamp.py --check --brief || true
+	@$(PYTHON) tools/verify/verify_stamp.py --check --brief || true
 	@$(RUN) --name verify_build -- $(PYTHON) tests/verify_build.py
 	@$(RUN) --name reset_images -- $(PYTHON) tests/test_reset_images.py
 	@$(RUN) --name data_relocations -- $(PYTHON) tests/test_data_relocations.py
@@ -131,11 +131,11 @@ verify-fast: all dry-run syntax-check
 
 # Does the working tree still match the last full `make verify`?
 verify-check:
-	@$(PYTHON) tools/verify_stamp.py --check
+	@$(PYTHON) tools/verify/verify_stamp.py --check
 
 # One glance at lock state, newest logs and the verify stamp.
 status:
-	@bash tools/test_status.sh
+	@bash tools/verify/test_status.sh
 
 # Run a single test file with its log kept under build/logs/.
 #   make test-one T=tests/test_v131_ui.py
@@ -146,7 +146,7 @@ test-one:
 # Pre-change impact audit: list every stock-label/version/settings assumption
 # encoded in the tests before editing shared behavior.
 audit-deltas:
-	$(PYTHON) tools/audit_test_deltas.py
+	$(PYTHON) tools/verify/audit_test_deltas.py
 
 clean:
 	rm -rf src/*.o build

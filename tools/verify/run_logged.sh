@@ -33,7 +33,7 @@ if [ "$#" -eq 0 ]; then
     exit 2
 fi
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 logdir="${TC22_LOG_DIR:-$root/build/logs}"
 mkdir -p "$logdir" || exit 2
 

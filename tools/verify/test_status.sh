@@ -5,7 +5,7 @@
 # Use this instead of long blocking waits while a suite runs.
 set -u
 
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(cd "$(dirname "$0")/../.." && pwd)"
 cd "$root"
 
 mkdir -p build/logs
@@ -36,4 +36,4 @@ if [ -x .venv/bin/python ]; then
 else
     python_bin=python3
 fi
-"$python_bin" tools/verify_stamp.py --check --brief 2>/dev/null || true
+"$python_bin" tools/verify/verify_stamp.py --check --brief 2>/dev/null || true

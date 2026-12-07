@@ -23,7 +23,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 STAMP = ROOT / "build" / "verify.stamp"
 IMAGES = ("build/tc22_fw.bin", "build/tc22_fw_dryrun.bin")
 
