@@ -34,7 +34,7 @@ TIP_NAMES = [
     "Knife", "Chisel", "Conical", "HeatSet", "Bevel", "K-Mini",
     "Bent", "Hoof", "Blade", "Micro", "Custom 1", "Custom 2",
 ]
-# tip_profile_t (48 bytes): BBBb ff HH fffff HHH H
+# tip_profile_t (44 bytes): BBBb ff HH fffff HHH H
 TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH"
 TIP_PROFILE_SIZE = struct.calcsize(TIP_PROFILE_FMT)
 
@@ -210,7 +210,7 @@ def cmd_restore(link: tc22_usb.Link, path: str):
     profs = data.get("profiles", [])
     for i, p in enumerate(profs):
         raw = bytes.fromhex(p["raw_hex"])
-        if len(raw) == 40:
+        if len(raw) == 36:
             raw = raw + b"\x00" * 8
         assert len(raw) == TIP_PROFILE_SIZE
         link.cfg_write(3, i << 8, raw, save=False)

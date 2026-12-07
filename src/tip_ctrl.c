@@ -256,7 +256,7 @@ static void tip_store_load(void)
         return;
     }
 
-    /* Auto-migrate v4 (40-byte profiles without presets[3]) -> v5 in RAM */
+    /* Auto-migrate v4 (36-byte profiles without presets[3]) -> v5 in RAM */
     tip_store_set_defaults();
     uint32_t best_v4_seq = 0U;
     uint8_t  found_v4    = 0U;
@@ -267,7 +267,7 @@ static void tip_store_load(void)
         memcpy(&magic, raw, 4U);
         memcpy(&ver, raw + 4U, 2U);
         if (magic == TIP_STORE_MAGIC && ver == 4U) {
-            uint32_t v4_sz = 8U + (40U * TIP_MAX_PROFILES) + 4U; /* without crc32 */
+            uint32_t v4_sz = 8U + (36U * TIP_MAX_PROFILES) + 4U; /* without crc32 */
             memcpy(&seq, raw + v4_sz - 4U, 4U);
             memcpy(&stored_crc, raw + v4_sz, 4U);
             if (crc32_calc(raw, v4_sz) == stored_crc && (found_v4 == 0U || seq > best_v4_seq)) {
@@ -277,7 +277,7 @@ static void tip_store_load(void)
                 g_tip.store.manual_idx = raw[7U];
                 for (uint8_t k = 0U; k < TIP_MAX_PROFILES; k++) {
                     memset(&g_tip.store.profiles[k], 0, sizeof(tip_profile_t));
-                    memcpy(&g_tip.store.profiles[k], raw + 8U + (40U * k), 40U);
+                    memcpy(&g_tip.store.profiles[k], raw + 8U + (36U * k), 36U);
                 }
                 g_tip.store_dirty = 1U;
             }
