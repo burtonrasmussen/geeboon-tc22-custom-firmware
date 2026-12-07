@@ -197,7 +197,8 @@ const char *tip_ctrl_name_by_idx(uint8_t name_idx)
 
 const char *tip_ctrl_badge_text(uint16_t *color_out)
 {
-    if (g_tip.inited == 0U || (g_error_flags & 0x01U) != 0U || g_tip_model_idx == 6U) {
+    if (g_tip.inited == 0U || (g_error_flags & 0x01U) != 0U ||
+        g_tip_model_idx >= 5U || tip_ctrl_valid_count() == 0U) {
         if (color_out != 0) *color_out = 0x9492U;
         return "";
     }

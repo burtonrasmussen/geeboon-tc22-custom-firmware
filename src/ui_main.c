@@ -859,11 +859,14 @@ static void T0_DrawPowerAndHeatIcon(void)
         uint16_t col_fg = 0x9492U;
         const char *tip = tip_ctrl_badge_text(&col_fg);
         if (tip != s_t0_tip || col_fg != s_t0_col) {
+            uint8_t had_prev = (s_t0_tip != 0 && s_t0_tip[0] != '\0') ? 1U : 0U;
             s_t0_tip = tip;
             s_t0_col = col_fg;
-            LCD_DrawRGB565Tile(96U, 8U, 160U, 16U);
-            if (tip[0] != '\0') {
-                LCD_ShowString_std(tip, 96U, 8U, 160U, 16U, 16U, col_fg, 0x0000U, 0U, 0U);
+            if (had_prev != 0U || tip[0] != '\0') {
+                LCD_DrawRGB565Tile(96U, 8U, 160U, 16U);
+                if (tip[0] != '\0') {
+                    LCD_ShowString_std(tip, 96U, 8U, 160U, 16U, 16U, col_fg, 0x0000U, 0U, 0U);
+                }
             }
         }
     }
