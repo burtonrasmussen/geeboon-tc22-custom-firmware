@@ -13,8 +13,9 @@
 #define TIP_STORE_PAGE_SIZE   0x00000800U
 #define TIP_STORE_PAGES       4U
 #define TIP_STORE_MAGIC       0x54495033U /* "TIP3" */
-#define TIP_STORE_VERSION     5U
+#define TIP_STORE_VERSION     6U
 #define TIP_MAX_PROFILES      32U
+#define TIP_CUSTOM_NAME_MAX   11U
 
 #define TIP_SEL_AUTO          0xFFU       /* Stock PID unless positively ID'd */
 #define TIP_SEL_STOCK_PID     0xFEU       /* Always force Stock PID */
@@ -34,7 +35,8 @@ typedef struct {
     float    tau_cool_s;    /* Passive cooling time constant (s) for warm ID */
     float    r_tip_cpw;     /* Per-tip core->tip thermal resistance (C/W); 0 = use global Boost Ratio */
     uint16_t presets[3];    /* Per-tip Quick Presets 1..3 (C); presets[0]==0 -> inherit handle defaults */
-    uint16_t pad_end;       /* 4-byte alignment (48 bytes total) */
+    uint16_t pad_end;       /* 4-byte alignment */
+    char     custom_name[12]; /* Optional custom ASCII name (max 11 chars + NUL; empty = use name_idx) */
 } tip_profile_t;
 
 typedef struct {
@@ -79,6 +81,7 @@ tip_store_t *tip_ctrl_store(void);
 int8_t       tip_ctrl_active_idx(void);    /* -1 = Stock PID, 0..7 = DOB+FF profile */
 int8_t       tip_ctrl_detected_idx(void);  /* -1 = unknown, 0..7 = auto-ID'd */
 const char  *tip_ctrl_name_by_idx(uint8_t name_idx);
+const char  *tip_ctrl_profile_name(const tip_profile_t *p);
 const char  *tip_ctrl_badge_text(uint16_t *color_out);
 uint8_t      tip_ctrl_name_count(void);
 uint8_t      tip_ctrl_phys_in_stand(void); /* Direct PB7 hardware check (1=docked) */

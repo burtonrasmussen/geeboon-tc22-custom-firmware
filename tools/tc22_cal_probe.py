@@ -34,8 +34,9 @@ TIP_NAMES = [
     "Knife", "Chisel", "Conical", "HeatSet", "Bevel", "K-Mini",
     "Bent", "Hoof", "Blade", "Micro", "Custom 1", "Custom 2",
 ]
-# tip_profile_t (44 bytes): BBBb ff HH fffff HHH H
-TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH"
+TIP_CUSTOM_NAME_MAX = 11
+# tip_profile_t (60 bytes): BBBb ff HH fffff HHH H 12s
+TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH12s"
 TIP_PROFILE_SIZE = struct.calcsize(TIP_PROFILE_FMT)
 
 
@@ -89,10 +90,13 @@ class CalProbe:
 def read_tip_profile(link: tc22_usb.Link, slot: int) -> dict:
     raw = link.cfg_read(3, slot << 8, TIP_PROFILE_SIZE)
     vals = struct.unpack(TIP_PROFILE_FMT, raw)
+    cname = vals[17].split(b"\x00", 1)[0].decode("ascii", errors="replace").strip()
+    base_name = TIP_NAMES[vals[1]] if vals[1] < len(TIP_NAMES) else f"#{vals[1]}"
     return {
         "slot": slot,
         "valid": vals[0],
-        "name": TIP_NAMES[vals[1]] if vals[1] < len(TIP_NAMES) else f"#{vals[1]}",
+        "name": cname if cname else base_name,
+        "custom_name": cname,
         "boost_en": vals[2],
         "temp_offset_c": vals[3],
         "r_ba": vals[4],
@@ -210,8 +214,8 @@ def cmd_restore(link: tc22_usb.Link, path: str):
     profs = data.get("profiles", [])
     for i, p in enumerate(profs):
         raw = bytes.fromhex(p["raw_hex"])
-        if len(raw) == 36:
-            raw = raw + b"\x00" * 8
+        if len(raw) in (36, 48):
+            raw = raw + b"\x00" * (TIP_PROFILE_SIZE - len(raw))
         assert len(raw) == TIP_PROFILE_SIZE
         link.cfg_write(3, i << 8, raw, save=False)
     link.cfg_write(2, 0, bytes([data.get("auto_id_en", 1), data.get("manual_idx", 0xFF)]), save=True)

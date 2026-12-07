@@ -162,7 +162,7 @@ static void wiz_draw(uint32_t tick)
             const tip_profile_t *p = &tip_ctrl_store()->profiles[g_wiz_ui.slot_idx];
             tc22_sprintf(buf, "Re-tune #%u", (unsigned)(g_wiz_ui.slot_idx + 1U));
             draw_big(50U, buf, COL_AMBER);
-            draw_big(92U, tip_ctrl_name_by_idx(p->name_idx), COL_TEXT);
+            draw_big(92U, tip_ctrl_profile_name(p), COL_TEXT);
             int ci = (int)p->c_th, cd = (int)((p->c_th - (float)ci) * 100.0f + 0.5f);
             if (cd < 0) cd = 0;
             tc22_sprintf(buf, "C=%d.%02d  R=%d  P=%uW  Kp=%d",

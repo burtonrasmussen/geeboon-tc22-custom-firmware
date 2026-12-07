@@ -195,6 +195,14 @@ const char *tip_ctrl_name_by_idx(uint8_t name_idx)
     return k_tip_names[name_idx];
 }
 
+const char *tip_ctrl_profile_name(const tip_profile_t *p)
+{
+    if (p != 0 && p->custom_name[0] != '\0') {
+        return p->custom_name;
+    }
+    return tip_ctrl_name_by_idx((p != 0) ? p->name_idx : 0U);
+}
+
 const char *tip_ctrl_badge_text(uint16_t *color_out)
 {
     if (g_tip.inited == 0U || (g_error_flags & 0x01U) != 0U ||
@@ -206,7 +214,7 @@ const char *tip_ctrl_badge_text(uint16_t *color_out)
     if (act >= 0) {
         const tip_profile_t *p = &g_tip.store.profiles[act];
         if (color_out != 0) *color_out = (p->boost_en != 0U) ? 0xFD20U : 0x07FFU;
-        return tip_ctrl_name_by_idx(p->name_idx);
+        return tip_ctrl_profile_name(p);
     }
     if (color_out != 0) *color_out = 0x9492U;
     return "Unknown";
@@ -252,33 +260,37 @@ static void tip_store_load(void)
 
     if (best_page != 0xFFU) {
         memcpy(&g_tip.store, (const void *)(uintptr_t)tip_page_addr(best_page), sizeof(tip_store_t));
+        for (uint8_t k = 0U; k < TIP_MAX_PROFILES; k++) {
+            g_tip.store.profiles[k].custom_name[TIP_CUSTOM_NAME_MAX] = '\0';
+        }
         g_tip.flash_page_idx = best_page;
         g_tip.store_loaded = 1U;
         return;
     }
 
-    /* Auto-migrate v4 (36-byte profiles without presets[3]) -> v5 in RAM */
+    /* Auto-migrate v4 (36 B) or v5 (48 B) -> v6 (60 B with custom_name[12]) in RAM */
     tip_store_set_defaults();
-    uint32_t best_v4_seq = 0U;
-    uint8_t  found_v4    = 0U;
+    uint32_t best_old_seq = 0U;
+    uint8_t  found_old    = 0U;
     for (uint8_t i = 0U; i < TIP_STORE_PAGES; i++) {
         const uint8_t *raw = (const uint8_t *)(uintptr_t)tip_page_addr(i);
         uint32_t magic, seq, stored_crc;
         uint16_t ver;
         memcpy(&magic, raw, 4U);
         memcpy(&ver, raw + 4U, 2U);
-        if (magic == TIP_STORE_MAGIC && ver == 4U) {
-            uint32_t v4_sz = 8U + (36U * TIP_MAX_PROFILES) + 4U; /* without crc32 */
-            memcpy(&seq, raw + v4_sz - 4U, 4U);
-            memcpy(&stored_crc, raw + v4_sz, 4U);
-            if (crc32_calc(raw, v4_sz) == stored_crc && (found_v4 == 0U || seq > best_v4_seq)) {
-                found_v4    = 1U;
-                best_v4_seq = seq;
+        if (magic == TIP_STORE_MAGIC && (ver == 4U || ver == 5U)) {
+            uint32_t prof_sz = (ver == 4U) ? 36U : 48U;
+            uint32_t old_sz = 8U + (prof_sz * TIP_MAX_PROFILES) + 4U; /* without crc32 */
+            memcpy(&seq, raw + old_sz - 4U, 4U);
+            memcpy(&stored_crc, raw + old_sz, 4U);
+            if (crc32_calc(raw, old_sz) == stored_crc && (found_old == 0U || seq > best_old_seq)) {
+                found_old    = 1U;
+                best_old_seq = seq;
                 g_tip.store.auto_id_en = raw[6U];
                 g_tip.store.manual_idx = raw[7U];
                 for (uint8_t k = 0U; k < TIP_MAX_PROFILES; k++) {
                     memset(&g_tip.store.profiles[k], 0, sizeof(tip_profile_t));
-                    memcpy(&g_tip.store.profiles[k], raw + 8U + (36U * k), 36U);
+                    memcpy(&g_tip.store.profiles[k], raw + 8U + (prof_sz * k), prof_sz);
                 }
                 g_tip.store_dirty = 1U;
             }

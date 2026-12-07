@@ -1407,6 +1407,7 @@ static void handle_frame(uint8_t type, const uint8_t *p, uint16_t len)
                         for (uint16_t i = 0U; i < cnt; i++) {
                             dst[foff + i] = p[5U + i];
                         }
+                        tip_ctrl_store()->profiles[slot].custom_name[TIP_CUSTOM_NAME_MAX] = '\0';
                         if ((flags & 1U) != 0U) tip_ctrl_mark_dirty();
                         uint8_t ack[2] = { USB_CMD_CFG_WRITE, dom };
                         (void)proto_send(USB_MSG_CMD_ACK, ack, 2U);

@@ -1864,7 +1864,7 @@ static void Dlg_Tip_ActiveDraw(int32_t *val_ptr, menu_item_t *item)
     } else {
         uint8_t slot = (uint8_t)(v - 2);
         const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
-        tc22_sprintf(buf, "%u:%s", (unsigned)(slot + 1U), tip_ctrl_name_by_idx(p->name_idx));
+        tc22_sprintf(buf, "%u:%s", (unsigned)(slot + 1U), tip_ctrl_profile_name(p));
     }
     UI_DrawDialogChoiceText(0U, 30U, buf);
 }
@@ -1933,7 +1933,7 @@ static void Dlg_Tip_InfoDraw(int32_t *val_ptr, menu_item_t *item)
         LCD_ShowString_std("Run Add/Tune Tip to enable DOB", 20U, 144U, 280U, 20U, 16U, 0x630CU, 0xFFFFU, 0U, 0U);
     } else {
         const tip_profile_t *p = &tip_ctrl_store()->profiles[act];
-        tc22_sprintf(buf, "DOB+FF: %u:%s", (unsigned)(act + 1), tip_ctrl_name_by_idx(p->name_idx));
+        tc22_sprintf(buf, "DOB+FF: %u:%s", (unsigned)(act + 1), tip_ctrl_profile_name(p));
         LCD_ShowString_std(buf, 20U, 88U, 280U, 20U, 16U, 0x0540U, 0xFFFFU, 0U, 0U);
         int ci = (int)p->c_th, cd = (int)((p->c_th - (float)ci) * 100.0f + 0.5f);
         if (cd < 0) cd = 0;
@@ -1974,7 +1974,7 @@ static void Dlg_Tip_BoostDraw(int32_t *val_ptr, menu_item_t *item)
         uint8_t slot = (uint8_t)(*val_ptr);
         const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
         tc22_sprintf(buf, "#%u %s:%s", (unsigned)(slot + 1U),
-                     tip_ctrl_name_by_idx(p->name_idx),
+                     tip_ctrl_profile_name(p),
                      (p->boost_en != 0U) ? "ON" : "OFF");
     }
     UI_DrawDialogChoiceText(0U, 30U, buf);
@@ -2018,7 +2018,7 @@ static void Dlg_Tip_DeleteDraw(int32_t *val_ptr, menu_item_t *item)
     } else if (v <= (int32_t)n) {
         uint8_t slot = (uint8_t)(v - 1);
         const tip_profile_t *p = &tip_ctrl_store()->profiles[slot];
-        tc22_sprintf(buf, "Del #%u:%s", (unsigned)v, tip_ctrl_name_by_idx(p->name_idx));
+        tc22_sprintf(buf, "Del #%u:%s", (unsigned)v, tip_ctrl_profile_name(p));
     } else {
         tc22_sprintf(buf, "Delete ALL (%u)", (unsigned)n);
     }

@@ -207,6 +207,7 @@ class TC22Studio(tk.Tk):
 
         self.ed_slot_var = tk.StringVar(value="-")
         self.ed_name_var = tk.StringVar(value="Knife")
+        self.ed_name_var.trace_add("write", lambda *_: self._clamp_name_var(self.ed_name_var))
         self.ed_off_var  = tk.StringVar(value="0")
         self.ed_p1_var   = tk.StringVar(value="0")
         self.ed_p2_var   = tk.StringVar(value="0")
@@ -217,8 +218,8 @@ class TC22Studio(tk.Tk):
         r0 = ttk.Frame(ed); r0.pack(fill="x", pady=2)
         ttk.Label(r0, text="Slot:").pack(side="left")
         ttk.Label(r0, textvariable=self.ed_slot_var, width=4, style="Hdr.TLabel").pack(side="left", padx=4)
-        ttk.Label(r0, text="Label:").pack(side="left", padx=(8, 4))
-        ttk.Combobox(r0, textvariable=self.ed_name_var, values=tcp.TIP_NAMES, width=10, state="readonly").pack(side="left")
+        ttk.Label(r0, text=f"Label (≤{tcp.TIP_CUSTOM_NAME_MAX}c):").pack(side="left", padx=(8, 4))
+        ttk.Combobox(r0, textvariable=self.ed_name_var, values=tcp.TIP_NAMES, width=12).pack(side="left")
         ttk.Label(r0, text="Offset (°C):").pack(side="left", padx=(10, 4))
         ttk.Entry(r0, textvariable=self.ed_off_var, width=5).pack(side="left")
         ttk.Checkbutton(r0, text="T2 Boost", variable=self.ed_boost_var).pack(side="left", padx=(10, 0))
@@ -243,9 +244,10 @@ class TC22Studio(tk.Tk):
         self.tune_slot_var = tk.StringVar(value="New")
         self.tune_slot_cb = ttk.Combobox(tc, textvariable=self.tune_slot_var, width=10, state="readonly")
         self.tune_slot_cb.pack(side="left", padx=4)
-        ttk.Label(tc, text="Label:").pack(side="left", padx=(6, 4))
+        ttk.Label(tc, text=f"Label (≤{tcp.TIP_CUSTOM_NAME_MAX}c):").pack(side="left", padx=(6, 4))
         self.tune_name_var = tk.StringVar(value="Knife")
-        ttk.Combobox(tc, textvariable=self.tune_name_var, values=tcp.TIP_NAMES, width=10, state="readonly").pack(side="left", padx=4)
+        self.tune_name_var.trace_add("write", lambda *_: self._clamp_name_var(self.tune_name_var))
+        ttk.Combobox(tc, textvariable=self.tune_name_var, values=tcp.TIP_NAMES, width=12).pack(side="left", padx=4)
 
         self.tune_start_btn = ttk.Button(tc, text="Start Docked Tuning (≤45°C)", command=self._start_tuning)
         self.tune_start_btn.pack(side="left", padx=6)
@@ -536,17 +538,35 @@ class TC22Studio(tk.Tk):
             self.link.cfg_write(2, 0, bytes([1 if self.auto_id_var.get() else 0, m]), save=True)
         self._refresh_tips()
 
+    @staticmethod
+    def _clamp_name_var(var: tk.StringVar):
+        val = var.get()
+        clean = "".join(ch for ch in val if 32 <= ord(ch) < 127)[:tcp.TIP_CUSTOM_NAME_MAX]
+        if clean != val:
+            var.set(clean)
+
+    @staticmethod
+    def _encode_tip_name(text: str):
+        clean = "".join(ch for ch in text.strip() if 32 <= ord(ch) < 127)[:tcp.TIP_CUSTOM_NAME_MAX]
+        if not clean:
+            return 10, b"\x00" * 12, "Custom 1"
+        if clean in tcp.TIP_NAMES:
+            return tcp.TIP_NAMES.index(clean), b"\x00" * 12, clean
+        raw = clean.encode("ascii") + b"\x00" * (12 - len(clean))
+        return 10, raw, clean
+
     def _save_tip_edits(self):
         if not self.connected or self.ed_slot_var.get() == "-":
             return
         slot = int(self.ed_slot_var.get()) - 1
         try:
-            name_idx = tcp.TIP_NAMES.index(self.ed_name_var.get())
+            name_idx, cname_bytes, _ = self._encode_tip_name(self.ed_name_var.get())
             off = int(self.ed_off_var.get())
             rt = float(self.ed_rtip_var.get())
             prs = [int(self.ed_p1_var.get()), int(self.ed_p2_var.get()), int(self.ed_p3_var.get())]
             with self.lock:
                 self.link.cfg_write(3, (slot << 8) | 1, bytes([name_idx]), save=False)
+                self.link.cfg_write(3, (slot << 8) | 48, cname_bytes, save=False)
                 tcp.write_tip_fields(self.link, slot, offset_c=off, r_tip_cpw=rt,
                                      boost_en=self.ed_boost_var.get(), presets=prs, save=True)
             self._refresh_tips()
@@ -703,9 +723,12 @@ class TC22Studio(tk.Tk):
                 if dt_c > 1.0 and (t_c0 - t_c1) >= 1.5 and t_c1 > amb_c + 10.0:
                     tau_s = max(20.0, min(300.0, dt_c / math.log((t_c0 - amb_c) / (t_c1 - amb_c))))
 
+            name_idx, cname_bytes, disp_name = self._encode_tip_name(self.tune_name_var.get())
             prof = {
                 "valid": 1,
-                "name_idx": tcp.TIP_NAMES.index(self.tune_name_var.get()),
+                "name_idx": name_idx,
+                "custom_name_bytes": cname_bytes,
+                "display_name": disp_name,
                 "boost_en": 0,
                 "temp_offset_c": 0,
                 "r_ba": r_ba,
@@ -767,13 +790,14 @@ class TC22Studio(tk.Tk):
             1, p["name_idx"], p["boost_en"], p["temp_offset_c"],
             p["r_ba"], p["r_ca"], p["tip_mohm"], p["p_max_w"],
             p["c_th"], p["r_th"], p["kp"], p["tau_cool_s"], p["r_tip_cpw"],
-            p["presets"][0], p["presets"][1], p["presets"][2], 0
+            p["presets"][0], p["presets"][1], p["presets"][2], 0,
+            p.get("custom_name_bytes", b"\x00" * 12),
         )
         with self.lock:
             self.link.cfg_write(3, slot << 8, raw, save=False)
             self.link.cfg_write(2, 0, self.link.cfg_read(2, 0, 1), save=True)
         self._refresh_tips()
-        messagebox.showinfo("Saved", f"Saved tuned {tcp.TIP_NAMES[p['name_idx']]} profile to Slot #{slot+1} in TC22 flash!")
+        messagebox.showinfo("Saved", f"Saved tuned {p.get('display_name', tcp.TIP_NAMES[p['name_idx']])} profile to Slot #{slot+1} in TC22 flash!")
 
     # ------------------------------------------------------------------ #
     # Station & Tool Settings Read / Write                               #
