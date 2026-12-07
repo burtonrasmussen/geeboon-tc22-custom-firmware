@@ -864,9 +864,9 @@ static void T0_DrawPowerAndHeatIcon(void)
             s_t0_tip = tip;
             s_t0_col = col_fg;
             if (had_prev != 0U || tip[0] != '\0') {
-                LCD_DrawRGB565Tile(96U, 8U, 160U, 16U);
+                LCD_DrawRGB565Tile(82U, 0U, 160U, 31U);
                 if (tip[0] != '\0') {
-                    LCD_ShowString_std(tip, 96U, 8U, 160U, 16U, 16U, col_fg, 0x0000U, 0U, 0U);
+                    LCD_ShowString_std(tip, 88U, 8U, 152U, 16U, 16U, col_fg, 0U, 3U, 0U);
                 }
             }
         }
