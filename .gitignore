@@ -2,6 +2,10 @@
 .env
 .venv/
 .agents/
+AGENTS.md
+docs/AGENT_SYNC.md
+docs/Reddit_Post.md
+analysis/
 
 # Build & test outputs
 build/
