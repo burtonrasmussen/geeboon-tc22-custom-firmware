@@ -26,7 +26,7 @@ The copies here were verified byte-identical to that archive on 2026-11-14.
 | `patched/fw_1.29_scroll_fix.bin` | 369,152 | v1.28 + graph scroll-direction patch, `AppVER` bumped to 1.29 |
 | `patched/fw_1.30_declutter.bin` | 369,152 | v1.28 + decluttered graph header, `AppVER` bumped to 1.30 |
 
-`tools/GBN_MAKER.exe` is also mirrored vendor material — the official `.bin` →
+`tools/legacy/GBN_MAKER.exe` is also mirrored vendor material — the official `.bin` →
 `.gbn` theme wrapper. It is listed in `SHA256SUMS` for the same reason.
 
 ## Verified hashes
@@ -36,7 +36,7 @@ d32587afc1933f8d40611ce8b76ea0dbeda20cd246104a4bfae17553427e6b15  firmware/stock
 1ea5f660d13d3fc6c5274f060c7d6152610ca0a62827776e28f0ff8060c0743e  firmware/stock/HC24_TC22_1.28_20260507_release_notes.txt
 c583c03629a4cade0cd580d817c9ca827b479161a750e91da39bb3258ac6e20a  firmware/patched/fw_1.29_scroll_fix.bin
 8367596510893e2dd13b1adc438719f4a3d5c6d11a17632c1e4d0ac70a336fad  firmware/patched/fw_1.30_declutter.bin
-7f9834f010d72073c2a25084664a3c1d451a78e2d57a3c93b5162c4fffb5cffd  tools/GBN_MAKER.exe
+7f9834f010d72073c2a25084664a3c1d451a78e2d57a3c93b5162c4fffb5cffd  tools/legacy/GBN_MAKER.exe
 ```
 
 Verify from the repository root:

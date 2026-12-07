@@ -10,9 +10,9 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-CAP = Path(__file__).resolve().parents[2] / "captures"
-ART = Path("/home/burton/.gemini/antigravity/brain/32d104a0-0872-4efa-bfd1-4e5ad4dce5df")
-ANA = Path("/home/burton/Documents/1 - Project Stuff/TC22 Soldering Station/analysis")
+ROOT = Path(__file__).resolve().parents[2]
+CAP = ROOT / "captures"
+ANA = ROOT / "analysis"
 
 
 def load_csv(path):
@@ -235,8 +235,8 @@ def main():
     axes[1, 2].grid(True, alpha=0.3)
 
     fig.tight_layout()
-    for p in (ANA / "sim_dob_validation.png", ART / "sim_dob_validation.png"):
-        fig.savefig(p, dpi=150, bbox_inches="tight")
+    ANA.mkdir(parents=True, exist_ok=True)
+    fig.savefig(ANA / "sim_dob_validation.png", dpi=150, bbox_inches="tight")
     plt.close(fig)
     print("\nSaved sim_dob_validation.png")
 

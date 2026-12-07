@@ -11,7 +11,7 @@ it is deliberately left to you.
 | License | **MIT** for original work only ([LICENSE](LICENSE)). Scoped explicitly so it does not appear to cover vendor bytes. |
 | Extracted asset tables | Kept so the reconstruction links, flagged Tier 4 in `NOTICE` as unresolved vendor data. |
 | Patched builds | Kept, flagged Tier 3 as derivative works. |
-| Author identity | Left as-is: `Burton Rasmussen <181670657+burtonrasmussen@users.noreply.github.com>` in history. See §4 if you want this changed. |
+| Author identity | Rewritten to GitHub noreply: `Burton Rasmussen <181670657+burtonrasmussen@users.noreply.github.com>`. |
 | Default branch | `main` fast-forwarded to `feat/v131` (11 commits, no rewrite, `5fa97ea` is still an ancestor). |
 | Personal paths | `/home/burton/...` and `/media/burton/...` replaced with `$HOME`, `$USER` in two docs. |
 
@@ -58,19 +58,10 @@ Suggested repo metadata:
 - **Issues:** enable. Expect takedown or bug reports there, and answer both
   promptly — that is the norm that keeps mirrors tolerated.
 
-## 4. Optional: change the commit author email
+## 4. Commit author email
 
-Every commit currently carries `181670657+burtonrasmussen@users.noreply.github.com`, which will be
-public. That is normal for a project published under your own name, so the
-default here is to leave it. If you would rather not, do it **before** the first
-push (rewriting history after publishing breaks every clone):
-
-```bash
-pip install git-filter-repo
-git filter-repo --email-callback \
-  'return email.replace(b"181670657+burtonrasmussen@users.noreply.github.com", b"<id>+burton@users.noreply.github.com")'
-git remote add origin git@github.com:<your-account>/<repo-name>.git   # filter-repo drops remotes
-```
+All commits and local repo config use `181670657+burtonrasmussen@users.noreply.github.com`
+so no personal email address is exposed in the public history.
 
 ## 5. After the first push
 

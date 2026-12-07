@@ -35,7 +35,7 @@ archives. Provenance and hashes are recorded in `firmware/README.md` and
 
 - `firmware/stock/TC24_TC22_1.28_20260509.bin`
 - `firmware/stock/HC24_TC22_1.28_20260507_release_notes.txt`
-- `tools/GBN_MAKER.exe`
+- `tools/legacy/GBN_MAKER.exe`
 
 ## Tier 3 — patched builds: derivative works
 
