@@ -79,6 +79,7 @@ V131_ITEM_VIS_DELTAS = {
     0x20000254: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[2]
     0x20000278: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[3]
     0x2000029C: ("Menu_Vis_DtcEnabled", 0),        # g_dtc_items[4]
+    0x20001790: ("Menu_Vis_Hidden", 0),            # g_station_items[3] (Min Input Voltage removed)
     0x200017D8: ("Menu_Vis_StandSleepMode", 0),    # g_station_items[5]
     0x20001B8C: ("Menu_Vis_PresetsEnabled", 0),    # g_temp_level_items[0]
     0x20001BB0: ("Menu_Vis_PresetsEnabled", 0),    # g_temp_level_items[1]

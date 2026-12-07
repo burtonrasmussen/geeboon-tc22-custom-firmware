@@ -392,7 +392,7 @@ def test_dialog_descriptions_dynamic_and_lightweight():
 
     call_fn(uc, syms["UI_EnterSettingsMenu"])
     call_fn(uc, syms["UI_Dispatch"], 0)
-    tick = _nav(uc, syms, [0x01] + [0x10] * 8)   # Root -> Station -> Scalding Protection
+    tick = _nav(uc, syms, [0x01] + [0x10] * 7)   # Root -> Station -> Scalding Protection
 
     draws.clear()
     tick = _nav(uc, syms, [0x01], tick)          # open dialog (dirty=2)
@@ -422,7 +422,7 @@ def test_dialog_descriptions_dynamic_and_lightweight():
 
 
 def test_min_voltage_help_text():
-    """The Min Input Voltage help explains the internal DC cutoff and default."""
+    """Min Input Voltage is hidden from Station Settings in v2.00."""
     uc, syms, lcd = create_vm(True)
     draws = capture_draws(uc, syms)
     uc.mem_write(SETTINGS + 0x10, b"\xB1")
@@ -433,15 +433,11 @@ def test_min_voltage_help_text():
 
     call_fn(uc, syms["UI_EnterSettingsMenu"])
     call_fn(uc, syms["UI_Dispatch"], 0)
-    tick = _nav(uc, syms, [0x01] + [0x10] * 3)   # Root -> Station -> Min Input Voltage
     draws.clear()
-    _nav(uc, syms, [0x01], tick)
-    text = [d[1] for d in draws if "Low-voltage cutoff" in d[1]]
-    assert text, f"Min Input Voltage help missing: {[d[1] for d in draws]}"
-    for line in text[0].split("\n"):
-        assert len(line) <= 34, f"help line too wide: {line!r}"
-    assert "not wall voltage" in text[0] and "Leave at the default" in text[0]
-    print("  PASS: Min Input Voltage help explains the internal DC cutoff and default")
+    _nav(uc, syms, [0x01])
+    station = " | ".join(d[1] for d in draws)
+    assert "Min Input Voltage" not in station, f"Min Input Voltage still visible: {station}"
+    print("  PASS: Min Input Voltage is hidden from Station Settings")
 
 
 def test_mode_dependent_menu_visibility():
@@ -517,14 +513,15 @@ def test_menu_wording_updates():
     _nav(uc, syms, [0x01])
     station = " | ".join(d[1] for d in draws)
     for expected in ("Max Temp Limit", "Min Temp Limit", "Temp Step Size",
-                     "Min Input Voltage", "Home Theme", "Shutdown Wake",
+                     "Home Theme", "Shutdown Wake",
                      "Buzzer Volume"):
         assert expected in station, f"station wording missing {expected!r}: {station}"
+    assert "Min Input Voltage" not in station
     assert "Scalding Pprotection" not in station
 
     # Scroll down to the lower half of the Station page.
     draws.clear()
-    _nav(uc, syms, [0x10] * 8)
+    _nav(uc, syms, [0x10] * 7)
     lower = " | ".join(d[1] for d in draws)
     for expected in ("LCD Brightness", "Scalding Protection"):
         assert expected in lower, f"lower station wording missing {expected!r}: {lower}"
@@ -586,7 +583,7 @@ def test_shutdown_wake_help_text():
 
     call_fn(uc, syms["UI_EnterSettingsMenu"])
     call_fn(uc, syms["UI_Dispatch"], 0)
-    tick = _nav(uc, syms, [0x01] + [0x10] * 5)   # Root -> Station -> Shutdown Wake
+    tick = _nav(uc, syms, [0x01] + [0x10] * 4)   # Root -> Station -> Shutdown Wake
     draws.clear()
     _nav(uc, syms, [0x01], tick)
     text = " | ".join(d[1] for d in draws)

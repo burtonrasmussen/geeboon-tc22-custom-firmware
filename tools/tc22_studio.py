@@ -305,15 +305,14 @@ class TC22Studio(tk.Tk):
         add_entry(f_sta, 0, "max_temp",   "Max Temp Limit (°C):")
         add_entry(f_sta, 1, "min_temp",   "Min Temp Limit (°C):")
         add_entry(f_sta, 2, "temp_step",  "Temp Step Size (°C):")
-        add_entry(f_sta, 3, "min_volt",   "Min Input Voltage (V):")
-        add_entry(f_sta, 4, "buzzer",     "Buzzer Volume (0..10):")
-        add_entry(f_sta, 5, "brightness", "LCD Brightness (1..10):")
-        add_combo(f_sta, 6, "theme",      "Home Theme:", ["Classic", "Graph"])
-        add_combo(f_sta, 7, "lang",       "Language:", ["Chinese", "English"])
-        add_combo(f_sta, 8, "smooth",     "Temp Smoothing:", ["Raw (Off)", "Mild", "Strong"])
-        add_chk(f_sta,   9, "scald",      "Scalding Protection (Lock on cold tip swap)")
-        add_chk(f_sta,  10, "shut_wake",  "Shutdown Wake (Lift from stand wakes)")
-        add_chk(f_sta,  11, "temp_lock",  "Temp Lock")
+        add_entry(f_sta, 3, "buzzer",     "Buzzer Volume (0..10):")
+        add_entry(f_sta, 4, "brightness", "LCD Brightness (1..10):")
+        add_combo(f_sta, 5, "theme",      "Home Theme:", ["Classic", "Graph"])
+        add_combo(f_sta, 6, "lang",       "Language:", ["Chinese", "English"])
+        add_combo(f_sta, 7, "smooth",     "Temp Smoothing:", ["Raw (Off)", "Mild", "Strong"])
+        add_chk(f_sta,   8, "scald",      "Scalding Protection (Lock on cold tip swap)")
+        add_chk(f_sta,   9, "shut_wake",  "Shutdown Wake (Lift from stand wakes)")
+        add_chk(f_sta,  10, "temp_lock",  "Temp Lock")
 
         # Active Tool Settings (domain 1)
         add_entry(f_tool, 0, "work_temp",   "Work Setpoint (°C):")
@@ -787,11 +786,10 @@ class TC22Studio(tk.Tk):
                 s0 = self.link.cfg_read(0, 0, 20)
                 t1 = self.link.cfg_read(1, 0, 52)
 
-            max_t, min_t, step_t, min_v = struct.unpack_from("<HHHH", s0, 4)
+            max_t, min_t, step_t = struct.unpack_from("<HHH", s0, 4)
             self.cfg_vars["max_temp"].set(str(max_t))
             self.cfg_vars["min_temp"].set(str(min_t))
             self.cfg_vars["temp_step"].set(str(step_t))
-            self.cfg_vars["min_volt"].set(str(min_v))
             self.cfg_vars["smooth"].set(["Raw (Off)", "Mild", "Strong"][min(2, s0[0x0E])])
             self.cfg_vars["buzzer"].set(str(s0[0x0F] & 0x0F))
             self.cfg_vars["brightness"].set(str(s0[0x0F] >> 4))
@@ -832,11 +830,10 @@ class TC22Studio(tk.Tk):
                 s0 = bytearray(self.link.cfg_read(0, 0, 20))
                 t1 = bytearray(self.link.cfg_read(1, 0, 52))
 
-            struct.pack_into("<HHHH", s0, 4,
+            struct.pack_into("<HHH", s0, 4,
                              int(self.cfg_vars["max_temp"].get()),
                              int(self.cfg_vars["min_temp"].get()),
-                             int(self.cfg_vars["temp_step"].get()),
-                             int(self.cfg_vars["min_volt"].get()))
+                             int(self.cfg_vars["temp_step"].get()))
             s0[0x0E] = ["Raw (Off)", "Mild", "Strong"].index(self.cfg_vars["smooth"].get())
             buz = max(0, min(10, int(self.cfg_vars["buzzer"].get())))
             bri = max(1, min(10, int(self.cfg_vars["brightness"].get())))

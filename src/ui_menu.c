@@ -410,6 +410,11 @@ static uint8_t Menu_Vis_NoFanFlag(void)
     return (g_no_fan_flag == 0U) ? 1U : 0U;
 }
 
+static uint8_t Menu_Vis_Hidden(void)
+{
+    return 0U;
+}
+
 /* 0x0802A998 */
 static void Menu_ReturnToParent(void)
 {
@@ -2075,6 +2080,12 @@ static void Menu_SetPage(menu_page_t *pg, menu_item_t *items, uint8_t cnt, uint8
 
 void UI_MenuInitTables(void)
 {
+    extern uint8_t _v133_bss_start[];
+    extern uint8_t _v133_bss_end[];
+    for (uint8_t *p = _v133_bss_start; p < _v133_bss_end; p++) {
+        *p = 0U;
+    }
+
     g_menu_aux.w = 47U;
     g_menu_aux.h = 36U;
     g_menu_aux.fn = Menu_DrawRootIcon;
@@ -2111,7 +2122,7 @@ void UI_MenuInitTables(void)
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_TempLimitInit, (void *)(uintptr_t)Dlg_Station_TempLimitOk, 1U);
     Menu_SetItem(&g_station_items[2],  (uint8_t (*)(void))0, "\xCE\xC2\xB6\xC8\xB5\xF7\xD5\xFB\xB2\xBD\xBD\xF8", "Temp Step Size", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_TempLimitInit, (void *)(uintptr_t)Dlg_Station_TempLimitOk, 2U);
-    Menu_SetItem(&g_station_items[3],  (uint8_t (*)(void))0, "\xB5\xE7\xD1\xB9\xB1\xA3\xBB\xA4", "Min Input Voltage", "V",
+    Menu_SetItem(&g_station_items[3],  Menu_Vis_Hidden, "\xB5\xE7\xD1\xB9\xB1\xA3\xBB\xA4", "Min Input Voltage", "V",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_MinVoltInit, (void *)(uintptr_t)Dlg_Station_MinVoltOk, 0U);
     Menu_SetItem(&g_station_items[4],  (uint8_t (*)(void))0, "\xC4\xAC\xC8\xCF\xD6\xF7\xCC\xE2", "Home Theme", " ",
                  Menu_Click_EnterDialog, (void *)(uintptr_t)Dlg_Station_ThemeInit, (void *)(uintptr_t)Dlg_Station_ThemeOk, 0U);

@@ -840,6 +840,9 @@ static void T0_DrawToolBadge(void)
     LCD_ShowString_big(name, 272U, 4U, 320U, 24U, 24U, 0xFFFFU, 0U, 3U);
 }
 
+static const char *s_t0_tip __attribute__((section(".v133_bss")));
+static uint16_t    s_t0_col __attribute__((section(".v133_bss")));
+
 static void T0_DrawPowerAndHeatIcon(void)
 {
     char buf[12];
@@ -854,8 +857,6 @@ static void T0_DrawPowerAndHeatIcon(void)
 
     /* v1.33 Tip ID badge in open top-center bar (cached -> zero flicker) */
     {
-        static const char *s_t0_tip __attribute__((section(".v133_bss")));
-        static uint16_t    s_t0_col __attribute__((section(".v133_bss")));
         uint16_t col_fg = 0x9492U;
         const char *tip = tip_ctrl_badge_text(&col_fg);
         if (tip != s_t0_tip || col_fg != s_t0_col) {
@@ -1288,4 +1289,6 @@ void UI_EnterTheme0(void)
     g_ui_draw_cb     = (ui_tick_fn_t)UI_Theme0Draw;
     g_ui_key_cb      = (ui_tick_fn_t)UI_Theme0KeyHandler;
     g_t0.first_draw  = 1U;
+    s_t0_tip         = (const char *)0;
+    s_t0_col         = 0U;
 }
