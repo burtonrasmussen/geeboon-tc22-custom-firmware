@@ -57,6 +57,8 @@ scope.
 
 ## Benchmarks: Heat-Up & Transient Load
 
+For the full thermal plant model ($T_1/T_2$, $C_{\text{th}}$, $R_{\text{th}}$, $R_{\text{tip}}$), Luenberger DOB+FF equations, 4-phase characterization math, and 3-stage Auto-ID pipeline, see [docs/CONTROL_AND_MODELING.md](docs/CONTROL_AND_MODELING.md).
+
 ### Real Hardware Cold Heat-Up (C245 Knife Tip: Stock PID vs. DOB+FF)
 Measured on physical TC22 hardware over USB CDC telemetry (`50 → 310 °C` cold heat-up): the per-tip Luenberger DOB + Feedforward controller reaches `305 °C` faster (`4.42 s` vs. `5.70 s` stock) while cutting cold overshoot roughly in half (`+4.9 °C` vs. `+9.6 °C` stock).
 
@@ -120,6 +122,7 @@ read "reconstruction complete" as "safe on every cartridge".
   - `bench/`, `verify/`: Offline DOB+FF simulation/analysis tools and automated verification helpers.
   - `legacy/`: Historical v1.28 binary patcher (`patch_v128.py`), asset extractor (`extract_assets.py`), and mirrored vendor `GBN_MAKER.exe` (not MIT licensed).
 - `docs/` —
+  - [CONTROL_AND_MODELING.md](docs/CONTROL_AND_MODELING.md): Thermal plant model ($T_1/T_2$, $C_{\text{th}}$, $R_{\text{th}}$, $R_{\text{tip}}$), 2-state Luenberger DOB+FF controller math, $T_2$ Boost, 4-phase characterization wizard, and 3-stage Auto-ID.
   - [RELEASE_NOTES_v2.0.md](docs/RELEASE_NOTES_v2.0.md): v2.00 custom firmware features, build SHA-256 hashes, quickstart, and bench verification scope.
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
   - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 UI/settings deltas and migration rules.
