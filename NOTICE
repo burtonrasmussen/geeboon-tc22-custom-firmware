@@ -16,10 +16,9 @@ Everything authored for this project:
   `src/usb/include/usb_conf.h` / `usbd_conf.h`, see Tier 5; the TC22 glue in
   `src/usb/usb_debug.c`, `src/usb/usb_debug.h`, `src/usb/README.md` and
   `tc22_app.ld` remains Tier 1)
-- `tools/` scripts (`patch_v128.py`, `flash_tc22.sh`, `extract_assets.py`,
-  `stock_reference.py`, `scatter_reference.py`, `image_diff.py`,
-  `verify_stamp.py`, `audit_test_deltas.py`, `deepseek_worker.py`,
-  `run_logged.sh`, `test_status.sh`)
+- `tools/` scripts (`tools/flash_tc22.sh`, `tools/tc22_studio.py`,
+  `tools/tc22_usb.py`, `tools/tc22_cal_probe.py`, `tools/verify/`,
+  `tools/bench/`, and `tools/legacy/` except `tools/legacy/GBN_MAKER.exe`)
 - `tests/`
 - `docs/`
 - `reference/` (hashes, vectors, addresses and other measurements)
@@ -52,7 +51,7 @@ GEEBOON's firmware and carry the same unresolved status as Tier 2.
 of GEEBOON's image (glyph, icon, font and background data). They are committed
 so the reconstruction links, not as a claim of authorship. Some of the glyph
 data may originate from a third-party type foundry. They can be regenerated
-from a user-supplied image with `tools/extract_assets.py`.
+from a user-supplied image with `tools/legacy/extract_assets.py`.
 
 ## Tier 5 — vendored GD32F30x USBD library: BSD-3-Clause
 

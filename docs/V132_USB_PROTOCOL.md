@@ -115,7 +115,7 @@ The v1.33 capture firmware adds:
 - `SET_STREAM` mask bit 0 selects `EXP_SAMPLE`; mask 0 keeps the v1.32
   snapshot.
 
-See [V133_DATA_CAPTURE.md](V133_DATA_CAPTURE.md) for the full capture workflow.
+See [V133_BENCH_CHARACTERIZATION.md](V133_BENCH_CHARACTERIZATION.md) for bench characterization results.
 
 ## Future bandwidth path (recorded, not enabled)
 

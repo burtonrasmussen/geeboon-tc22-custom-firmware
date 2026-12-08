@@ -3,6 +3,7 @@
 .venv/
 .agents/
 AGENTS.md
+PUBLISHING.md
 docs/AGENT_SYNC.md
 docs/Reddit_Post.md
 docs/HANDOFF_1FOR1_PARITY.md
