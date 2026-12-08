@@ -4,9 +4,9 @@ Research, binary patching, and incremental C reconstruction for the **Geeboon TC
 
 > [!WARNING]
 > **This is firmware for a mains-powered 240 W soldering station.** Nothing here
-> is certified or supported by GEEBOON. Stock-equivalent behavior was bench-tested
-> on a TC22 with **T245 tips only**; T12, C210, C115 and C470 cartridges, `AT`
-> serial and thermometer-calibrated operation are unverified. A wrong image, a
+> is certified or supported by GEEBOON. Custom firmware and stock-equivalent behavior were bench-tested
+> on a TC22 with **T245/C245 tips only**; T12, C210, C115 and C470 cartridges and the `AT`
+> serial protocol are unverified. A wrong image, a
 > mismatched cartridge or a bad thermal calibration can destroy tips, the station,
 > or the board you are working on. Read [flashing on Linux](docs/flashing_on_linux.md)
 > before writing anything to the device, and keep a factory image on hand.
@@ -14,20 +14,54 @@ Research, binary patching, and incremental C reconstruction for the **Geeboon TC
 *Not affiliated with GEEBOON.* Licensing is split — see [NOTICE](NOTICE) before
 you reuse anything here.
 
-**v1.28 Reconstruction Status (Git tag `v1.28`):** The C/assembly source
-reconstruction of stock **v1.28** is complete for project purposes, passes all
-isolated and full-system Unicorn differential checks (`make verify-reconstruction && make verify`),
-and was confirmed on physical TC22 hardware with T245 tips. See
+**v2.00 Custom Firmware (current `HEAD`, emulator-verified and hardware-flashed on C245):**
+Built on top of the verified `v1.28` reconstruction and `v1.31`/`v1.32` UI/USB work:
+- **Per-tip Luenberger DOB + Feedforward controller (50 Hz):** Cuts heat-up overshoot from ~`+8 °C` to ~`+1 °C` and settling time from ~`16 s` to ~`4 s`, with automatic Stock PID fallback for unrecognized tips.
+- **3-stage Automatic Tip Identification (TCR-normalized):** Instant resistance match, passive warm cooling watcher, and safe 100 ms cold thermal ping across up to **32 named tip profiles** stored in a wear-leveled flash ring (`0x0807E000..0x0807FFFF`) that survives firmware reflashes.
+- **Per-tip Quick Presets, Load-Proportional $T_2$ Boost & Ambient-Scaled Offset:** Plus an on-device **Tip Tuning Wizard** (`Tool Settings → Tip Profiles → Add / Tune Tip`), decluttered Graph Theme default, and inline setting help text.
+- **USB CDC Telemetry & [`TC22 Studio`](tools/tc22_studio.py) Desktop App (Linux & Windows):** Live Temp/Power monitor, tip profile editor & docked tuner, full station/tool settings editor, and a built-in **Firmware Flash** tab.
+See [the v2.00 release notes](docs/RELEASE_NOTES_v2.0.md) for details, build hashes, and verification scope.
+
+**v1.28 Reconstruction Baseline (Git tag `v1.28`):** The C/assembly source
+reconstruction of stock **v1.28** passes all isolated and full-system Unicorn
+differential checks (`make verify-reconstruction && make verify`), and was
+confirmed on physical TC22 hardware with T245 tips. See
 [the reconstruction record](docs/V128_RECONSTRUCTION.md) for verified runtime
 recovery, remaining ARMCC vs. GCC codegen caveats, and untested cartridge/serial
 scope.
 
-**v1.31 Custom Firmware (tag `v1.31`, emulator-verified and hardware-flashed):**
-Adds Graph theme + Scalding Protection defaults, a non-destructive settings
-migration for existing v1.28/v1.30 flashes, the decluttered Theme 1 header,
-right-to-left strip chart, scalding/fault cards, and a menu/dialog wording and
-help-text overhaul. See [the v1.31 implementation record](docs/V131_CHANGES.md).
-USB serial logging is explicitly out of scope for v1.31.
+---
+
+## Quick Start: Build, Flash & `TC22 Studio`
+
+1. **Build `v2.00` from source:**
+   ```bash
+   make all    # outputs build/tc22_fw.bin (369,152 bytes)
+   ```
+2. **Flash via `TC22 Studio` (Linux & Windows):**
+   ```bash
+   python3 tools/tc22_studio.py
+   ```
+   Open the **Firmware Flash** tab, select `build/tc22_fw.bin`, put the TC22 in `GEEBOON-MSD` bootloader mode (hold the encoder button while plugging USB-C, or click **Reboot Connected TC22 -> Bootloader** if already running `v1.32+`), and click **Flash Firmware to TC22**.
+3. **Or flash from the Linux CLI:**
+   ```bash
+   ./tools/flash_tc22.sh build/tc22_fw.bin TC22_200.BIN
+   ```
+4. **Wait for `UPDATA SUCCESS! PLEASE UNPLUG USB.`** (`BIN 181`), then unplug USB-C to reboot.
+
+---
+
+## Benchmarks: Heat-Up & Transient Load
+
+### Real Hardware Cold Heat-Up (C245 Knife Tip: Stock PID vs. DOB+FF)
+Measured on physical TC22 hardware over USB CDC telemetry (`50 → 310 °C` cold heat-up): the per-tip Luenberger DOB + Feedforward controller reaches `305 °C` faster (`4.42 s` vs. `5.70 s` stock) while cutting cold overshoot roughly in half (`+4.9 °C` vs. `+9.6 °C` stock).
+
+![Real hardware cold heat-up benchmark: Stock PID vs DOB+FF](docs/images/bench_cold_heatup_stock_vs_dob.png)
+
+### Simulated 45 W Ground-Plane Transient Load (`DOB + FF` vs. `Fast PID`)
+Closed-loop thermal model validated against real `joint50` ground-plane contact data (`tools/bench/sim_dob.py`): under a simulated `45 W` ground-plane load (`t = 1..5 s`), `DOB + FF` limits the initial dip (`-3.4 °C` vs. `-4.9 °C`) and recovers back to `310 °C` during the joint instead of staying depressed and overshooting after lift-off.
+
+![Simulated 45 W ground-plane contact and lift-off](docs/images/sim_dob_validation.png)
 
 ---
 
@@ -66,8 +100,7 @@ through the store's Drive folder, and the copy in the
 Verified: emulator parity across the differential, E2E, full-system and screen
 suites; physical flashing on a TC22; T245 tips at the bench.
 
-Not verified: T12, C210, C115 and C470 cartridges, the `AT` serial protocol,
-thermometer-measured calibration, and GCC-vs-ARMCC `.text` byte identity. Do not
+Not verified: T12, C210, C115 and C470 cartridges, the `AT` serial protocol, and GCC-vs-ARMCC `.text` byte identity. Do not
 read "reconstruction complete" as "safe on every cartridge".
 
 ---
@@ -77,20 +110,20 @@ read "reconstruction complete" as "safe on every cartridge".
 - `firmware/stock/` — Unmodified official `v1.28` binary (`TC24_TC22_1.28_20260509.bin`, `369,152` bytes) and release notes. Mirrored vendor material; see [firmware/README.md](firmware/README.md) for provenance and hashes.
 - `firmware/patched/` — Tested & verified patched builds (`fw_1.29_scroll_fix.bin`, `fw_1.30_declutter.bin`).
 - `tools/` —
-  - `patch_v128.py`: Reproducible binary patcher for `v1.28` (graph scroll-direction fix, `--declutter-graph` header overhaul, and `AppVER` bump).
-  - `flash_tc22.sh`: Safe Linux flashing helper using `mcopy` (`mtools`) to avoid kernel `vfat` `-o flush` premature directory updates.
-  - `GBN_MAKER.exe`: Official Geeboon `.bin` → `.gbn` theme wrapper (background image + 5 RGB565 colors + CRC32). Mirrored vendor tool, not MIT licensed.
+  - `tc22_studio.py`: Cross-platform Tkinter desktop app (Linux & Windows) for live Temp/Power monitoring, tip profile editing & docked tuning, station/tool settings, and built-in firmware flashing. (Windows requires `pip install pyserial matplotlib`; Linux requires `matplotlib`, plus `mtools` for flashing.)
+  - `tc22_usb.py`, `tc22_cal_probe.py`: COBS-framed USB CDC protocol CLI and dual-USB Hakko 191-212 tip calibration / backup tool.
+  - `flash_tc22.sh`: Safe Linux CLI flashing helper using `mcopy` (`mtools`) to avoid kernel `vfat` `-o flush` premature directory updates.
+  - `bench/`, `verify/`: Offline DOB+FF simulation/analysis tools and automated verification helpers.
+  - `legacy/`: Historical v1.28 binary patcher (`patch_v128.py`), asset extractor (`extract_assets.py`), and mirrored vendor `GBN_MAKER.exe` (not MIT licensed).
 - `docs/` —
+  - [RELEASE_NOTES_v2.0.md](docs/RELEASE_NOTES_v2.0.md): v2.00 custom firmware features, build SHA-256 hashes, quickstart, and bench verification scope.
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
-  - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 custom-firmware deltas, defaults/migration rules, v1.31 test coverage and hardware bench checklist.
+  - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 UI/settings deltas and migration rules.
   - [VERIFICATION_WORKFLOW.md](docs/VERIFICATION_WORKFLOW.md): fast-loop vs full-matrix commands, build/logs test logging, serialized suites, and the pre-change delta audit.
-  - [V132_USB_DEBUG_PLAN.md](docs/V132_USB_DEBUG_PLAN.md): v1.32 USB CDC debug-channel plan, bootloader/recovery model, memory constraints, phased milestones and open decisions.
-  - [V132_USB_BRINGUP_FINDINGS.md](docs/V132_USB_BRINGUP_FINDINGS.md): bring-up result — USB VBUS raises PC13, whose firmware boot/reset path resets into the bootloader; the F303 USBFS core is correct and the remaining issue is USBFS attach.
+  - [V132_USB_DEBUG_PLAN.md](docs/V132_USB_DEBUG_PLAN.md), [V132_USB_PROTOCOL.md](docs/V132_USB_PROTOCOL.md): USB CDC debug-channel architecture and COBS-framed protocol spec.
   - [GD32F303RET6_PINOUT.md](docs/GD32F303RET6_PINOUT.md): LQFP64 pinout diagram and full used/unused pin audit with alternate functions.
-  - [V132_USB_PROTOCOL.md](docs/V132_USB_PROTOCOL.md): COBS-framed USB debug protocol, snapshot/stream/CMD/BOOT messages and host tool.
   - [flashing_on_linux.md](docs/flashing_on_linux.md): How `GEEBOON-MSD` (`0484:5722`) behaves on Linux, why `cp` / `dd oflag=sync` fail, and the verified `mcopy` procedure.
   - [memory_map_and_addresses.md](docs/memory_map_and_addresses.md): MCU architecture, flash layout, verified function addresses, RAM globals, and patch offsets.
-  - [HANDOFF_1FOR1_PARITY.md](docs/HANDOFF_1FOR1_PARITY.md): Live agent handoff guide, build/test matrix, and step-by-step instructions to finish 1-for-1 `v1.28` C parity.
 - `tests/` — Function differential tests (`test_differential.py`), isolated sensor/UI emulation (`test_e2e_unicorn.py`), dual-VM system tests (`test_full_system_diff.py`), v1.31 acceptance checks (`test_v131_ui.py`), pixel comparisons (`verify_screens_parity.py`), and binary/vector audits (`verify_build.py`). Run all checks with `make verify` (use `.venv` with `reconstruction/requirements.txt`; 2.1.4 fails the emulator guard).
 - `reference/v128.json`, `tools/stock_reference.py` — Pinned stock SHA-256, initial audited runtime/clock ranges, and reproducible disassembly/inventory generation.
 - `reconstruction/` — Instruction-derived stock runtime/port, startup, clock, preset and scatter recovery, now linked into the application; restoring named source data remains pending. `make verify-reconstruction` runs its independent byte-level SRAM differential tests.
@@ -101,20 +134,6 @@ read "reconstruction complete" as "safe on every cartridge".
   - `pid.c`, `heater_pwm.c`, `thermocouple.c`, `adc_power.c`, `adc_cal.c`: Discrete PID controller (`0x0802E966`), `TIM0` PWM & ISRs (`0x0802E3A4`/`0x0802E3DE`), thermocouple/tip thermal guard & calibration (`0x0802AD28–0x0802F1F0`), 500-sample DMA RMS power/resistance (`0x08031B1E`), and stand/tilt sensors + NTC lookup (`0x0802F900–0x08030152`, `0x08032ACC`).
   - `tool_state.c`, `input.c`, `buzzer.c`, `comm.c`: Run/Sleep/Standby state machine (`0x0802F1FE`), encoder/key polling (`0x0802C950`), TIM4 buzzer (`0x08036770`), and AT serial/USB protocol parser (`0x08036B08–0x0803720C`).
   - `lcd.c`, `ui_main.c`, `ui_menu.c`, `ui_graph.c`: Parallel 8080 bus, font/glyph renderer (`0x0802A118–0x0802A9D0`, `0x0802C2A0`), UI dispatcher/numeric/main screens (`0x08033A90–0x08034670`), settings menu/dialogs/About (`0x08037336–0x08037898`), and Graph screen (`0x08029434`).
-
----
-
-## Quick Start: Patch & Flash on Linux
-
-1. **Generate a patched binary:**
-   ```bash
-   ./tools/patch_v128.py firmware/stock/TC24_TC22_1.28_20260509.bin firmware/patched/fw_1.29_scroll_fix.bin --minor-ver 29
-   ```
-2. **Plug the TC22 into USB-C** (wait for `USB ON` on the screen) and flash:
-   ```bash
-   ./tools/flash_tc22.sh firmware/patched/fw_1.29_scroll_fix.bin TC22_129.BIN
-   ```
-3. **Wait for `UPDATA SUCCESS! PLEASE UNPLUG USB.`** (`BIN 181`), then unplug USB-C to reboot.
 
 ---
 

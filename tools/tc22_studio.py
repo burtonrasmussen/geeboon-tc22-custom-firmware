@@ -16,13 +16,18 @@ Run:
 
 import csv
 import glob
+import hashlib
 import json
 import math
 import os
 import queue
+import re
+import shutil
 import statistics
 import struct
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from collections import deque
@@ -45,12 +50,96 @@ TOOL_NAMES  = {0: "T12", 1: "C245", 2: "C210", 3: "C470", 4: "C115"}
 
 def list_tc22_ports():
     ports = []
+    if sys.platform == "win32":
+        try:
+            from serial.tools import list_ports
+            preferred, others = [], []
+            for p in sorted(list_ports.comports(), key=lambda x: x.device):
+                desc = f"{p.description or ''} {p.manufacturer or ''} {p.product or ''} {p.hwid or ''}".upper()
+                if "TC22" in desc or "0484:5740" in desc or "VID:PID=0484:5740" in desc:
+                    preferred.append(p.device)
+                else:
+                    others.append(p.device)
+            return preferred + others
+        except Exception:
+            return []
     for p in sorted(glob.glob("/dev/serial/by-id/usb-TC22*")):
         ports.append(os.path.realpath(p))
     for p in sorted(glob.glob("/dev/ttyACM*")):
         if p not in ports:
             ports.append(p)
     return ports
+
+
+def sanitize_83_name(name: str) -> str:
+    raw = os.path.basename(name.strip()).upper()
+    if "." in raw:
+        stem, ext = raw.rsplit(".", 1)
+    else:
+        stem, ext = raw, "BIN"
+    stem = re.sub(r"[^A-Z0-9_]", "_", stem)[:8] or "TC22_FW"
+    ext = re.sub(r"[^A-Z0-9]", "", ext)[:3] or "BIN"
+    return f"{stem}.{ext}"
+
+
+def validate_firmware_bin(path_str: str):
+    p = Path(path_str)
+    if not p.is_file():
+        return False, "File not found", ""
+    data = p.read_bytes()
+    size = len(data)
+    if size < 65536 or size > 480000:
+        return False, f"Unexpected size ({size:,} B; expected 64 KiB .. 468 KiB)", ""
+    sp, reset = struct.unpack_from("<II", data, 0)
+    if not (0x20000000 <= sp <= 0x20010000 and (sp & 3) == 0):
+        return False, f"Invalid initial SP 0x{sp:08X} (expected 0x20000000..0x20010000)", ""
+    if not (0x0800C000 <= reset < 0x08080000 and (reset & 1) == 1):
+        return False, f"Invalid Reset_Handler 0x{reset:08X} (expected app flash 0x0800C000..0x0807FFFF, Thumb)", ""
+    sha = hashlib.sha256(data).hexdigest()
+    return True, f"Valid TC22 app image ({size:,} B, SP=0x{sp:08X}, Reset=0x{reset:08X})", sha
+
+
+def detect_bootloader_target():
+    """Return {'os': ..., 'target': ..., 'label': ..., 'mountpoint': ...} or None."""
+    if sys.platform.startswith("linux"):
+        try:
+            out = subprocess.check_output(
+                ["lsblk", "-pnro", "NAME,LABEL,MODEL"],
+                text=True, stderr=subprocess.DEVNULL, timeout=3,
+            )
+        except Exception:
+            return None
+        for line in out.splitlines():
+            if re.search(r"GEEBOON-MSD|Upgrade(\\x20| )Tool", line):
+                dev = line.split()[0]
+                mp = ""
+                try:
+                    mp = subprocess.check_output(
+                        ["lsblk", "-nro", "MOUNTPOINT", dev],
+                        text=True, stderr=subprocess.DEVNULL, timeout=2,
+                    ).strip().splitlines()[0]
+                except Exception:
+                    mp = ""
+                return {"os": "linux", "target": dev, "label": "GEEBOON-MSD", "mountpoint": mp}
+        return None
+    if sys.platform == "win32":
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        buf = ctypes.create_unicode_buffer(256)
+        n = k32.GetLogicalDriveStringsW(255, buf)
+        drives = buf.value[:n].split("\x00")
+        for d in drives:
+            if not d:
+                continue
+            if k32.GetDriveTypeW(d) != 2:  # DRIVE_REMOVABLE
+                continue
+            vol = ctypes.create_unicode_buffer(64)
+            fs = ctypes.create_unicode_buffer(32)
+            ok = k32.GetVolumeInformationW(d, vol, 64, None, None, None, fs, 32)
+            if ok and vol.value.upper() in ("GEEBOON-MSD", "UPGRADE TOOL"):
+                return {"os": "windows", "target": d, "label": vol.value, "mountpoint": d}
+        return None
+    return None
 
 
 class TC22Studio(tk.Tk):
@@ -132,6 +221,7 @@ class TC22Studio(tk.Tk):
         self._build_tab_monitor()
         self._build_tab_tips()
         self._build_tab_settings()
+        self._build_tab_flash()
 
     def _build_tab_monitor(self):
         tab = ttk.Frame(self.nb, padding=8)
@@ -335,6 +425,72 @@ class TC22Studio(tk.Tk):
         add_entry(f_tool, 15, "boost_max",  "T2 Boost Max (°C):")
         add_entry(f_tool, 16, "boost_rat",  "T2 Boost Fallback Ratio (°C/W):")
 
+    def _build_tab_flash(self):
+        tab = ttk.Frame(self.nb, padding=10)
+        self.nb.add(tab, text="  Firmware Flash  ")
+
+        warn = ttk.Label(
+            tab,
+            text="WARNING: TC22 is a mains-powered 240 W soldering station. "
+                 "Custom v2.00 firmware is bench-verified on C245/T245 cartridges only. "
+                 "Keep a copy of stock v1.28 on hand.",
+            foreground="#b71c1c",
+            wraplength=980,
+            font=("Sans", 9, "bold"),
+        )
+        warn.pack(fill="x", pady=(0, 8))
+
+        # 1. Firmware file selection & validation
+        f_bin = ttk.LabelFrame(tab, text="1. Firmware Image (.bin)", padding=10)
+        f_bin.pack(fill="x", pady=(0, 8))
+
+        row1 = ttk.Frame(f_bin); row1.pack(fill="x")
+        ttk.Label(row1, text="Firmware .bin:").pack(side="left")
+        repo_root = Path(__file__).resolve().parents[1]
+        default_bin = repo_root / "build" / "tc22_fw.bin"
+        if not default_bin.is_file():
+            default_bin = repo_root / "firmware" / "stock" / "TC24_TC22_1.28_20260509.bin"
+        self.flash_bin_var = tk.StringVar(value=str(default_bin) if default_bin.is_file() else "")
+        ttk.Entry(row1, textvariable=self.flash_bin_var).pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(row1, text="Browse...", command=self._browse_flash_bin).pack(side="left", padx=2)
+        ttk.Button(row1, text="Verify", command=self._verify_flash_bin).pack(side="left", padx=2)
+
+        row2 = ttk.Frame(f_bin); row2.pack(fill="x", pady=(6, 0))
+        ttk.Label(row2, text="8.3 Target Name:").pack(side="left")
+        self.flash_name_var = tk.StringVar(value="TC22_FW.BIN")
+        ttk.Entry(row2, textvariable=self.flash_name_var, width=16).pack(side="left", padx=(6, 16))
+        self.flash_bin_info_var = tk.StringVar(value="Select a .bin file to inspect.")
+        ttk.Label(row2, textvariable=self.flash_bin_info_var, foreground="#37474f").pack(side="left", fill="x", expand=True)
+
+        self.flash_sha_var = tk.StringVar(value="SHA-256: ---")
+        ttk.Label(f_bin, textvariable=self.flash_sha_var, font=("Monospace", 9)).pack(anchor="w", pady=(4, 0))
+
+        # 2. Bootloader target detection
+        f_dev = ttk.LabelFrame(tab, text="2. GEEBOON-MSD Bootloader Target (0484:5722)", padding=10)
+        f_dev.pack(fill="x", pady=(0, 8))
+
+        drow = ttk.Frame(f_dev); drow.pack(fill="x")
+        self.flash_dev_var = tk.StringVar(value="Not detected. Connect in bootloader mode or click 'Reboot Connected TC22'.")
+        ttk.Label(drow, textvariable=self.flash_dev_var, font=("Sans", 9, "bold")).pack(side="left", fill="x", expand=True)
+        ttk.Button(drow, text="Scan Bootloader", command=self._scan_bootloader).pack(side="right", padx=4)
+        ttk.Button(drow, text="Reboot Connected TC22 -> Bootloader", command=self._reboot_and_wait_bootloader).pack(side="right", padx=4)
+
+        # 3. Flash action & log
+        f_act = ttk.Frame(tab); f_act.pack(fill="x", pady=(0, 6))
+        self.flash_btn = ttk.Button(f_act, text="Flash Firmware to TC22", command=self._start_flash)
+        self.flash_btn.pack(side="left")
+        self.flash_prog = ttk.Progressbar(f_act, mode="indeterminate", length=220)
+        self.flash_prog.pack(side="left", padx=12)
+
+        f_log = ttk.LabelFrame(tab, text="Flash Log", padding=6)
+        f_log.pack(fill="both", expand=True)
+        self.flash_log = tk.Text(f_log, height=12, state="disabled", wrap="word", font=("Monospace", 9))
+        self.flash_log.pack(fill="both", expand=True)
+
+        self._flash_target = None
+        self._verify_flash_bin()
+        self._scan_bootloader()
+
     # ------------------------------------------------------------------ #
     # Connection & Live Polling                                          #
     # ------------------------------------------------------------------ #
@@ -411,6 +567,18 @@ class TC22Studio(tk.Tk):
                     self.tune_start_btn.configure(state="normal")
                     self.tune_abort_btn.configure(state="disabled")
                     self.tune_status_var.set(f"Aborted / Error: {item[1]}")
+                elif kind == "flash_log":
+                    self._append_flash_log(item[1])
+                elif kind == "flash_boot_found":
+                    self._scan_bootloader()
+                elif kind == "flash_done":
+                    self.flash_prog.stop()
+                    self.flash_btn.configure(state="normal")
+                    ok, msg = item[1], item[2]
+                    if ok:
+                        messagebox.showinfo("Flash Complete", msg)
+                    else:
+                        messagebox.showerror("Flash Failed", msg)
         except queue.Empty:
             pass
         self.after(80, self._drain_queue)
@@ -896,6 +1064,181 @@ class TC22Studio(tk.Tk):
             messagebox.showinfo("Saved", "Station & Tool settings applied and saved to TC22 flash!")
         except Exception as e:
             messagebox.showerror("Write Settings Error", str(e))
+
+    # ------------------------------------------------------------------ #
+    # Firmware Flashing (Linux mtools / Windows removable drive)         #
+    # ------------------------------------------------------------------ #
+    def _append_flash_log(self, msg):
+        self.flash_log.configure(state="normal")
+        self.flash_log.insert("end", f"[{time.strftime('%H:%M:%S')}] {msg}\n")
+        self.flash_log.see("end")
+        self.flash_log.configure(state="disabled")
+
+    def _browse_flash_bin(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        p = filedialog.askopenfilename(
+            initialdir=str(repo_root),
+            filetypes=[("Firmware binary", "*.bin"), ("All files", "*.*")],
+        )
+        if p:
+            self.flash_bin_var.set(p)
+            self._verify_flash_bin()
+
+    def _verify_flash_bin(self):
+        p = self.flash_bin_var.get().strip()
+        if not p:
+            self.flash_bin_info_var.set("No firmware .bin selected.")
+            self.flash_sha_var.set("SHA-256: ---")
+            return False
+        ok, info, sha = validate_firmware_bin(p)
+        self.flash_bin_info_var.set(info)
+        self.flash_sha_var.set(f"SHA-256: {sha}" if sha else "SHA-256: ---")
+        return ok
+
+    def _scan_bootloader(self):
+        tgt = detect_bootloader_target()
+        self._flash_target = tgt
+        if tgt:
+            mp = f" (mounted at {tgt['mountpoint']})" if tgt.get("mountpoint") and tgt["os"] == "linux" else ""
+            self.flash_dev_var.set(f"Ready: {tgt['label']} at {tgt['target']}{mp}")
+        else:
+            self.flash_dev_var.set("Not detected. Hold encoder while plugging USB-C or click 'Reboot Connected TC22'.")
+        return tgt
+
+    def _reboot_and_wait_bootloader(self):
+        if not self.connected:
+            messagebox.showinfo("Not Connected", "Connect to a running TC22 first, or hold the encoder button while plugging USB-C.")
+            return
+        if not messagebox.askyesno("Bootloader", "Reboot TC22 into GEEBOON-MSD bootloader mode?"):
+            return
+        with self.lock:
+            self.link.send(tc22_usb.MSG_BOOT)
+        self._disconnect()
+        self._append_flash_log("Sent BOOT command; waiting for GEEBOON-MSD to enumerate...")
+
+        def wait_worker():
+            for _ in range(20):
+                time.sleep(0.5)
+                if detect_bootloader_target() is not None:
+                    self.ui_q.put(("flash_log", "GEEBOON-MSD bootloader detected."))
+                    self.ui_q.put(("flash_boot_found",))
+                    return
+            self.ui_q.put(("flash_log", "Timed out waiting for GEEBOON-MSD. Try scanning again."))
+            self.ui_q.put(("flash_boot_found",))
+
+        threading.Thread(target=wait_worker, daemon=True).start()
+
+    def _start_flash(self):
+        bin_path = self.flash_bin_var.get().strip()
+        ok, info, sha = validate_firmware_bin(bin_path)
+        self.flash_bin_info_var.set(info)
+        self.flash_sha_var.set(f"SHA-256: {sha}" if sha else "SHA-256: ---")
+        if not ok:
+            messagebox.showerror("Invalid Firmware", info)
+            return
+
+        tgt = self._scan_bootloader()
+        if not tgt:
+            messagebox.showerror("Bootloader Not Found", "GEEBOON-MSD (0484:5722) was not detected.")
+            return
+
+        target_name = sanitize_83_name(self.flash_name_var.get())
+        self.flash_name_var.set(target_name)
+        size = Path(bin_path).stat().st_size
+
+        confirm = (
+            f"Flash firmware to {tgt['target']} ({tgt['label']})?\n\n"
+            f"File: {Path(bin_path).name} ({size:,} B)\n"
+            f"Target 8.3 Name: {target_name}\n"
+            f"SHA-256: {sha}\n\n"
+            "Do NOT unplug USB until 'UPDATA SUCCESS! PLEASE UNPLUG USB.' appears on the TC22 screen."
+        )
+        if not messagebox.askyesno("Confirm Firmware Flash", confirm):
+            return
+
+        self.flash_btn.configure(state="disabled")
+        self.flash_prog.start(12)
+        threading.Thread(target=self._flash_worker, args=(bin_path, target_name, tgt, sha), daemon=True).start()
+
+    def _flash_worker(self, bin_path, target_name, tgt, sha):
+        try:
+            if tgt["os"] == "windows":
+                dst = Path(tgt["target"]) / target_name
+                self.ui_q.put(("flash_log", f"Writing {bin_path} -> {dst} ..."))
+                data = Path(bin_path).read_bytes()
+                with open(dst, "wb") as f:
+                    f.write(data)
+                    f.flush()
+                    os.fsync(f.fileno())
+                self.ui_q.put(("flash_log", "Write complete. Wait for 'UPDATA SUCCESS! PLEASE UNPLUG USB.' on TC22 display."))
+                self.ui_q.put(("flash_done", True, "Firmware written.\nWait for 'UPDATA SUCCESS! PLEASE UNPLUG USB.' on the TC22 display before unplugging."))
+                return
+
+            if tgt["os"] == "linux":
+                if not shutil.which("mcopy"):
+                    raise RuntimeError("mtools ('mcopy') is required on Linux. Install it with: sudo apt install mtools")
+                dev = tgt["target"]
+                mp = tgt.get("mountpoint")
+                if mp:
+                    self.ui_q.put(("flash_log", f"Unmounting {dev} from {mp}..."))
+                    subprocess.run(["udisksctl", "unmount", "-b", dev], check=True, capture_output=True, text=True)
+
+                mcopy_cmd = ["mcopy", "-o", "-i", dev, bin_path, f"::/{target_name}"]
+                env = os.environ.copy()
+                env["MTOOLS_SKIP_CHECK"] = "1"
+
+                if os.access(dev, os.W_OK):
+                    self.ui_q.put(("flash_log", f"Running: MTOOLS_SKIP_CHECK=1 {' '.join(mcopy_cmd)}"))
+                    res = subprocess.run(mcopy_cmd, env=env, capture_output=True, text=True)
+                elif shutil.which("pkexec"):
+                    cmd = ["pkexec", "env", "MTOOLS_SKIP_CHECK=1"] + mcopy_cmd
+                    self.ui_q.put(("flash_log", f"Requesting authorization via pkexec for {dev}..."))
+                    res = subprocess.run(cmd, capture_output=True, text=True)
+                elif (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")) and (
+                    shutil.which("zenity") or shutil.which("kdialog")
+                ):
+                    cmd_str = f"MTOOLS_SKIP_CHECK=1 {' '.join(mcopy_cmd)}"
+                    prompt_txt = (
+                        "Action:\n  Flash TC22 firmware via mtools\n\n"
+                        f"Details:\n  Target: {dev} (GEEBOON-MSD)\n  Image: {Path(bin_path).name}\n  SHA-256: {sha}\n\n"
+                        f"Command:\n  {cmd_str}\n\n"
+                        "Enter sudo password:"
+                    )
+                    fd, askpass_path = tempfile.mkstemp(prefix="tc22_askpass_")
+                    try:
+                        with os.fdopen(fd, "w") as af:
+                            if shutil.which("zenity"):
+                                af.write(f"#!/bin/bash\nzenity --entry --title='Authentication Required - TC22 Studio' --width=550 --hide-text --text={prompt_txt!r} 2>/dev/null\n")
+                            else:
+                                af.write(f"#!/bin/bash\nkdialog --title 'Authentication Required - TC22 Studio' --password {prompt_txt!r} 2>/dev/null\n")
+                        os.chmod(askpass_path, 0o700)
+                        senv = env.copy()
+                        senv["SUDO_ASKPASS"] = askpass_path
+                        res = subprocess.run(["sudo", "-A", "env", "MTOOLS_SKIP_CHECK=1"] + mcopy_cmd, env=senv, capture_output=True, text=True)
+                    finally:
+                        try:
+                            os.unlink(askpass_path)
+                        except OSError:
+                            pass
+                else:
+                    raise RuntimeError(
+                        f"No write permission on {dev} and no graphical auth helper (pkexec/zenity/kdialog). "
+                        f"Run in terminal:\n  sudo MTOOLS_SKIP_CHECK=1 {' '.join(mcopy_cmd)}"
+                    )
+
+                if res.returncode != 0:
+                    err = (res.stderr or res.stdout or f"exit {res.returncode}").strip()
+                    raise RuntimeError(err)
+
+                subprocess.run(["sync"], check=False)
+                self.ui_q.put(("flash_log", "mcopy finished. Wait for 'UPDATA SUCCESS! PLEASE UNPLUG USB.' on TC22 display."))
+                self.ui_q.put(("flash_done", True, "Firmware written via mcopy.\nWait for 'UPDATA SUCCESS! PLEASE UNPLUG USB.' on the TC22 display before unplugging."))
+                return
+
+            raise RuntimeError(f"Unsupported OS for built-in flashing: {sys.platform}")
+        except Exception as e:
+            self.ui_q.put(("flash_log", f"ERROR: {e}"))
+            self.ui_q.put(("flash_done", False, str(e)))
 
     def _reboot_boot(self):
         if not self.connected:

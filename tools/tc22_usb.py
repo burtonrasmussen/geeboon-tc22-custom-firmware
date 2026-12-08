@@ -1,19 +1,31 @@
 #!/usr/bin/env python3
-"""TC22 v1.32 USB debug protocol host tool (Linux CDC ACM).
+"""TC22 v1.32+ USB debug protocol host tool (Linux/Windows CDC ACM).
 
 Frame: COBS([ver=1][type][seq:u16][len:u16][payload][crc16-CCITT]) + 0x00.
-This tool intentionally uses only termios/select, not pyserial, so it works in
-the project venv without extra packages.
+Uses termios/select on POSIX (zero extra dependencies) and falls back to
+pyserial on Windows.
 """
 
 import argparse
 import csv
 import os
-import select
 import struct
 import sys
-import termios
 import time
+
+try:
+    import select
+    import termios
+    _HAS_TERMIOS = True
+except ImportError:
+    select = None
+    termios = None
+    _HAS_TERMIOS = False
+
+try:
+    import serial
+except ImportError:
+    serial = None
 
 FRAME_MAGIC = 1
 FRAME_MAX = 512
@@ -150,36 +162,73 @@ class Link:
     def __init__(self, port: str, timeout: float = 1.0):
         self.port = port
         self.timeout = timeout
-        self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY)
-        attrs = termios.tcgetattr(self.fd)
-        attrs[0] = 0
-        attrs[1] = 0
-        attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
-        attrs[3] = 0
-        attrs[4] = termios.B115200
-        attrs[5] = termios.B115200
-        termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
+        self.fd = None
+        self.ser = None
+        if _HAS_TERMIOS and os.name == "posix":
+            self.fd = os.open(port, os.O_RDWR | os.O_NOCTTY)
+            attrs = termios.tcgetattr(self.fd)
+            attrs[0] = 0
+            attrs[1] = 0
+            attrs[2] = termios.CS8 | termios.CREAD | termios.CLOCAL
+            attrs[3] = 0
+            attrs[4] = termios.B115200
+            attrs[5] = termios.B115200
+            termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
+        else:
+            if serial is None:
+                raise RuntimeError("pyserial is required on Windows (pip install pyserial)")
+            self.ser = serial.Serial(port, baudrate=115200, timeout=0.05, write_timeout=1.0)
         self.seq = 1
         self.buf = bytearray()
         # The app starts USBD lazily on VBUS and sends a text banner on
         # configuration. Let the first configuration settle, then discard any
         # banner bytes already queued.
         time.sleep(0.35)
-        try:
-            while True:
-                r, _, _ = select.select([self.fd], [], [], 0)
-                if not r:
-                    break
-                os.read(self.fd, 4096)
-        except BlockingIOError:
-            pass
+        self._drain_input()
+
+    def _drain_input(self):
+        if self.fd is not None:
+            try:
+                while True:
+                    r, _, _ = select.select([self.fd], [], [], 0)
+                    if not r:
+                        break
+                    os.read(self.fd, 4096)
+            except BlockingIOError:
+                pass
+        elif self.ser is not None:
+            self.ser.reset_input_buffer()
 
     def close(self):
-        os.close(self.fd)
+        if self.fd is not None:
+            os.close(self.fd)
+            self.fd = None
+        if self.ser is not None:
+            self.ser.close()
+            self.ser = None
 
     def send(self, msg_type: int, payload: bytes = b""):
-        os.write(self.fd, build_frame(msg_type, self.seq, payload))
+        raw = build_frame(msg_type, self.seq, payload)
+        if self.fd is not None:
+            os.write(self.fd, raw)
+        elif self.ser is not None:
+            self.ser.write(raw)
         self.seq = (self.seq + 1) & 0xFFFF
+
+    def _read_chunk(self, remain: float) -> bytes:
+        if self.fd is not None:
+            r, _, _ = select.select([self.fd], [], [], remain)
+            if not r:
+                return b""
+            try:
+                return os.read(self.fd, 4096)
+            except BlockingIOError:
+                return b""
+        if self.ser is not None:
+            self.ser.timeout = min(0.05, max(0.005, remain))
+            waiting = self.ser.in_waiting
+            return self.ser.read(max(1, waiting))
+        return b""
 
     def _frames(self, deadline):
         while True:
@@ -207,15 +256,11 @@ class Link:
             remain = deadline - time.monotonic()
             if remain <= 0:
                 return
-            r, _, _ = select.select([self.fd], [], [], remain)
-            if not r:
-                return
-            try:
-                chunk = os.read(self.fd, 4096)
-            except BlockingIOError:
-                continue
+            chunk = self._read_chunk(remain)
             if not chunk:
-                return
+                if self.fd is not None:
+                    return
+                continue
             self.buf.extend(chunk)
 
     def request(self, msg_type, payload, expect, timeout=None):
@@ -336,10 +381,10 @@ class Link:
         if control_path:
             open(control_path, "w").close()
 
-        stdin_fd = sys.stdin.fileno()
-        stdin_tty = sys.stdin.isatty()
+        stdin_tty = sys.stdin.isatty() and _HAS_TERMIOS
         old_term = None
         if stdin_tty:
+            stdin_fd = sys.stdin.fileno()
             old_term = termios.tcgetattr(stdin_fd)
             new_term = termios.tcgetattr(stdin_fd)
             new_term[3] &= ~(termios.ICANON | termios.ECHO)
