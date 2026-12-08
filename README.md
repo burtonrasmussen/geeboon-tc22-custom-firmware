@@ -22,6 +22,10 @@ Built on top of the verified `v1.28` reconstruction and `v1.31`/`v1.32` UI/USB w
 - **USB CDC Telemetry & [`TC22 Studio`](tools/tc22_studio.py) Desktop App (Linux & Windows):** Live Temp/Power monitor, tip profile editor & docked tuner, full station/tool settings editor, and a built-in **Firmware Flash** tab.
 See [the v2.00 release notes](docs/RELEASE_NOTES_v2.0.md) for details, build hashes, and verification scope.
 
+| TC22 running `v2.00` (Graph Mode + Auto-ID) | Display Close-Up (`Tip:Knife`) |
+| :---: | :---: |
+| ![Geeboon TC22 running v2.00 custom firmware](docs/images/tc22_v2_station.jpg) | ![Close-up of TC22 v2.00 Graph Mode display showing Tip:Knife](docs/images/tc22_v2_display_closeup.jpg) |
+
 **v1.28 Reconstruction Baseline (Git tag `v1.28`):** The C/assembly source
 reconstruction of stock **v1.28** passes all isolated and full-system Unicorn
 differential checks (`make verify-reconstruction && make verify`), and was
