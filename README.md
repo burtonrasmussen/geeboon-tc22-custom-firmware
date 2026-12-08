@@ -120,7 +120,7 @@ read "reconstruction complete" as "safe on every cartridge".
   - [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md): Active binary-recreation objective, instruction evidence, staged recovered runtime and verification limits.
   - [V131_CHANGES.md](docs/V131_CHANGES.md): v1.31 UI/settings deltas and migration rules.
   - [VERIFICATION_WORKFLOW.md](docs/VERIFICATION_WORKFLOW.md): fast-loop vs full-matrix commands, build/logs test logging, serialized suites, and the pre-change delta audit.
-  - [V132_USB_DEBUG_PLAN.md](docs/V132_USB_DEBUG_PLAN.md), [V132_USB_PROTOCOL.md](docs/V132_USB_PROTOCOL.md): USB CDC debug-channel architecture and COBS-framed protocol spec.
+  - [V132_USB_PROTOCOL.md](docs/V132_USB_PROTOCOL.md): COBS-framed USB CDC debug-channel protocol spec.
   - [GD32F303RET6_PINOUT.md](docs/GD32F303RET6_PINOUT.md): LQFP64 pinout diagram and full used/unused pin audit with alternate functions.
   - [flashing_on_linux.md](docs/flashing_on_linux.md): How `GEEBOON-MSD` (`0484:5722`) behaves on Linux, why `cp` / `dd oflag=sync` fail, and the verified `mcopy` procedure.
   - [memory_map_and_addresses.md](docs/memory_map_and_addresses.md): MCU architecture, flash layout, verified function addresses, RAM globals, and patch offsets.
@@ -151,5 +151,3 @@ See [V128_RECONSTRUCTION.md](docs/V128_RECONSTRUCTION.md) for active evidence an
 - [x] **Closed-loop emulation:** Corrected the synthetic current-sensor calibration; E2E passes.
 - [x] **Handoff verification queue:** All 8 function-test groups, the original 7 system tests, 45 screen cases (zero pixel differences), and the closed-loop E2E pass. The scatter-integrated build adds an eighth normal-image active-heating parity test. System tests confirm language in both VMs and compare completed frames. See [the reconstruction record](docs/V128_RECONSTRUCTION.md) for current evidence and limits.
 - [x] **Complete firmware parity and T245 hardware baseline (`v1.28` tag):** The recovered stock kernel, peripheral/ADC/DMA timing fixes, and named C assets pass `make verify-reconstruction && make verify`, and physical testing on TC22 hardware with T245 tips matched stock `v1.28`. Recorded caveats (GCC 9.2.1 vs. original ARMCC `.text` non-identity; `T12`/`C210`/`C115`/`C470`, `AT` serial, and thermometer-measured calibration not bench-verified) remain documented in [the reconstruction record](docs/V128_RECONSTRUCTION.md).
-
-- `docs/FLASH_TEST_READINESS.md` — final hashes and no-heater bench sequence.

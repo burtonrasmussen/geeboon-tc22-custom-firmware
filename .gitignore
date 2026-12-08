@@ -5,6 +5,14 @@
 AGENTS.md
 docs/AGENT_SYNC.md
 docs/Reddit_Post.md
+docs/HANDOFF_1FOR1_PARITY.md
+docs/FLASH_TEST_READINESS.md
+docs/V131_IMPLEMENTATION_PLAN.md
+docs/V132_USB_DEBUG_PLAN.md
+docs/V132_USBD_MIGRATION.md
+docs/V133_PID_AUTOTUNE_PLAN.md
+docs/V133_DATA_CAPTURE.md
+docs/c245_tip_auto_identification_feature_specification.md
 analysis/
 
 # Build & test outputs
