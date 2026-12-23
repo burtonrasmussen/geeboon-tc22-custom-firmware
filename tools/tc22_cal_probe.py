@@ -35,7 +35,7 @@ TIP_NAMES = [
     "Bent", "Hoof", "Blade", "Micro", "Custom 1", "Custom 2",
 ]
 TIP_CUSTOM_NAME_MAX = 11
-# tip_profile_t (60 bytes): BBBb ff HH fffff HHH H 12s
+# tip_profile_t (56 bytes): BBBb ff HH fffff HHH H 12s
 TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH12s"
 TIP_PROFILE_SIZE = struct.calcsize(TIP_PROFILE_FMT)
 
@@ -119,12 +119,13 @@ def write_tip_fields(link: tc22_usb.Link, slot: int,
     if offset_c is not None:
         off_i = max(-80, min(80, int(round(offset_c))))
         link.cfg_write(3, (slot << 8) | 3, struct.pack("<b", off_i), save=False)
+    # r_tip_cpw is a float at byte offset 32; presets[3] at 36; pad_end at 42; custom_name at 44
     if r_tip_cpw is not None:
         rt = max(0.0, min(5.0, float(r_tip_cpw)))
-        link.cfg_write(3, (slot << 8) | 36, struct.pack("<f", rt), save=False)
+        link.cfg_write(3, (slot << 8) | 32, struct.pack("<f", rt), save=False)
     if presets is not None:
         assert len(presets) == 3
-        link.cfg_write(3, (slot << 8) | 40, struct.pack("<HHH", *[int(x) for x in presets]), save=False)
+        link.cfg_write(3, (slot << 8) | 36, struct.pack("<HHH", *[int(x) for x in presets]), save=False)
     if save:
         link.cfg_write(2, 0, link.cfg_read(2, 0, 1), save=True)
 
