@@ -11,14 +11,21 @@ Subcommands:
   set-tip              Write per-tip temp_offset_c / r_tip_cpw / boost_en to TC22 flash
   offset               Measure steady-state T1 - T2 while touching 191-212 and optionally save
   rtip                 Measure idle vs loaded (T1 - T2) / dP to compute exact R_tip (C/W)
+
+Probe backends (--probe-backend):
+  serial               ESP32-C3 + MAX31856 NDJSON over the calibrator port (default)
+  dmm-cli              dmm-tools `dmm-cli read --format json` stream (multimeter as T2 source)
 """
 
 import argparse
 import glob
 import json
 import os
+import shlex
 import struct
+import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -35,7 +42,7 @@ TIP_NAMES = [
     "Bent", "Hoof", "Blade", "Micro", "Custom 1", "Custom 2",
 ]
 TIP_CUSTOM_NAME_MAX = 11
-# tip_profile_t (60 bytes): BBBb ff HH fffff HHH H 12s
+# tip_profile_t (56 bytes): BBBb ff HH fffff HHH H 12s
 TIP_PROFILE_FMT = "<BBBbffHHfffffHHHH12s"
 TIP_PROFILE_SIZE = struct.calcsize(TIP_PROFILE_FMT)
 
@@ -80,11 +87,125 @@ class CalProbe:
                 return msg
         raise TimeoutError("Timed out waiting for calibrator data packet")
 
+    def first_reading(self, timeout: float = None) -> dict:
+        """Block until the calibrator stream has delivered one data packet.
+
+        The serial link connects instantly, so this just confirms the
+        STREAM is live. Same shape as read_data(); no extra messaging.
+        """
+        return self.read_data(timeout=timeout if timeout is not None else 1.5)
+
     def close(self):
         try:
             self.ser.close()
         except Exception:
             pass
+
+
+class DmmCliProbe:
+    """Temperature probe backed by dmm-tools `dmm-cli read --format json`.
+
+    dmm-tools JSON is NDJSON: one measurement object per line, e.g.
+    {"timestamp", "mode": "°C", "value": 343.0, "unit": "°C",
+     "range": "-40~1000°C", "flags": {...}, ...}
+
+    read_data() returns the measurement object itself with "tc_c" added:
+    the numeric "value" field (None when the meter overloads).
+
+    dmm-cli's stderr is captured but not shown live; on a non-zero exit
+    the last lines are appended to the TimeoutError message.
+    """
+
+    def __init__(self, dmm_cli: str = "dmm-cli", global_args: list = None,
+                 read_args: list = None, interval_ms: int = 0,
+                 timeout: float = 30.0):
+        # global_args: flags for dmm-cli itself (before the subcommand),
+        #   e.g. ["--device", "ut60bt"].
+        # read_args: extra flags for the `read` subcommand,
+        #   e.g. ["--no-bluetooth"].
+        cmd = [dmm_cli]
+        if global_args:
+            cmd += list(global_args)
+        cmd += ["read", "--format", "json"]
+        if read_args:
+            cmd += list(read_args)
+        if interval_ms:
+            cmd += ["--interval-ms", str(interval_ms)]
+        self.cmd = cmd
+        self._timeout = timeout
+        # start_new_session: dmm-cli gets its own process group so it can't
+        # grab the controlling terminal (some builds write warnings to
+        # /dev/tty even with stderr redirected). Also means Ctrl+C only
+        # interrupts us, and we tear dmm-cli down in close().
+        self._proc = subprocess.Popen(cmd, stdout=subprocess.PIPE,
+                                      stderr=subprocess.PIPE,
+                                      stdin=subprocess.DEVNULL,
+                                      start_new_session=True,
+                                      text=True, bufsize=1)
+        # Drain stderr in a daemon thread so the PIPE never fills up and
+        # blocks dmm-cli. Accumulated text is attached to error messages.
+        self._stderr_chunks: list = []
+
+        def _drain_stderr():
+            for line in self._proc.stderr:
+                self._stderr_chunks.append(line)
+
+        self._stderr_thread = threading.Thread(target=_drain_stderr, daemon=True)
+        self._stderr_thread.start()
+
+    def _stderr_tail(self, max_lines: int = 20) -> str:
+        lines = [l.rstrip("\n") for l in self._stderr_chunks]
+        return "\n".join(lines[-max_lines:]) if lines else ""
+
+    def read_data(self, timeout: float = None) -> dict:
+        deadline = time.monotonic() + (self._timeout if timeout is None else self._timeout)
+        while time.monotonic() < deadline:
+            line = self._proc.stdout.readline()
+            if not line:
+                rc = self._proc.poll()
+                msg = (f"dmm-cli exited (rc={rc}) before a reading was available; "
+                       f"cmd: {shlex.join(self.cmd)}")
+                if rc not in (None, 0):
+                    tail = self._stderr_tail()
+                    if tail:
+                        msg += "\n--- dmm-cli stderr (last lines) ---\n" + tail + "\n--------------------------------------"
+                raise TimeoutError(msg)
+            raw = line.strip()
+            if not raw:
+                continue
+            try:
+                msg = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            # Measurement lines carry "mode"; skip _metadata and any non-data lines
+            if not isinstance(msg, dict) or "mode" not in msg:
+                continue
+            out = dict(msg)
+            out["tc_c"] = msg.get("value")
+            return out
+        raise TimeoutError(f"Timed out waiting for dmm-cli JSON reading (cmd: {shlex.join(self.cmd)})")
+
+    def first_reading(self, timeout: float = None) -> dict:
+        """Block until dmm-cli has connected and delivered at least one reading.
+
+        A Bluetooth DMM can take some time to pair, so print a hint to stderr
+        before waiting. Returns the first measurement dict (same shape as
+        read_data()).
+        """
+        print("Connecting to multimeter via dmm-cli… (can take some time)",
+              file=sys.stderr)
+        return self.read_data(timeout=timeout)
+
+    def close(self):
+        try:
+            self._proc.stdout.close()
+            self._proc.terminate()
+            self._proc.wait(timeout=2)
+        except Exception:
+            try:
+                self._proc.kill()
+            except Exception:
+                pass
 
 
 def read_tip_profile(link: tc22_usb.Link, slot: int) -> dict:
@@ -112,19 +233,38 @@ def read_tip_profile(link: tc22_usb.Link, slot: int) -> dict:
     }
 
 
+def encode_tip_name(text: str):
+    """Return (name_idx, custom_name_bytes, display_name) for a tip label.
+
+    Known names map to their TIP_NAMES index with an empty custom_name;
+    anything else is stored in the 12-byte custom_name field under index 10.
+    """
+    clean = "".join(ch for ch in text.strip() if 32 <= ord(ch) < 127)[:TIP_CUSTOM_NAME_MAX]
+    if clean in TIP_NAMES:
+        return TIP_NAMES.index(clean), b"\x00" * 12, clean
+    raw = clean.encode("ascii") + b"\x00" * (12 - len(clean))
+    return 10, raw, clean
+
+
 def write_tip_fields(link: tc22_usb.Link, slot: int,
-                     offset_c=None, r_tip_cpw=None, boost_en=None, presets=None, save: bool = True):
+                     offset_c=None, r_tip_cpw=None, boost_en=None, presets=None, name=None, save: bool = True):
+    if name is not None:
+        name_idx, cname_bytes, _ = encode_tip_name(name)
+        link.cfg_write(3, (slot << 8) | 1, struct.pack("<B", name_idx), save=False)
+        if cname_bytes:
+            link.cfg_write(3, (slot << 8) | 44, cname_bytes, save=False)
     if boost_en is not None:
         link.cfg_write(3, (slot << 8) | 2, struct.pack("<B", 1 if boost_en else 0), save=False)
     if offset_c is not None:
         off_i = max(-80, min(80, int(round(offset_c))))
         link.cfg_write(3, (slot << 8) | 3, struct.pack("<b", off_i), save=False)
+    # r_tip_cpw is a float at byte offset 32; presets[3] at 36; pad_end at 42; custom_name at 44
     if r_tip_cpw is not None:
         rt = max(0.0, min(5.0, float(r_tip_cpw)))
-        link.cfg_write(3, (slot << 8) | 36, struct.pack("<f", rt), save=False)
+        link.cfg_write(3, (slot << 8) | 32, struct.pack("<f", rt), save=False)
     if presets is not None:
         assert len(presets) == 3
-        link.cfg_write(3, (slot << 8) | 40, struct.pack("<HHH", *[int(x) for x in presets]), save=False)
+        link.cfg_write(3, (slot << 8) | 36, struct.pack("<HHH", *[int(x) for x in presets]), save=False)
     if save:
         link.cfg_write(2, 0, link.cfg_read(2, 0, 1), save=True)
 
@@ -141,6 +281,7 @@ def cmd_tips(link: tc22_usb.Link):
 
 
 def cmd_monitor(link: tc22_usb.Link, probe: CalProbe, seconds: float):
+    probe.first_reading()
     print(f"{'t(s)':>5s} | {'TC22 Set':>8s} {'TC22 T1':>8s} {'TC22 Pwr':>8s} | {'Probe T2':>8s} {'dT(T1-T2)':>9s} {'Fault':>8s}")
     print("-" * 70)
     t0 = time.monotonic()
@@ -161,6 +302,10 @@ def cmd_offset(link: tc22_usb.Link, probe: CalProbe, slot: int, window_s: float,
     p = read_tip_profile(link, slot)
     cur_off = p["temp_offset_c"]
     print(f"Measuring steady-state tip offset for Slot #{slot+1} ({p['name']}, current offset={cur_off:+d} C).")
+    first = probe.first_reading()
+    t2_first = first.get("tc_c")
+    t2_first_s = f"{t2_first:.1f}°C" if t2_first is not None else "no reading"
+    print(f"Probe live, first T2 = {t2_first_s}.")
     print("Touch the wetted tip cleanly to the 191-212 star wire and hold steady...")
     samples = []
     t0 = time.monotonic()
@@ -226,7 +371,13 @@ def cmd_restore(link: tc22_usb.Link, path: str):
 def main():
     ap = argparse.ArgumentParser(description="Dual-USB TC22 + 191-212 Calibrator Tool")
     ap.add_argument("--tc22", help="TC22 serial port (auto-detected if omitted)")
-    ap.add_argument("--probe", help="ESP32-C3 calibrator port (auto-detected if omitted)")
+    ap.add_argument("--probe", help="ESP32-C3 calibrator port (auto-detected if omitted, for --probe-backend serial)")
+    ap.add_argument("--probe-backend", choices=["serial", "dmm-cli"], default="serial",
+                    help="Temperature probe source: serial (ESP32-C3 NDJSON) or dmm-cli (dmm-tools JSON stream)")
+    ap.add_argument("--dmm-cli", default="dmm-cli", help="Path to dmm-cli executable (for --probe-backend dmm-cli)")
+    ap.add_argument("--dmm-args", help="Global dmm-cli flags (before the subcommand), shell-quoted (e.g. \"--device ut60bt\")")
+    ap.add_argument("--dmm-read-args", help="Extra flags for the `read` subcommand, shell-quoted (e.g. \"--no-bluetooth\")")
+    ap.add_argument("--dmm-interval-ms", type=int, default=0, help="dmm-cli --interval-ms (0 = meter's native pace)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("tips", help="List saved TC22 tip profiles")
@@ -238,6 +389,7 @@ def main():
     st.add_argument("--offset", type=int, help="Per-tip temp_offset_c (-80..+80 C)")
     st.add_argument("--rtip", type=float, help="Per-tip R_tip in C/W (e.g. 0.40)")
     st.add_argument("--boost", type=int, choices=[0, 1], help="Per-tip T2 Boost enable (0/1)")
+    st.add_argument("--name", help="Tip name (one of " + ", ".join(TIP_NAMES) + ", or custom <=11 chars)")
     st.add_argument("--presets", help="Per-tip Quick Presets (e.g. 200,220,240 or 0,0,0 for default)")
 
     of = sub.add_parser("offset", help="Measure steady-state tip offset with 191-212 probe")
@@ -265,11 +417,18 @@ def main():
         elif args.cmd == "set-tip":
             prs = [int(x.strip()) for x in args.presets.split(",")] if args.presets else None
             write_tip_fields(link, args.slot - 1, offset_c=args.offset,
-                             r_tip_cpw=args.rtip, boost_en=args.boost, presets=prs, save=True)
+                             r_tip_cpw=args.rtip, boost_en=args.boost, presets=prs, name=args.name, save=True)
             cmd_tips(link)
         else:
-            probe_port = args.probe or find_port("usb-Espressif*", "/dev/ttyACM0")
-            probe = CalProbe(probe_port, rate_ms=200)
+            if args.probe_backend == "dmm-cli":
+                global_args = shlex.split(args.dmm_args) if args.dmm_args else None
+                read_args = shlex.split(args.dmm_read_args) if args.dmm_read_args else None
+                probe = DmmCliProbe(dmm_cli=args.dmm_cli, global_args=global_args,
+                                    read_args=read_args,
+                                    interval_ms=args.dmm_interval_ms)
+            else:
+                probe_port = args.probe or find_port("usb-Espressif*", "/dev/ttyACM0")
+                probe = CalProbe(probe_port, rate_ms=200)
             if args.cmd == "monitor":
                 cmd_monitor(link, probe, args.seconds)
             elif args.cmd == "offset":
