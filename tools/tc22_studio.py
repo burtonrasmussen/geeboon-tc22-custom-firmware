@@ -734,7 +734,7 @@ class TC22Studio(tk.Tk):
             prs = [int(self.ed_p1_var.get()), int(self.ed_p2_var.get()), int(self.ed_p3_var.get())]
             with self.lock:
                 self.link.cfg_write(3, (slot << 8) | 1, bytes([name_idx]), save=False)
-                self.link.cfg_write(3, (slot << 8) | 48, cname_bytes, save=False)
+                self.link.cfg_write(3, (slot << 8) | 44, cname_bytes, save=False)
                 tcp.write_tip_fields(self.link, slot, offset_c=off, r_tip_cpw=rt,
                                      boost_en=self.ed_boost_var.get(), presets=prs, save=True)
             self._refresh_tips()
