@@ -112,8 +112,26 @@ def read_tip_profile(link: tc22_usb.Link, slot: int) -> dict:
     }
 
 
+def encode_tip_name(text: str):
+    """Return (name_idx, custom_name_bytes, display_name) for a tip label.
+
+    Known names map to their TIP_NAMES index with an empty custom_name;
+    anything else is stored in the 12-byte custom_name field under index 10.
+    """
+    clean = "".join(ch for ch in text.strip() if 32 <= ord(ch) < 127)[:TIP_CUSTOM_NAME_MAX]
+    if clean in TIP_NAMES:
+        return TIP_NAMES.index(clean), b"\x00" * 12, clean
+    raw = clean.encode("ascii") + b"\x00" * (12 - len(clean))
+    return 10, raw, clean
+
+
 def write_tip_fields(link: tc22_usb.Link, slot: int,
-                     offset_c=None, r_tip_cpw=None, boost_en=None, presets=None, save: bool = True):
+                     offset_c=None, r_tip_cpw=None, boost_en=None, presets=None, name=None, save: bool = True):
+    if name is not None:
+        name_idx, cname_bytes, _ = encode_tip_name(name)
+        link.cfg_write(3, (slot << 8) | 1, struct.pack("<B", name_idx), save=False)
+        if cname_bytes:
+            link.cfg_write(3, (slot << 8) | 44, cname_bytes, save=False)
     if boost_en is not None:
         link.cfg_write(3, (slot << 8) | 2, struct.pack("<B", 1 if boost_en else 0), save=False)
     if offset_c is not None:
@@ -239,6 +257,7 @@ def main():
     st.add_argument("--offset", type=int, help="Per-tip temp_offset_c (-80..+80 C)")
     st.add_argument("--rtip", type=float, help="Per-tip R_tip in C/W (e.g. 0.40)")
     st.add_argument("--boost", type=int, choices=[0, 1], help="Per-tip T2 Boost enable (0/1)")
+    st.add_argument("--name", help="Tip name (one of " + ", ".join(TIP_NAMES) + ", or custom <=11 chars)")
     st.add_argument("--presets", help="Per-tip Quick Presets (e.g. 200,220,240 or 0,0,0 for default)")
 
     of = sub.add_parser("offset", help="Measure steady-state tip offset with 191-212 probe")
@@ -266,7 +285,7 @@ def main():
         elif args.cmd == "set-tip":
             prs = [int(x.strip()) for x in args.presets.split(",")] if args.presets else None
             write_tip_fields(link, args.slot - 1, offset_c=args.offset,
-                             r_tip_cpw=args.rtip, boost_en=args.boost, presets=prs, save=True)
+                             r_tip_cpw=args.rtip, boost_en=args.boost, presets=prs, name=args.name, save=True)
             cmd_tips(link)
         else:
             probe_port = args.probe or find_port("usb-Espressif*", "/dev/ttyACM0")
